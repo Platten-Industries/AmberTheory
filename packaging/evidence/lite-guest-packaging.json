@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "recordedUtc": "2026-11-11T16:37:44.6643009+00:00",
+  "verdict": "PASS",
+  "scope": "Guest build validation and byte-verified staging; synthetic package verification controls",
+  "powershell": "7.6.9",
+  "sourceHashEncoding": "UTF-8 with LF line endings",
+  "sourceSha256": {
+    "packaging/splat-guest-package.ps1": "a7819a13d849906a64c7e6b78718dd8957ebe71dcbef569997bdff3e12d91628",
+    "packaging/test-splat-guest-package.ps1": "fdaa1060389b274fb666cb140ca14f27bc4e89a2195a2abce30d588ef9ac3bee",
+    "packaging/probe-splat-guest-package.ps1": "850ac8759f157b07637cdf3af85339c09eb5731f0cebfe6b6f083f2823da0190",
+    "packaging/build-community-installer.ps1": "4068b693b9db79227caef356f5a77bf2af51f045c5217a27c506fefe42525280",
+    "packaging/verify-community-package.ps1": "580d90a8d286c1f90d0cb7772dd954e874a112a64242f134c859c228c1570cf4"
+  },
+  "checks": [
+    "PASS Valid",
+    "PASS ArchiveTamper",
+    "PASS MissingLicense",
+    "PASS SourceVersion",
+    "PASS PackageCount",
+    "PASS ChangedDuringCopy",
+    "PASS SourceFiles",
+    "PASS FalseSourceClaim"
+  ],
+  "checksPassed": 8,
+  "guest": {
+    "name": "SPLAT Guest",
+    "base": "Debian 13 (trixie) packages, minbase",
+    "snapshot": "20261014T000000Z",
+    "sha256": "9c5fab831ffbb821166c0426574fede9f5b48f26f741d1a2ac31829efee4ace5",
+    "packageCount": 131,
+    "stagedFiles": 137,
+    "sourceStatus": "NOT_INCLUDED"
+  },
+  "installerCompiled": false,
+  "guestImported": false,
+  "cleanMachineTested": false,
+  "sourceCompletenessEstablished": false,
+  "distributionReady": false
+}

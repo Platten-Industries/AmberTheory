@@ -1,0 +1,26 @@
+{
+    "schema":  1,
+    "bpf_source_sha256":  "5e218eb155e971516c21dffbdd10a4cf4ea80fd789dac56a3a9d221c98557d2d",
+    "kernel_release":  "6.18.33.2-microsoft-standard-WSL2",
+    "protocol_version":  3,
+    "recorded_utc":  "2026-11-09T18:45:04Z",
+    "subject":  "the last hop: a run_command from an MCP client, through splat-mcp and the C# bridge, refused in the kernel",
+    "transport":  "stdio JSON-RPC to splat-mcp.exe; loopback TCP 127.0.0.1:50051 to splat-agent",
+    "operator_egress_policy":  "127.0.0.1:80",
+    "trace_id":  "last-hop-26a4462a07254573957455bb9078500e",
+    "audit_anchor_sha256":  "d63ead3030f1aa45fb76d2f44e4db8aaeadb0842c9773b1bb28fb91e219de6cc",
+    "results":  {
+                    "permitted_command_ran_unprivileged":  true,
+                    "unleased_second_exec_blocked_by_kernel":  true,
+                    "unleased_exec_output_leaked":  false,
+                    "permitted_endpoint_reached_the_syscall":  true,
+                    "egress_outside_the_lease_blocked_by_kernel":  true,
+                    "outside_operator_policy_refused_before_any_lease":  true
+                },
+    "violations":  [
+                       "-EPERM: Hook=Exec Comm=sh Detail=bprm_check_security: denied execution of unleased binary (inode 1633) (PID=1193)",
+                       "-EPERM: Hook=Exec Comm=sh Detail=bprm_check_security: denied execution of unleased binary (inode 1633) (PID=1193)",
+                       "-EPERM: Hook=Connect Comm=curl Detail=socket_connect: denied outbound network connection to unapproved IPv4 1.1.1.1 (PID=1195)"
+                   ],
+    "verdict":  "PASS"
+}

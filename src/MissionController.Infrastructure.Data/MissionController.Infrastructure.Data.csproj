@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MissionController.Core\MissionController.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+  </ItemGroup>
+
+  <!-- StorageIndexTests plans the exact statement text the stores run, which stays internal. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="MissionController.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Catalog\LeasedWebProbe.py" LogicalName="LeasedWebProbe.py" />
+    <EmbeddedResource Include="Catalog\LeasedConsumerProbe.py" LogicalName="LeasedConsumerProbe.py" />
+  </ItemGroup>
+
+</Project>

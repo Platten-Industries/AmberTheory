@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../LICENSE-MIT" LogicalName="AmberTheory.Licenses.MIT.txt" />
+    <EmbeddedResource Include="../../LICENSE-APACHE" LogicalName="AmberTheory.Licenses.Apache-2.0.txt" />
+  </ItemGroup>
+
+</Project>

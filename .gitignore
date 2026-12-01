@@ -1,0 +1,99 @@
+﻿# Build output
+[Bb]in/
+[Oo]bj/
+dist/
+.win2d-check/
+target/
+**/target/
+
+# Test & tooling artifacts
+TestResults/
+*.trx
+*.binlog
+
+# User/IDE state
+*.user
+*.suo
+.vs/
+.idea/
+
+# MSIX signing material — never commit certificates or keys
+*.pfx
+*.cer
+*.snk
+
+# Compiled Win2D shader bytecode — generated from the .hlsl sources at build time
+src/MissionController.UI/Effects/Win2D/*.bin
+
+# Python bytecode from the ambertheory-langgraph package
+__pycache__/
+*.pyc
+
+# --- Public-facing hygiene -----------------------------------------------------------------
+# Nothing here has ever been committed (checked against the whole history on 2026-09-27). These
+# rules exist so it stays that way once the repository is readable by strangers: a secret removed
+# in a later commit is still in the history, and history is the part you cannot take back.
+
+# Operator secrets and keys. The vault is DPAPI-sealed under %LOCALAPPDATA%, the ledger and run
+# record keys live wherever the operator put them, and none of them belong in a tree.
+.env
+.env.*
+!.env.example
+!**/*.env.example
+*.key
+*.pem
+*.p12
+secrets.json
+appsettings.*.Local.json
+
+# Private run state: ledgers, evidence databases and exported bundles carry command lines,
+# hostnames and scrubbed-but-real output. Evidence that is meant to be public is committed
+# deliberately under native/*/evidence, never swept in by a glob.
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm
+mount-manifest.json
+**/.local/
+
+# Scratch a session leaves behind. These were loose in the working tree, and each one is a file
+# somebody would eventually commit by reflex with `git add -A`.
+stdout.txt
+stderr.txt
+ambertheory-proof.txt
+*.log
+.agents/
+
+# Dependencies and OS noise
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Internal commercial material. Moved out of docs/ on 2026-10-01: the cold-outreach target list
+# (headed INTERNAL since the day it was written), the full price ladder and ROI model, and a pitch
+# addressed to a named company's corporate development group. None of it is a secret in the
+# credential sense and all of it is leverage - a prospect reading the ladder learns the floor, and a
+# competitor reading the segment order learns the plan. The engineering rationale that cited them
+# stays in docs/; see the removal row in docs/README.md for what replaced each link.
+private/
+
+# The operator's own documents stay off git (2026-10-14). demo/ is screen-recording and dubbing
+# material, now including enterprise and A2A sales cuts. The three files below are feature write-ups
+# a peer drafted and never committed; a tracked doc that links to one must say where it went before
+# that work lands, or the link check fails on a clean clone. Docs the suite reads (README, ROADMAP,
+# the Field Guide, TUTORIAL) are a separate decision, because removing them breaks that build.
+demo/
+docs/A2A-TEMPLATE-BRIDGE.md
+docs/AGENT-MANIFEST-BINDING.md
+native/ambertheory-agent/EXECUTION_POLICY.md
+
+# Local operator manuscripts at repo root
+*.docx
+
+# Upstream contribution checkouts, cloned here for convenience (2026-11-11). Each is its own git
+# repository with its own remotes - psfalcon and rusty-falcon are Spplatten forks of CrowdStrike's,
+# carrying the PSFalcon #539 and Rusty Falcon #215 work. Staging either one would embed a foreign
+# history in AmberTheory's, so they are named here rather than left to `git add` to discover.
+psfalcon/
+rusty-falcon/
