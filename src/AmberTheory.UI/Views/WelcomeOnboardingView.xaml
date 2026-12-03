@@ -28,7 +28,7 @@
         <Border Grid.Row="1" MaxWidth="820" MaxHeight="610" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{StaticResource ElectricBorderGlowBrush}" BorderThickness="1" CornerRadius="12" Padding="24" VerticalAlignment="Center">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <Grid>
-                    <!-- STEP 1: Meet Your AI Agent Squad & Read Community License Notices -->
+                    <!-- STEP 1: Meet Your AI Agent Squad & Read License Notices -->
                     <StackPanel Spacing="12" Visibility="{x:Bind GetStep1Visibility(ViewModel.CurrentStep), Mode=OneWay}">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Step 1 of 3: Meet Your Autonomous AI Agent Squad &amp; License Terms" FontSize="18" FontWeight="SemiBold" />
@@ -119,7 +119,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" Spacing="2">
-                                        <TextBlock Text="PLATTEN INDUSTRIES LLC — COMMUNITY LICENSE, WARRANTY, GUIDANCE &amp; PRIVACY" FontSize="10" FontWeight="Bold" Foreground="#00E5FF" />
+                                        <TextBlock Text="PLATTEN INDUSTRIES LLC — LICENSE, WARRANTY, GUIDANCE &amp; PRIVACY" FontSize="10" FontWeight="Bold" Foreground="#00E5FF" />
                                         <TextBlock Text="{x:Bind ViewModel.LegalShortNotice, Mode=OneWay}" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <Button Grid.Column="1" Content="{x:Bind GetLegalExpandButtonText(ViewModel.IsLegalViewerExpanded), Mode=OneWay}" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.ToggleLegalViewerCommand}" VerticalAlignment="Top" />

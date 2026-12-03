@@ -343,8 +343,8 @@ outside the solution; the Python package reaches C# only by launching `ambertheo
 ## ambertheory-langgraph
 
 - **Package:** `ambertheory-langgraph` 0.1.0, Python ≥ 3.10. **Dependencies:** `mcp`, `langchain-core`,
-  `pydantic`; `langgraph` as an extra. **Declared license:** MIT, in `pyproject.toml`; the
-  repository as a whole is MIT OR Apache-2.0 (NOTICE).
+  `pydantic`; `langgraph` as an extra. **Declared license:** MIT OR Apache-2.0, in `pyproject.toml`,
+  as for the repository as a whole (NOTICE).
 - **Owns:** [`ambertheory_langgraph/substrate.py`](../src/ambertheory-langgraph-py/ambertheory_langgraph/substrate.py),
   [`ambertheory_langgraph/tools.py`](../src/ambertheory-langgraph-py/ambertheory_langgraph/tools.py).
 - **Tests:** none in this repository.
