@@ -44,7 +44,9 @@ unit or a config stanza that was there first. Both report only, until `--apply`.
 success on a non-zero publish, a missing output, a stray file beside the executable, or a result
 that cannot print its usage. There is no `dotnet tool` package: `PackAsTool` rejects the platform
 target framework this project needs (NETSDK1146). First-run provisioning is the rest of P1 in
-[the roadmap](ROADMAP.md).
+[the roadmap](ROADMAP.md). `ambertheory-mcp envelope` reviews, approves, lists and withdraws the
+task envelopes `run_task` leases inside; it is a command in the operator's own terminal, and no tool
+reaches it ([TASK-ENVELOPES.md](TASK-ENVELOPES.md)).
 
 **Identity before effects.** `HandleToolsCallAsync` resolves the actor before it dispatches, so a
 refused credential reaches no executor and no file.
@@ -60,6 +62,7 @@ fails refuses the call with `-32001` rather than falling back to an anonymous ro
 | --- | --- | --- |
 | `run_command` | Builds a lease inline and calls `ILeasedExecutor` | The Linux lease daemon — see [who authors which half of the lease](ARCHITECTURE-linux-substrate.md#who-authors-a-lease-today). A run from here into the daemon is recorded in [`last-hop-probe.json`](../native/ambertheory-agent/evidence/last-hop-probe.json) |
 | `run_code` | A pattern pre-flight, then `run_command` with `/usr/bin/python3`, `/bin/sh` or `/bin/bash` and `argv = ["-c", code]` | As `run_command`. The pre-flight, [`DynamicCodeAstValidator`](../src/AmberTheory.Core/DynamicCodeAstValidator.cs), is regular expressions despite its name — a filter, not a boundary |
+| `run_task` | [`LeaseAdmission`](../src/AmberTheory.Host/LeaseAdmission.cs) against the envelope the operator approved for the task class, then `run_command`'s path with that lease ([`McpServerHandler.Task.cs`](../src/ambertheory-mcp/McpServerHandler.Task.cs)) | As `run_command`, on an enforcing daemon only. The envelope bounds what the lease may ask for and enforces nothing itself; it has not run against a daemon — [TASK-ENVELOPES.md](TASK-ENVELOPES.md) |
 | `fs_read`, `fs_write` | [`WorkspaceGuard`](../src/ambertheory-mcp/WorkspaceGuard.cs) | User space. Containment is judged on the path the kernel reports for the opened **handle**, and that same handle does the read or write, so a junction or symlink inside the workspace cannot redirect it. A file with a second name is refused, because a hard link is reported by the name it was opened by; and a write empties a file only after its handle has passed. Refusals say they are a policy check, not a kernel denial |
 | `diagnose_system` | `ILeaseExecutionEngine` | The full Windows pipeline — [control plane](ARCHITECTURE-control-plane.md), [Windows substrate](ARCHITECTURE-windows-substrate.md) |
 | `investigate_system` | `GovernedInvestigationLoop` | A chain of complete missions |
@@ -93,8 +96,8 @@ the `ambertheory-mcp` seam.
   async client (`AmberTheorySubstrate.from_dotnet_project("src/ambertheory-mcp")` in development), and the
   parsing of the audit anchor out of a result's last content item.
 - [`tools.py`](../src/ambertheory-langgraph-py/ambertheory_langgraph/tools.py) — `build_ambertheory_tools` wraps
-  eight of the fourteen tools; the `fs_*` pair, `get_substrate_health`, `list_governed_crews`,
-  `export_run_record` and `verify_run_record` are
+  eight of the fifteen tools; the `fs_*` pair, `get_substrate_health`, `list_governed_crews`,
+  `export_run_record`, `verify_run_record` and `run_task` are
   not exposed. Each call forwards a trace id — the LangChain `run_id`, or `ambertheory_trace_id` from the
   run's metadata — and returns the anchor as the tool's artifact, so a checkpointer can persist it.
 

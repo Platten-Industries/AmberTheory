@@ -180,7 +180,8 @@ outside the solution; the Python package reaches C# only by launching `ambertheo
 - **Constructed by neither host:** `DataRetentionService`, `SqliteGovernedCrewRegistry`.
 - **Tests:** `AuditAndSecurityTests`, `DataRetentionTests`, `GovernedCrewRegistryTests`,
   `GovernedProjectCatalogTests`, `HmacAuditLedgerAndAstValidatorTests`,
-  `MerkleComplianceArchiveTests`, `SemanticMemoryTests`, `TemplateRegistryExpansionTests`.
+  `MerkleComplianceArchiveTests`, `SemanticMemoryTests`, `TemplateRegistryExpansionTests`,
+  `SqlitePoolIsolationTests`.
 - **Detail:** [ARCHITECTURE-control-plane.md](ARCHITECTURE-control-plane.md#evidence-and-memory).
 
 ## AmberTheory.Infrastructure.Linux
@@ -213,11 +214,18 @@ outside the solution; the Python package reaches C# only by launching `ambertheo
   [`ManagedBridgeClient.cs`](../src/AmberTheory.Host/ManagedBridgeClient.cs) — the console's leases
   through a managed bridge's pipe, failing closed when one is configured and unavailable, with
   [`ManagedBridgeConfiguration.cs`](../src/AmberTheory.Host/ManagedBridgeConfiguration.cs) and
-  [`ManagedLeaseRequest.cs`](../src/AmberTheory.Host/ManagedLeaseRequest.cs). The daemon `provision`
+  [`ManagedLeaseRequest.cs`](../src/AmberTheory.Host/ManagedLeaseRequest.cs);
+  [`LeaseTemplate.cs`](../src/AmberTheory.Host/LeaseTemplate.cs),
+  [`LeaseEnvelope.cs`](../src/AmberTheory.Host/LeaseEnvelope.cs),
+  [`LeaseAdmission.cs`](../src/AmberTheory.Host/LeaseAdmission.cs) and
+  [`TaskEnvelopeStore.cs`](../src/AmberTheory.Host/TaskEnvelopeStore.cs) — the template, the envelope,
+  the admission decision and the store behind `run_task` ([TASK-ENVELOPES.md](TASK-ENVELOPES.md));
+  [`LeaseRefusalProfile.cs`](../src/AmberTheory.Host/LeaseRefusalProfile.cs) — what a refused lease
+  lacked, from the `EXIT` frame's `egressRefusals` and `violationsByHook`. The daemon `provision`
   installs is embedded here when `AmberTheoryAgentBinary` is passed, so it reaches `ambertheory-mcp.exe` through the
   reference.
 - **Tests:** `SubstrateDoctorTests`, `SubstrateProvisionerTests`, `SubstrateUnmountTests`,
-  `SubstrateLifecycleTests`, `ManagedBridgeTests`.
+  `SubstrateLifecycleTests`, `ManagedBridgeTests`, `LeaseRefusalProfileTests`, `TaskEnvelopeTests`.
 
 ## AmberTheory.UI
 
@@ -259,9 +267,12 @@ outside the solution; the Python package reaches C# only by launching `ambertheo
 - **Owns:** [`Program.cs`](../src/ambertheory-mcp/Program.cs) — composition and the stdio loop;
   [`McpServerCommand.cs`](../src/ambertheory-mcp/McpServerCommand.cs) — the command line, decided before
   anything is built;
-  [`McpServerHandler.cs`](../src/ambertheory-mcp/McpServerHandler.cs) — dispatch and the fourteen tools, with
+  [`McpServerHandler.cs`](../src/ambertheory-mcp/McpServerHandler.cs) — dispatch and the fifteen tools, with
   [`McpServerHandler.ManagedLease.cs`](../src/ambertheory-mcp/McpServerHandler.ManagedLease.cs) serving the
-  console's managed leases;
+  console's managed leases and [`McpServerHandler.Task.cs`](../src/ambertheory-mcp/McpServerHandler.Task.cs)
+  serving `run_task`;
+  [`EnvelopeCommand.cs`](../src/ambertheory-mcp/EnvelopeCommand.cs) — `ambertheory-mcp envelope`, the
+  operator's review, approval and withdrawal of task envelopes;
   [`ManagedBridgeHost.cs`](../src/ambertheory-mcp/ManagedBridgeHost.cs) and
   [`ManagedBridgeCommand.cs`](../src/ambertheory-mcp/ManagedBridgeCommand.cs) — the managed bridge service and
   its deployment;
@@ -269,8 +280,8 @@ outside the solution; the Python package reaches C# only by launching `ambertheo
   [`McpOperatorIdentityProvider.cs`](../src/ambertheory-mcp/McpOperatorIdentityProvider.cs);
   [`WorkspaceGuard.cs`](../src/ambertheory-mcp/WorkspaceGuard.cs).
 - **Tests:** `AuditPayloadAndPreExecutionAuthTests`, `McpServerTests`, `McpTraceAnchorTests`,
-  `OperatorAttributionTests`, `AmberTheoryMcpCommandLineTests`, `WorkspaceConfinementTests`, and
-  `DocumentationDriftTests`, which holds `tools/list` to the README.
+  `OperatorAttributionTests`, `AmberTheoryMcpCommandLineTests`, `WorkspaceConfinementTests`,
+  `TaskEnvelopeTests`, and `DocumentationDriftTests`, which holds `tools/list` to the README.
 - **Detail:** [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md#ambertheory-mcp).
 
 ## ambertheory-bench
