@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AmberTheory.Core.Interfaces;
 using AmberTheory.Infrastructure.Windows.JobObjects;
 using AmberTheory.Infrastructure.Windows.Jails;
 using AmberTheory.Infrastructure.Windows.Process;
@@ -21,6 +22,12 @@ namespace AmberTheoryBench;
 /// the payload must be as close to zero as a real process launch allows. Anything heavier would
 /// dilute the very number being reported.
 ///
+/// Three launch paths are measured, because the engine has three: production's restricted token
+/// ("contained", the figure the documents quote), the AppContainer the network-denied templates
+/// run in, and the token tagged with workload SIDs that socket denial is keyed on. The tagged
+/// launch asks for no filter, so it runs on a machine where none is installed; the filter
+/// read-back a socket-denied launch makes first is timed on its own, in whatever state it finds.
+///
 /// Not an xUnit test, and not run by `dotnet test`. Timing assertions inside the suite would be
 /// flaky on a loaded machine and would eventually be muted, which is worse than having no gate.
 /// The suite instead binds the DOCUMENTED figure to whatever this harness last committed.
@@ -30,6 +37,12 @@ internal static class Program
     private const string ToolPath = @"C:\Windows\System32\cmd.exe";
     private const string ToolArgs = "/c exit 0";
     private const int LaunchTimeoutSeconds = 30;
+
+    private enum LaunchPath { Contained, AppContainer, Tagged }
+
+    private static readonly LaunchPath[] Paths = Enum.GetValues<LaunchPath>();
+
+    private static string Name(LaunchPath path) => path.ToString().ToLowerInvariant();
 
     private static async Task<int> Main(string[] args)
     {
@@ -62,8 +75,13 @@ internal static class Program
         {
             try
             {
-                await ContainedIterationAsync();
+                foreach (LaunchPath path in Paths)
+                {
+                    await ContainedIterationAsync(path);
+                }
+
                 await BareIterationAsync();
+                WindowsEgressFilter.ReadBack();
             }
             catch (Exception ex)
             {
@@ -71,20 +89,28 @@ internal static class Program
             }
         }
 
-        var contained = new Phases(iterations);
+        var phases = Paths.ToDictionary(path => path, _ => new Phases(iterations));
+        var contained = phases[LaunchPath.Contained];
         var bare = new List<double>(iterations);
+        var readbackMs = new List<double>(iterations);
+        var readback = WindowsEgressFilter.ReadBack();
 
         // Arms alternate rather than running in blocks, so that a machine that gets busier partway
-        // through the run degrades both arms together instead of biasing the delta.
+        // through the run degrades every arm together instead of biasing a delta. The governed paths
+        // also take turns going first, so none of them always inherits what the bare launch left warm.
         for (int i = 0; i < iterations; i++)
         {
-            try
+            for (int k = 0; k < Paths.Length; k++)
             {
-                contained.Add(await ContainedIterationAsync());
-            }
-            catch (Exception ex)
-            {
-                failures.Add($"contained {i}: {ex.GetType().Name}: {ex.Message}");
+                LaunchPath path = Paths[(i + k) % Paths.Length];
+                try
+                {
+                    phases[path].Add(await ContainedIterationAsync(path));
+                }
+                catch (Exception ex)
+                {
+                    failures.Add($"{Name(path)} {i}: {ex.GetType().Name}: {ex.Message}");
+                }
             }
 
             try
@@ -95,15 +121,19 @@ internal static class Program
             {
                 failures.Add($"bare {i}: {ex.GetType().Name}: {ex.Message}");
             }
+
+            var sw = Stopwatch.StartNew();
+            readback = WindowsEgressFilter.ReadBack();
+            readbackMs.Add(sw.Elapsed.TotalMilliseconds);
         }
 
         // A verdict about MEASUREMENT VALIDITY, not about speed. A performance budget belongs to
         // whoever is gating on it, and baking an arbitrary threshold in here would invent a claim
         // rather than record one.
-        bool complete = contained.Total.Count == iterations && bare.Count == iterations;
+        bool complete = bare.Count == iterations && phases.Values.All(sample => sample.Total.Count == iterations);
         if (!complete)
         {
-            failures.Add($"incomplete sample: contained={contained.Total.Count}, bare={bare.Count}, wanted {iterations} of each");
+            failures.Add($"incomplete sample: {string.Join(", ", phases.Select(p => $"{Name(p.Key)}={p.Value.Total.Count}"))}, bare={bare.Count}, wanted {iterations} of each");
         }
 
         string verdict = failures.Count == 0 ? "PASS" : "FAIL";
@@ -120,8 +150,16 @@ internal static class Program
         Console.WriteLine($"  launch + wait   p50 {Stats.From(contained.Launch).P50:F2} ms");
         Console.WriteLine($"  jail drain      p50 {Stats.From(contained.Drain).P50:F2} ms");
         Console.WriteLine();
+        foreach (LaunchPath path in Paths.Where(path => path != LaunchPath.Contained))
+        {
+            var stats = Stats.From(phases[path].Total);
+            Console.WriteLine($"  {Name(path),-13} p50 {stats.P50:F2} ms   p95 {stats.P95:F2} ms   overhead p50 {stats.P50 - bareStats.P50:F2} ms   p95 {stats.P95 - bareStats.P95:F2} ms");
+        }
 
-        WriteEvidence(outPath, verdict, iterations, containedStats, bareStats, contained, failures);
+        Console.WriteLine($"  filter read-back  p50 {Stats.From(readbackMs).P50:F2} ms   ({readback.Description})");
+        Console.WriteLine();
+
+        WriteEvidence(outPath, verdict, iterations, bareStats, phases, readback, Stats.From(readbackMs), failures);
 
         Console.WriteLine($"[bench] verdict {verdict}");
         foreach (var f in failures)
@@ -138,11 +176,13 @@ internal static class Program
     /// single blended number hides which ring costs what, and that is the first question a reader
     /// with a latency budget asks.
     /// </summary>
-    private static async Task<(double Jail, double Sandbox, double Launch, double Drain)> ContainedIterationAsync()
+    private static async Task<(double Jail, double Sandbox, double Launch, double Drain)> ContainedIterationAsync(LaunchPath path)
     {
         var jailManager = new NtAclJailManager();
-        var launcher = new SuspendedProcessLauncher(new RestrictedTokenProvider());
         var missionId = Guid.NewGuid();
+        var launcher = new SuspendedProcessLauncher(path == LaunchPath.Tagged
+            ? new RestrictedTokenProvider(new WorkloadIdentity(missionId))
+            : new RestrictedTokenProvider());
 
         var sw = Stopwatch.StartNew();
         string jailPath = await jailManager.ProvisionJailAsync(missionId);
@@ -154,15 +194,34 @@ internal static class Program
         double sandboxSetup = sw.Elapsed.TotalMilliseconds;
 
         sw.Restart();
-        await launcher.LaunchSuspendedInJobAsync(
-            ToolPath, ToolArgs, jailPath, sandbox,
-            dropAdminPrivileges: true,
-            timeoutSeconds: LaunchTimeoutSeconds);
+        ProcessExecutionResult result;
+        try
+        {
+            result = await launcher.LaunchSuspendedInJobAsync(
+                ToolPath, ToolArgs, jailPath, sandbox,
+                dropAdminPrivileges: true,
+                timeoutSeconds: LaunchTimeoutSeconds,
+                denyNetworkAccess: path == LaunchPath.AppContainer);
+        }
+        catch
+        {
+            // A launch that is refused (a machine that cannot furnish an AppContainer, say) still owes
+            // its jail back, or one refused path leaves a directory behind per iteration.
+            await jailManager.DrainAndCleanupJailAsync(jailPath);
+            throw;
+        }
+
         double launch = sw.Elapsed.TotalMilliseconds;
 
         sw.Restart();
         await jailManager.DrainAndCleanupJailAsync(jailPath);
         double drain = sw.Elapsed.TotalMilliseconds;
+
+        // A path that could not run the tool must not be recorded as a fast one.
+        if (result.TimedOut || result.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"the tool exited {result.ExitCode} (timed out: {result.TimedOut})");
+        }
 
         return (jail, sandboxSetup, launch, drain);
     }
@@ -197,12 +256,13 @@ internal static class Program
     }
 
     private static void WriteEvidence(
-        string path, string verdict, int iterations,
-        Stats contained, Stats bare, Phases phases, List<string> failures)
+        string path, string verdict, int iterations, Stats bare,
+        Dictionary<LaunchPath, Phases> phases, EgressFilterReadback readback, Stats readbackMs, List<string> failures)
     {
+        var contained = Stats.From(phases[LaunchPath.Contained].Total);
         var root = new JsonObject
         {
-            ["schema"] = 1,
+            ["schema"] = 2,
             ["verdict"] = verdict,
             ["recorded_utc"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
             ["subject"] = "governed Windows launch overhead vs the same tool run bare",
@@ -218,12 +278,16 @@ internal static class Program
                 ["p50"] = Round(contained.P50 - bare.P50),
                 ["p95"] = Round(contained.P95 - bare.P95)
             },
-            ["contained_phase_p50_ms"] = new JsonObject
+            ["contained_phase_p50_ms"] = PhaseP50(phases[LaunchPath.Contained]),
+            // Schema 2 adds the two fields below. Everything above keeps its schema 1 meaning, so a
+            // reader of overhead_ms (the suite is one) reads production's path from either.
+            ["paths"] = new JsonObject(Paths
+                .Where(other => other != LaunchPath.Contained)
+                .Select(other => KeyValuePair.Create(Name(other), (JsonNode?)PathJson(phases[other], bare)))),
+            ["egress_filter_readback"] = new JsonObject
             {
-                ["jail_provision"] = Round(Stats.From(phases.Jail).P50),
-                ["sandbox_setup"] = Round(Stats.From(phases.Sandbox).P50),
-                ["launch_and_wait"] = Round(Stats.From(phases.Launch).P50),
-                ["jail_drain"] = Round(Stats.From(phases.Drain).P50)
+                ["state"] = readback.Description,
+                ["ms"] = readbackMs.ToJson()
             },
             ["failures"] = new JsonArray(failures.Select(f => (JsonNode)JsonValue.Create(f)!).ToArray())
         };
@@ -231,6 +295,29 @@ internal static class Program
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
         Console.WriteLine($"[evidence] wrote {path}");
+    }
+
+    private static JsonObject PhaseP50(Phases phases) => new()
+    {
+        ["jail_provision"] = Round(Stats.From(phases.Jail).P50),
+        ["sandbox_setup"] = Round(Stats.From(phases.Sandbox).P50),
+        ["launch_and_wait"] = Round(Stats.From(phases.Launch).P50),
+        ["jail_drain"] = Round(Stats.From(phases.Drain).P50)
+    };
+
+    private static JsonObject PathJson(Phases phases, Stats bare)
+    {
+        var total = Stats.From(phases.Total);
+        return new JsonObject
+        {
+            ["total_ms"] = total.ToJson(),
+            ["overhead_ms"] = new JsonObject
+            {
+                ["p50"] = Round(total.P50 - bare.P50),
+                ["p95"] = Round(total.P95 - bare.P95)
+            },
+            ["phase_p50_ms"] = PhaseP50(phases)
+        };
     }
 
     private static string DefaultEvidencePath()

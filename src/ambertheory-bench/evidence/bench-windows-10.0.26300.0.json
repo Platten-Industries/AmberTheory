@@ -1,0 +1,91 @@
+{
+  "schema": 2,
+  "verdict": "PASS",
+  "recorded_utc": "2026-11-28T21:42:04Z",
+  "subject": "governed Windows launch overhead vs the same tool run bare",
+  "tool": "C:\\Windows\\System32\\cmd.exe /c exit 0",
+  "os_version": "10.0.26300.0",
+  "processor_count": 16,
+  "elevated": false,
+  "iterations": 50,
+  "bare_ms": {
+    "n": 50,
+    "min": 28.34,
+    "p50": 34.01,
+    "p95": 46.62,
+    "max": 49.18,
+    "mean": 35.29
+  },
+  "contained_ms": {
+    "n": 50,
+    "min": 31.05,
+    "p50": 37.57,
+    "p95": 50.83,
+    "max": 54.67,
+    "mean": 38.62
+  },
+  "overhead_ms": {
+    "p50": 3.56,
+    "p95": 4.21
+  },
+  "contained_phase_p50_ms": {
+    "jail_provision": 1.16,
+    "sandbox_setup": 0.05,
+    "launch_and_wait": 35.1,
+    "jail_drain": 1.28
+  },
+  "paths": {
+    "appcontainer": {
+      "total_ms": {
+        "n": 50,
+        "min": 30.51,
+        "p50": 38.25,
+        "p95": 50.16,
+        "max": 54.32,
+        "mean": 39.52
+      },
+      "overhead_ms": {
+        "p50": 4.24,
+        "p95": 3.54
+      },
+      "phase_p50_ms": {
+        "jail_provision": 1.22,
+        "sandbox_setup": 0.05,
+        "launch_and_wait": 34.97,
+        "jail_drain": 1.32
+      }
+    },
+    "tagged": {
+      "total_ms": {
+        "n": 50,
+        "min": 30.55,
+        "p50": 38.19,
+        "p95": 45.71,
+        "max": 50.76,
+        "mean": 38.79
+      },
+      "overhead_ms": {
+        "p50": 4.18,
+        "p95": -0.91
+      },
+      "phase_p50_ms": {
+        "jail_provision": 1.15,
+        "sandbox_setup": 0.05,
+        "launch_and_wait": 34.96,
+        "jail_drain": 1.48
+      }
+    }
+  },
+  "egress_filter_readback": {
+    "state": "egress-filter:not-installed",
+    "ms": {
+      "n": 50,
+      "min": 0.78,
+      "p50": 1,
+      "p95": 2.07,
+      "max": 2.78,
+      "mean": 1.25
+    }
+  },
+  "failures": []
+}

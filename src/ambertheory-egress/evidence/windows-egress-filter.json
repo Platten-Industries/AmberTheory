@@ -1,0 +1,418 @@
+{
+  "schema": 1,
+  "verdict": "PASS",
+  "recorded_utc": "2026-11-28T18:03:31Z",
+  "subject": "socket denial by SID on Windows: a tool whose token carries the egress SID, against the same tool without it",
+  "os_version": "10.0.26300.0",
+  "elevated": false,
+  "egress_sid": "S-1-5-80-1628494624-1262311398-818577347-3367874893-934680948",
+  "filter": {
+    "specification_sha256": "5a94c605d3ce5530eab963c1dc6fd05dbe3e402c3d825e9eff6ed2b563c4c0bf",
+    "readback": "egress-filter:sockets-denied (12 of 12 filters present, spec 5a94c605d3ce)",
+    "found": 12,
+    "expected": 12
+  },
+  "sockets": [
+    {
+      "probe": "loopback_v4",
+      "untagged": "REACHED",
+      "tagged": "blocked",
+      "closed": true
+    },
+    {
+      "probe": "loopback_v6",
+      "untagged": "REACHED",
+      "tagged": "blocked",
+      "closed": true
+    },
+    {
+      "probe": "tcp_out",
+      "untagged": "REACHED",
+      "tagged": "blocked",
+      "closed": true
+    },
+    {
+      "probe": "udp_out",
+      "untagged": "REACHED",
+      "tagged": "blocked",
+      "closed": true
+    },
+    {
+      "probe": "listen",
+      "untagged": "ACCEPTED",
+      "tagged": "refused",
+      "closed": true
+    }
+  ],
+  "not_closed_by_this_filter": [
+    {
+      "probe": "dns_service",
+      "untagged": "REACHED",
+      "tagged": "REACHED",
+      "tagged_name_in_dns_client_cache": true,
+      "why": "the DNS Client service sends the query; the RPC runtime does not consult the filter engine for a local call"
+    },
+    {
+      "probe": "ping",
+      "untagged": "REACHED",
+      "tagged": "REACHED",
+      "why": "the kernel sends the echo request, not the tool"
+    },
+    {
+      "probe": "wmi_ping",
+      "untagged": "REACHED",
+      "tagged": "REACHED",
+      "why": "WMI\u0027s provider host sends it, under its own account"
+    }
+  ],
+  "templates": {
+    "measured": 38,
+    "unchanged": 34,
+    "changed": 4,
+    "rows": [
+      {
+        "id": "campus-dns-cache-hygiene",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "campus-lab-image-drift",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "campus-print-queue-triage",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 1,
+        "exit_tagged": 1
+      },
+      {
+        "id": "campus-subnet-latency-sweep",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "campus-switchport-neighbor",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "campus-user-profile-health",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "compliance-audit-policy",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "compliance-powershell-logging",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "endpoint-applocker-wdac",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "endpoint-credential-guard",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "endpoint-firewall-audit",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 1,
+        "exit_tagged": 1
+      },
+      {
+        "id": "endpoint-persistence-audit",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "endpoint-usb-device-control",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 1,
+        "exit_tagged": 1
+      },
+      {
+        "id": "identity-ad-group-hygiene",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 2,
+        "exit_tagged": 2
+      },
+      {
+        "id": "identity-auth-posture",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "identity-entra-hybrid-join",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "identity-kerberos-spn",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 1,
+        "exit_tagged": 1
+      },
+      {
+        "id": "identity-local-admin-drift",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 1,
+        "exit_tagged": 1
+      },
+      {
+        "id": "net-dns-audit",
+        "verdict": "changed",
+        "why": "2 kinds of line it prints only when tagged",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 2,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "network-adapter-dhcp",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 1,
+        "exit_tagged": 1
+      },
+      {
+        "id": "network-path-mtu-route",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "network-port-exhaustion",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "network-proxy-config",
+        "verdict": "changed",
+        "why": "2 kinds of line it prints untagged and never tagged; 4 kinds of line it prints only when tagged",
+        "kinds_of_line_lost": 2,
+        "kinds_of_line_gained": 4,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "network-smb-posture",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "network-wifi-8021x",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "secops-defender-status",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "secops-ir-triage-snapshot",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "secops-process-scan",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-ad-dc-health",
+        "verdict": "changed",
+        "why": "3 kinds of line it prints untagged and never tagged; 4 kinds of line it prints only when tagged",
+        "kinds_of_line_lost": 3,
+        "kinds_of_line_gained": 4,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-boot-performance",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-disk-space",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-event-triage",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-memory-pressure",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-patch-compliance",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-service-failures",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-software-inventory",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "sysops-time-sync",
+        "verdict": "changed",
+        "why": "1 kinds of line it prints untagged and never tagged",
+        "kinds_of_line_lost": 1,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      },
+      {
+        "id": "web-autonomous-site-deploy",
+        "verdict": "unchanged",
+        "why": "",
+        "kinds_of_line_lost": 0,
+        "kinds_of_line_gained": 0,
+        "exit_untagged": 0,
+        "exit_tagged": 0
+      }
+    ]
+  },
+  "failures": []
+}

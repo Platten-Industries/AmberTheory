@@ -326,6 +326,28 @@ internal static partial class Win32Interop
         int TokenType,
         out SafeAccessTokenHandle phNewToken);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct GENERIC_MAPPING
+    {
+        public uint GenericRead;
+        public uint GenericWrite;
+        public uint GenericExecute;
+        public uint GenericAll;
+    }
+
+    // ClientToken must be an IMPERSONATION token: a primary one fails with ERROR_NO_IMPERSONATION_TOKEN.
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AccessCheck(
+        byte[] pSecurityDescriptor,
+        SafeAccessTokenHandle ClientToken,
+        uint DesiredAccess,
+        ref GENERIC_MAPPING GenericMapping,
+        IntPtr PrivilegeSet,
+        ref uint PrivilegeSetLength,
+        out uint GrantedAccess,
+        [MarshalAs(UnmanagedType.Bool)] out bool AccessStatus);
+
     [LibraryImport("advapi32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetTokenInformation(
@@ -475,4 +497,153 @@ internal static partial class Win32Interop
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetUserObjectSecurity(IntPtr hObj, ref int pSIRequested, byte[] pSID);
+
+    // --- Tagged tokens ------------------------------------------------------------------------
+    // Read from the launcher's own token to build a restricting set, and back from a tool's token to
+    // record that it carries one.
+    public const int TokenUser = 1;                    // TOKEN_INFORMATION_CLASS.TokenUser
+    public const int TokenRestrictedSids = 11;         // TOKEN_INFORMATION_CLASS.TokenRestrictedSids
+
+    // --- Socket denial by SID: the Windows Filtering Platform management API --------------------
+    // A filter's condition on the calling user is an access check of the caller's token against a
+    // security descriptor. A tool's token carries a restricting SID; a descriptor that DENIES that
+    // SID is granted to every token that does not carry it. See WindowsEgressFilter.
+    //
+    // The structures hold pointers, so they are declared with nint fields and filled by hand. Their
+    // sizes and offsets are asserted against the Windows SDK's in WindowsEgressFilterTests: a field
+    // that moved would not fail to compile, it would hand the filter engine a different filter.
+
+    public const uint RPC_C_AUTHN_DEFAULT = 0xFFFFFFFF;
+    public const uint FWPM_PROVIDER_FLAG_PERSISTENT = 0x00000001;
+    public const uint FWPM_SUBLAYER_FLAG_PERSISTENT = 0x00000001;
+    public const uint FWPM_FILTER_FLAG_PERSISTENT = 0x00000001;
+    public const uint FWP_ACTION_BLOCK = 0x00001001;
+    public const uint FWP_ACTION_PERMIT = 0x00001002;
+    public const uint FWP_MATCH_EQUAL = 0;
+    public const uint FWP_UINT8 = 1;
+    public const uint FWP_SECURITY_DESCRIPTOR_TYPE = 14;
+    public const uint ERROR_ACCESS_DENIED = 5;
+    public const uint FWP_E_FILTER_NOT_FOUND = 0x80320003;
+    public const uint FWP_E_PROVIDER_NOT_FOUND = 0x80320005;
+    public const uint FWP_E_SUBLAYER_NOT_FOUND = 0x80320007;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWPM_DISPLAY_DATA0
+    {
+        public nint name;
+        public nint description;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWP_BYTE_BLOB
+    {
+        public uint size;
+        public nint data;
+    }
+
+    // A tagged union in the SDK: a type, then eight bytes that are a small integer or a pointer.
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWP_VALUE0
+    {
+        public uint type;
+        public nint value;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWPM_FILTER_CONDITION0
+    {
+        public Guid fieldKey;
+        public uint matchType;
+        public FWP_VALUE0 conditionValue;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWPM_ACTION0
+    {
+        public uint type;
+        public Guid filterType;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWPM_PROVIDER0
+    {
+        public Guid providerKey;
+        public FWPM_DISPLAY_DATA0 displayData;
+        public uint flags;
+        public FWP_BYTE_BLOB providerData;
+        public nint serviceName;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWPM_SUBLAYER0
+    {
+        public Guid subLayerKey;
+        public FWPM_DISPLAY_DATA0 displayData;
+        public uint flags;
+        public nint providerKey;
+        public FWP_BYTE_BLOB providerData;
+        public ushort weight;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FWPM_FILTER0
+    {
+        public Guid filterKey;
+        public FWPM_DISPLAY_DATA0 displayData;
+        public uint flags;
+        public nint providerKey;
+        public FWP_BYTE_BLOB providerData;
+        public Guid layerKey;
+        public Guid subLayerKey;
+        public FWP_VALUE0 weight;
+        public uint numFilterConditions;
+        public nint filterCondition;
+        public FWPM_ACTION0 action;
+        // A union of a 64-bit context and a GUID in the SDK: sixteen bytes, aligned to eight.
+        public ulong rawContext;
+        public ulong rawContextHigh;
+        public nint reserved;
+        public ulong filterId;
+        public FWP_VALUE0 effectiveWeight;
+    }
+
+    // These return a Win32 or FWP_E_* code directly and leave the thread's last error alone.
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmEngineOpen0(nint serverName, uint authnService, nint authIdentity, nint session, out nint engineHandle);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmEngineClose0(nint engineHandle);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmTransactionBegin0(nint engineHandle, uint flags);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmTransactionCommit0(nint engineHandle);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmTransactionAbort0(nint engineHandle);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmProviderAdd0(nint engineHandle, ref FWPM_PROVIDER0 provider, nint securityDescriptor);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmProviderDeleteByKey0(nint engineHandle, in Guid key);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmSubLayerAdd0(nint engineHandle, ref FWPM_SUBLAYER0 subLayer, nint securityDescriptor);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmSubLayerDeleteByKey0(nint engineHandle, in Guid key);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmFilterAdd0(nint engineHandle, ref FWPM_FILTER0 filter, nint securityDescriptor, out ulong id);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmFilterDeleteByKey0(nint engineHandle, in Guid key);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial uint FwpmFilterGetByKey0(nint engineHandle, in Guid key, out nint filter);
+
+    [LibraryImport("fwpuclnt.dll")]
+    public static partial void FwpmFreeMemory0(ref nint memory);
 }

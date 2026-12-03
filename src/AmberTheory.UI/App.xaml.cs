@@ -20,6 +20,7 @@ using AmberTheory.Infrastructure.Network.Http;
 using AmberTheory.Infrastructure.Network.Identity;
 using AmberTheory.Infrastructure.Network.Siem;
 using AmberTheory.Infrastructure.Network.Ai;
+using AmberTheory.Infrastructure.Windows;
 using AmberTheory.Infrastructure.Windows.Copilot;
 using AmberTheory.Infrastructure.Windows.Jails;
 using AmberTheory.Infrastructure.Windows.JobObjects;
@@ -259,7 +260,15 @@ public partial class App : Application
         services.AddSingleton<ILeasedExecutor>(_ => managedBridge is not null
             ? managedBridge : bundledGuest?.Executor ?? new WslLeasedExecutor());
         services.AddSingleton<ITemplatePolicyCompiler, TemplatePolicyCompiler>();
-        services.AddSingleton<IExecutionSubstrateSelector, LinuxLeaseSubstrate>();
+        // The lease selector is asked first. What it leaves to Windows is then asked of the socket
+        // filter: a template that claims socket denial is launched under a token the filter is keyed
+        // on where an administrator installed that filter, and as it always was where none did.
+        services.AddSingleton<IExecutionSubstrateSelector>(sp => new WindowsEgressSubstrate(
+            sp.GetRequiredService<IJailManager>(),
+            sp.GetRequiredService<Func<string, IJobSandbox>>(),
+            new LinuxLeaseSubstrate(
+                sp.GetRequiredService<ILeasedExecutor>(),
+                sp.GetRequiredService<ITemplatePolicyCompiler>())));
         // The same doctor, mount and unmount ambertheory-mcp runs, so the console can install, check and remove
         // the daemon it leases through instead of trusting whatever answers on its port. An installed
         // console mounts the daemon shipped beside it; a developer build has none and builds it with cargo.

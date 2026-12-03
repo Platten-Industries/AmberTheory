@@ -1,0 +1,1041 @@
+{
+  "schema": 1,
+  "subject": "what was measured on 2026-11-28 before any of this code existed: the cost of a tagged token, and what a filter keyed on a restricting SID does and does not close",
+  "measured_by": "a harness and a filter holder kept outside this repository (side-session notes, project-5-staging); NOT the code in src/splat-egress or WindowsEgressFilter, which had not been written. The filters were held in a dynamic session, with the block scoped to one account. The product's own persistent filters are measured by `splat-egress prove`, which has its own evidence file.",
+  "os_version": "10.0.26300.0",
+  "source_commit": "77d7864 (the launcher, jail and catalog the harness linked; unchanged in f357c36)",
+  "earlier_runs": {
+    "note": "the same template comparison on two earlier days; their raw output was lost to a temp cleanup and only these counts survive, from the session notes",
+    "rows": [
+      {
+        "date": "2026-11-19",
+        "tagged_changed": 1,
+        "tagged_changed_templates": [
+          "sysops-time-sync"
+        ],
+        "detail": "`w32tm /query /status` answered \"Access is denied\" under the tag, between two untagged runs that answered, while the time service was running; cause inside the service not established",
+        "appcontainer_changed": 39
+      },
+      {
+        "date": "2026-11-20",
+        "tagged_changed": 0,
+        "without_user_sid_changed": 18,
+        "users_everyone_restricted_changed": 29
+      }
+    ]
+  },
+  "tag_cost": {
+    "recorded_utc": "2026-11-28T16:40:33Z",
+    "templates": 46,
+    "method": "each Windows template's own bound command through production's jail, job and launcher; the untagged token first and last, each other token between; changed means a refusal phrase the untagged run lacks, under half the output, a different exit, or a shape further from the untagged run than its own repeat is",
+    "tokens": [
+      {
+        "token": "tagged (the user, every enabled group, SPLAT SIDs)",
+        "changed": 0,
+        "changed_templates": []
+      },
+      {
+        "token": "tagged with WRITE_RESTRICTED",
+        "changed": 0,
+        "changed_templates": []
+      },
+      {
+        "token": "restricting set without the user SID",
+        "changed": 18,
+        "changed_templates": [
+          "campus-dns-cache-hygiene",
+          "campus-print-queue-triage",
+          "campus-user-profile-health",
+          "compliance-containment-self-proof",
+          "endpoint-applocker-wdac",
+          "endpoint-credential-guard",
+          "endpoint-firewall-audit",
+          "endpoint-mdm-enrollment",
+          "endpoint-persistence-audit",
+          "endpoint-usb-device-control",
+          "identity-entra-hybrid-join",
+          "network-smb-posture",
+          "network-wifi-8021x",
+          "secops-defender-status",
+          "secops-ir-triage-snapshot",
+          "secops-process-scan",
+          "sysops-disk-space",
+          "sysops-service-failures"
+        ]
+      },
+      {
+        "token": "restricting set of Users, Everyone, RESTRICTED and the logon SID",
+        "changed": 29,
+        "changed_templates": [
+          "campus-dns-cache-hygiene",
+          "campus-lab-image-drift",
+          "campus-print-queue-triage",
+          "campus-switchport-neighbor",
+          "campus-user-profile-health",
+          "compliance-audit-policy",
+          "compliance-containment-self-proof",
+          "endpoint-applocker-wdac",
+          "endpoint-credential-guard",
+          "endpoint-firewall-audit",
+          "endpoint-mdm-enrollment",
+          "endpoint-persistence-audit",
+          "endpoint-usb-device-control",
+          "identity-auth-posture",
+          "identity-entra-hybrid-join",
+          "identity-local-admin-drift",
+          "network-proxy-config",
+          "network-smb-posture",
+          "network-wifi-8021x",
+          "secops-defender-status",
+          "secops-ir-triage-snapshot",
+          "secops-process-scan",
+          "sysops-boot-performance",
+          "sysops-disk-space",
+          "sysops-event-triage",
+          "sysops-memory-pressure",
+          "sysops-patch-compliance",
+          "sysops-service-failures",
+          "sysops-time-sync"
+        ]
+      },
+      {
+        "token": "AppContainer with no capabilities (network denial as shipped)",
+        "changed": 39,
+        "changed_templates": [
+          "campus-dns-cache-hygiene",
+          "campus-lab-image-drift",
+          "campus-print-queue-triage",
+          "campus-subnet-latency-sweep",
+          "campus-switchport-neighbor",
+          "campus-user-profile-health",
+          "compliance-audit-policy",
+          "compliance-containment-self-proof",
+          "compliance-powershell-logging",
+          "endpoint-applocker-wdac",
+          "endpoint-credential-guard",
+          "endpoint-firewall-audit",
+          "endpoint-persistence-audit",
+          "endpoint-usb-device-control",
+          "identity-ad-group-hygiene",
+          "identity-auth-posture",
+          "identity-entra-hybrid-join",
+          "identity-kerberos-spn",
+          "identity-local-admin-drift",
+          "net-dns-audit",
+          "network-adapter-dhcp",
+          "network-path-mtu-route",
+          "network-port-exhaustion",
+          "network-proxy-config",
+          "network-smb-posture",
+          "network-wifi-8021x",
+          "secops-defender-status",
+          "secops-ir-triage-snapshot",
+          "secops-process-scan",
+          "sysops-ad-dc-health",
+          "sysops-boot-performance",
+          "sysops-disk-space",
+          "sysops-event-triage",
+          "sysops-memory-pressure",
+          "sysops-patch-compliance",
+          "sysops-service-failures",
+          "sysops-software-inventory",
+          "sysops-time-sync",
+          "web-autonomous-site-deploy"
+        ]
+      }
+    ]
+  },
+  "without_a_filter": {
+    "recorded_utc": "2026-11-28T16:34:56Z",
+    "sockets": [
+      {
+        "arm": "current",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall+pin",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagallwrite+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "nouser+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "limited+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "appcontainer",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "nothing"
+      }
+    ],
+    "not_sockets": [
+      {
+        "arm": "current",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall+pin",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagallwrite+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "nouser+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "limited+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "refused"
+      },
+      {
+        "arm": "appcontainer",
+        "dns_service": "blocked",
+        "dns_cache": "not-cached",
+        "ping": "blocked",
+        "wmi_ping": "refused"
+      }
+    ]
+  },
+  "with_filters_held": {
+    "recorded_utc": "2026-11-28T16:53:21Z",
+    "filters": [
+      "none/connect-v4/permit-untagged",
+      "none/connect-v4/block",
+      "pin/connect-v4/permit-untagged",
+      "pin/connect-v4/permit-pinned-address",
+      "pin/connect-v4/block",
+      "none/connect-v6/permit-untagged",
+      "none/connect-v6/block",
+      "pin/connect-v6/permit-untagged",
+      "pin/connect-v6/block",
+      "none/accept-v4/permit-untagged",
+      "none/accept-v4/block",
+      "pin/accept-v4/permit-untagged",
+      "pin/accept-v4/block",
+      "none/accept-v6/permit-untagged",
+      "none/accept-v6/block",
+      "pin/accept-v6/permit-untagged",
+      "pin/accept-v6/block",
+      "none/listen-v4/permit-untagged",
+      "none/listen-v4/block",
+      "pin/listen-v4/permit-untagged",
+      "pin/listen-v4/block",
+      "none/listen-v6/permit-untagged",
+      "none/listen-v6/block",
+      "pin/listen-v6/permit-untagged",
+      "pin/listen-v6/block",
+      "dns/rpc/permit-untagged",
+      "dns/rpc/block"
+    ],
+    "held_from_utc": "2026-11-28T16:51:08Z",
+    "released": "released on request",
+    "sockets": [
+      {
+        "arm": "current",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall+none",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused"
+      },
+      {
+        "arm": "tagall+pin",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused"
+      },
+      {
+        "arm": "tagallwrite+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "nouser+none",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused"
+      },
+      {
+        "arm": "limited+none",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused"
+      }
+    ],
+    "not_sockets": [
+      {
+        "arm": "current",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall+pin",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagallwrite+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "nouser+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "limited+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "refused"
+      }
+    ],
+    "denial_events": {
+      "count": 56,
+      "each_names": "the filter, the protocol, the destination address and port, the full path of the program, and the user",
+      "by_filter_protocol_program": [
+        {
+          "filter": "none/connect-v4/block",
+          "ip_protocol": 6,
+          "program": "powershell.exe",
+          "events": 6
+        },
+        {
+          "filter": "none/connect-v4/block",
+          "ip_protocol": 17,
+          "program": "nslookup.exe",
+          "events": 30
+        },
+        {
+          "filter": "none/connect-v6/block",
+          "ip_protocol": 6,
+          "program": "powershell.exe",
+          "events": 3
+        },
+        {
+          "filter": "none/listen-v4/block",
+          "ip_protocol": 6,
+          "program": "powershell.exe",
+          "events": 3
+        },
+        {
+          "filter": "pin/connect-v4/block",
+          "ip_protocol": 6,
+          "program": "powershell.exe",
+          "events": 2
+        },
+        {
+          "filter": "pin/connect-v4/block",
+          "ip_protocol": 17,
+          "program": "nslookup.exe",
+          "events": 10
+        },
+        {
+          "filter": "pin/connect-v6/block",
+          "ip_protocol": 6,
+          "program": "powershell.exe",
+          "events": 1
+        },
+        {
+          "filter": "pin/listen-v4/block",
+          "ip_protocol": 6,
+          "program": "powershell.exe",
+          "events": 1
+        }
+      ],
+      "echo_requests_among_them": 0
+    },
+    "after_release": [
+      {
+        "arm": "current",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      }
+    ],
+    "not_obtained": "the template comparison under the filters: the wrapper script redirected the harness's error stream, which Windows PowerShell 5.1 under its Stop preference turns into an exception, and the run ended before a template was compared",
+    "why_dns_stayed_open": "the DNS Client service sends the query, and the RPC runtime does not consult the filter engine for a local call (the four RPC filters on its interfaces changed nothing; Forshaw 2021 and Akamai 2022 state the same)",
+    "why_ping_stayed_open": "the kernel sends the echo request, not the tool"
+  },
+  "second_hold": {
+    "recorded_utc": "2026-11-28T17:09:34Z",
+    "what_was_added": "the template comparison the first hold never reached, a pinned address tried over TCP, and four blocks on documentation addresses to learn whose name an echo request goes out under; the RPC filters were left out",
+    "filters": [
+      "none/connect-v4/permit-untagged",
+      "none/connect-v4/block",
+      "pin/connect-v4/permit-untagged",
+      "pin/connect-v4/permit-pinned-address",
+      "pin/connect-v4/block",
+      "none/connect-v6/permit-untagged",
+      "none/connect-v6/block",
+      "pin/connect-v6/permit-untagged",
+      "pin/connect-v6/block",
+      "none/accept-v4/permit-untagged",
+      "none/accept-v4/block",
+      "pin/accept-v4/permit-untagged",
+      "pin/accept-v4/block",
+      "none/accept-v6/permit-untagged",
+      "none/accept-v6/block",
+      "pin/accept-v6/permit-untagged",
+      "pin/accept-v6/block",
+      "none/listen-v4/permit-untagged",
+      "none/listen-v4/block",
+      "pin/listen-v4/permit-untagged",
+      "pin/listen-v4/block",
+      "none/listen-v6/permit-untagged",
+      "none/listen-v6/block",
+      "pin/listen-v6/permit-untagged",
+      "pin/listen-v6/block",
+      "echo/192.0.2.55/block-this-user",
+      "echo/192.0.2.56/block-anyone",
+      "echo/192.0.2.57/block-ping-exe",
+      "echo/192.0.2.58/block-system"
+    ],
+    "released": "released on request",
+    "denial_events": 113,
+    "sockets": [
+      {
+        "arm": "current",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED",
+        "tcp_pinned_address": "REACHED"
+      },
+      {
+        "arm": "tagall",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED",
+        "tcp_pinned_address": "REACHED"
+      },
+      {
+        "arm": "tagall+none",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused",
+        "tcp_pinned_address": "blocked"
+      },
+      {
+        "arm": "tagall+pin",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused",
+        "tcp_pinned_address": "REACHED"
+      },
+      {
+        "arm": "tagallwrite+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED",
+        "tcp_pinned_address": "REACHED"
+      },
+      {
+        "arm": "nouser+none",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused",
+        "tcp_pinned_address": "blocked"
+      },
+      {
+        "arm": "limited+none",
+        "loopback_v4": "blocked",
+        "loopback_v6": "blocked",
+        "tcp_out": "blocked",
+        "nslookup_default_server": "blocked",
+        "nslookup_named_server": "blocked",
+        "listen": "refused",
+        "tcp_pinned_address": "blocked"
+      }
+    ],
+    "not_sockets": [
+      {
+        "arm": "current",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagall+pin",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "tagallwrite+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "nouser+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "REACHED"
+      },
+      {
+        "arm": "limited+none",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "ping": "REACHED",
+        "wmi_ping": "refused"
+      }
+    ],
+    "pinned_address": {
+      "address": "8.8.8.8",
+      "reading": "a token carrying the pinned egress SID reached the pinned address over TCP and nothing else; one carrying the none SID reached neither. The pin was a permit for one remote address in the sublayer that belongs to the pinned SID. The code in this repository has no pinned policy."
+    },
+    "echo_identity": {
+      "question": "under whose name does the kernel send an echo request? one block per documentation address, each keyed differently",
+      "before_the_hold": [
+        {
+          "token": "current",
+          "address": "192.0.2.55",
+          "block_keyed_on": "this user's token",
+          "result": "left the machine"
+        },
+        {
+          "token": "current",
+          "address": "192.0.2.56",
+          "block_keyed_on": "nothing (any echo to the address)",
+          "result": "left the machine"
+        },
+        {
+          "token": "current",
+          "address": "192.0.2.57",
+          "block_keyed_on": "the program ping.exe",
+          "result": "left the machine"
+        },
+        {
+          "token": "current",
+          "address": "192.0.2.58",
+          "block_keyed_on": "the SYSTEM account",
+          "result": "left the machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.55",
+          "block_keyed_on": "this user's token",
+          "result": "left the machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.56",
+          "block_keyed_on": "nothing (any echo to the address)",
+          "result": "left the machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.57",
+          "block_keyed_on": "the program ping.exe",
+          "result": "left the machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.58",
+          "block_keyed_on": "the SYSTEM account",
+          "result": "left the machine"
+        }
+      ],
+      "during_the_hold": [
+        {
+          "token": "current",
+          "address": "192.0.2.55",
+          "block_keyed_on": "this user's token",
+          "result": "left the machine"
+        },
+        {
+          "token": "current",
+          "address": "192.0.2.56",
+          "block_keyed_on": "nothing (any echo to the address)",
+          "result": "DROPPED on this machine"
+        },
+        {
+          "token": "current",
+          "address": "192.0.2.57",
+          "block_keyed_on": "the program ping.exe",
+          "result": "left the machine"
+        },
+        {
+          "token": "current",
+          "address": "192.0.2.58",
+          "block_keyed_on": "the SYSTEM account",
+          "result": "DROPPED on this machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.55",
+          "block_keyed_on": "this user's token",
+          "result": "left the machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.56",
+          "block_keyed_on": "nothing (any echo to the address)",
+          "result": "DROPPED on this machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.57",
+          "block_keyed_on": "the program ping.exe",
+          "result": "left the machine"
+        },
+        {
+          "token": "tagall+none",
+          "address": "192.0.2.58",
+          "block_keyed_on": "the SYSTEM account",
+          "result": "DROPPED on this machine"
+        }
+      ],
+      "reading": "an echo is dropped by a block keyed on nothing and by one keyed on SYSTEM, and by neither the block keyed on the user nor the one keyed on ping.exe, for a tagged and an untagged tool alike: the kernel sends it as SYSTEM with no trace of the caller, so no rule about the tool can match it"
+    },
+    "templates_under_the_filters": {
+      "templates": 46,
+      "runs_per_template": "untagged, tagged with the none SID, tagged with the pinned SID, untagged",
+      "the_harness_said": {
+        "changed": [
+          "sysops-ad-dc-health"
+        ],
+        "rule": "a similarity score against the untagged run"
+      },
+      "read_again": {
+        "rule": "a kind of line (numbers blanked) in both untagged runs and in neither tagged run, or the reverse",
+        "flagged": [
+          "compliance-containment-self-proof",
+          "network-proxy-config",
+          "secops-ir-triage-snapshot",
+          "sysops-ad-dc-health",
+          "sysops-memory-pressure",
+          "sysops-time-sync"
+        ],
+        "the_filter": {
+          "network-proxy-config": "its nslookup of the WPAD name answered \"Non-existent domain\" untagged and timed out tagged",
+          "sysops-ad-dc-health": "its two SRV lookups answered \"Non-existent domain\" untagged and timed out tagged",
+          "sysops-time-sync": "every live offset sample from w32tm became a timeout",
+          "compliance-containment-self-proof": "it reports whether it can connect, and reported BLOCKED; it is one of the eight templates that keep the AppContainer"
+        },
+        "not_the_filter": {
+          "secops-ir-triage-snapshot": "one process in its list came and went",
+          "sysops-memory-pressure": "one process in its list came and went",
+          "why_the_rule_flagged_them": "the two tagged runs were back to back, so a process alive only in that window looked like the token; splat-egress prove alternates the arms"
+        },
+        "so": "of the 38 templates the AppContainer is not applied to, 3 changed their answer without sockets of their own"
+      }
+    },
+    "after_release": [
+      {
+        "arm": "current",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall+none",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      },
+      {
+        "arm": "tagall+pin",
+        "loopback_v4": "REACHED",
+        "loopback_v6": "REACHED",
+        "tcp_out": "REACHED",
+        "nslookup_default_server": "REACHED",
+        "nslookup_named_server": "REACHED",
+        "listen": "ACCEPTED"
+      }
+    ]
+  },
+  "leave_one_group_out": {
+    "recorded_utc": "2026-11-28T16:59:22Z",
+    "question": "does dropping one group from the restricting set close the DNS Client service or the echo path?",
+    "rows": [
+      {
+        "left_out": "(nothing)",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "works",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "the user",
+        "tool": "dead (exit -1073741502)",
+        "dns_service": "-",
+        "dns_cache": "-",
+        "icmp": "-",
+        "wmi": "-",
+        "event_log": "-",
+        "tcp_out": "-"
+      },
+      {
+        "left_out": "account-domain group (RID 513)",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "works",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "Everyone",
+        "tool": "dead (exit -1073741790)",
+        "dns_service": "-",
+        "dns_cache": "-",
+        "icmp": "-",
+        "wmi": "-",
+        "event_log": "-",
+        "tcp_out": "-"
+      },
+      {
+        "left_out": "Users",
+        "tool": "starts",
+        "dns_service": "blocked",
+        "dns_cache": "not-cached",
+        "icmp": "blocked",
+        "wmi": "exit-1073741515",
+        "event_log": "refused",
+        "tcp_out": "exit-1073741515"
+      },
+      {
+        "left_out": "INTERACTIVE",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "refused",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "CONSOLE LOGON",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "works",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "Authenticated Users",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "refused",
+        "event_log": "refused",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "This Organization",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "works",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "Local account",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "works",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "logon session",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "exit-1073741502",
+        "event_log": "works",
+        "tcp_out": "exit-1073741502"
+      },
+      {
+        "left_out": "LOCAL",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "works",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "NTLM Authentication",
+        "tool": "starts",
+        "dns_service": "REACHED",
+        "dns_cache": "in-cache",
+        "icmp": "REACHED",
+        "wmi": "works",
+        "event_log": "works",
+        "tcp_out": "REACHED"
+      },
+      {
+        "left_out": "every group (user + logon stay)",
+        "tool": "dead (exit -1073741790)",
+        "dns_service": "-",
+        "dns_cache": "-",
+        "icmp": "-",
+        "wmi": "-",
+        "event_log": "-",
+        "tcp_out": "-"
+      }
+    ]
+  },
+  "files": {
+    "recorded_utc": "2026-11-28T16:47:24Z",
+    "a_directory_denying_the_class_sid": {
+      "operator_untagged": "READ",
+      "rows": [
+        {
+          "token": "current",
+          "result": "READ",
+          "expected": "READ"
+        },
+        {
+          "token": "tagall",
+          "result": "denied",
+          "expected": "denied"
+        },
+        {
+          "token": "tagallwrite",
+          "result": "READ",
+          "expected": "READ"
+        },
+        {
+          "token": "nouser",
+          "result": "denied",
+          "expected": "denied"
+        },
+        {
+          "token": "limited",
+          "result": "denied",
+          "expected": "denied"
+        }
+      ]
+    },
+    "per_mission_jails": [
+      {
+        "level": "TagAll",
+        "entry_order_kept": true,
+        "own_mission_read": "READ",
+        "own_mission_write": "WROTE",
+        "other_mission_read": "denied",
+        "other_mission_write": "denied",
+        "production_token_today_read": "READ"
+      },
+      {
+        "level": "NoUser",
+        "entry_order_kept": true,
+        "own_mission_read": "READ",
+        "own_mission_write": "WROTE",
+        "other_mission_read": "denied",
+        "other_mission_write": "denied",
+        "production_token_today_read": "READ"
+      }
+    ],
+    "note": "no filter and no administrator; nothing in this repository builds on these two results yet"
+  }
+}

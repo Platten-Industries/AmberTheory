@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
@@ -11,6 +12,20 @@ namespace AmberTheory.Infrastructure.Windows.Security;
 
 public sealed class RestrictedTokenProvider : IRestrictedTokenProvider
 {
+    /// <summary>The token every tool has had: reduced, and carrying no SID of AmberTheory's.</summary>
+    public RestrictedTokenProvider()
+    {
+    }
+
+    /// <summary>
+    /// The same reduced token, tagged: it also carries the class SID, this mission's SID and, where
+    /// the identity asks for it, the egress SID a filter is keyed on. See <see cref="WorkloadSids"/>.
+    /// </summary>
+    public RestrictedTokenProvider(WorkloadIdentity identity) => Identity = identity;
+
+    /// <summary>Null for the untagged token.</summary>
+    public WorkloadIdentity? Identity { get; }
+
     public SafeAccessTokenHandle CreateLowPrivilegeToken()
     {
         using var self = global::System.Diagnostics.Process.GetCurrentProcess();
@@ -40,9 +55,27 @@ public sealed class RestrictedTokenProvider : IRestrictedTokenProvider
         // integrity while only its privileges were dropped.
         IntPtr adminSid = IntPtr.Zero;
         IntPtr sidsToDisable = IntPtr.Zero;
+        IntPtr sidsToRestrict = IntPtr.Zero;
+        var restrictingSids = new List<IntPtr>();
         try
         {
-            adminSid = MarshalSid(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+            // Empty for the untagged token, which then has no second pass at all - as before.
+            if (Identity is not null)
+            {
+                int entry = Marshal.SizeOf<Win32Interop.SID_AND_ATTRIBUTES>();
+                var restricting = RestrictingSidsFor(currentToken, Identity);
+                sidsToRestrict = Marshal.AllocHGlobal(entry * restricting.Count);
+                foreach (var sid in restricting)
+                {
+                    IntPtr native = MarshalSid(sid);
+                    Marshal.StructureToPtr(
+                        new Win32Interop.SID_AND_ATTRIBUTES { Sid = native, Attributes = 0 },
+                        sidsToRestrict + restrictingSids.Count * entry, false);
+                    restrictingSids.Add(native);
+                }
+            }
+
+            adminSid = MarshalSid(Administrators);
             sidsToDisable = Marshal.AllocHGlobal(Marshal.SizeOf<Win32Interop.SID_AND_ATTRIBUTES>());
             Marshal.StructureToPtr(
                 new Win32Interop.SID_AND_ATTRIBUTES { Sid = adminSid, Attributes = 0 },
@@ -53,7 +86,9 @@ public sealed class RestrictedTokenProvider : IRestrictedTokenProvider
                 Win32Interop.DISABLE_MAX_PRIVILEGE,
                 1, sidsToDisable,   // Administrators -> USE_FOR_DENY_ONLY
                 0, IntPtr.Zero,
-                0, IntPtr.Zero,
+                // Plain restricting SIDs, never WRITE_RESTRICTED: under that flag a read skips the
+                // second pass, and the filter engine does not match the token (measured 2026-11-28).
+                (uint)restrictingSids.Count, sidsToRestrict,
                 out SafeAccessTokenHandle restrictedToken))
             {
                 restrictedToken.Dispose();
@@ -107,6 +142,8 @@ public sealed class RestrictedTokenProvider : IRestrictedTokenProvider
             // only safe to free here, after that call has returned.
             if (sidsToDisable != IntPtr.Zero) Marshal.FreeHGlobal(sidsToDisable);
             if (adminSid != IntPtr.Zero) Marshal.FreeHGlobal(adminSid);
+            if (sidsToRestrict != IntPtr.Zero) Marshal.FreeHGlobal(sidsToRestrict);
+            foreach (IntPtr sid in restrictingSids) Marshal.FreeHGlobal(sid);
         }
     }
 
@@ -193,6 +230,91 @@ public sealed class RestrictedTokenProvider : IRestrictedTokenProvider
             Marshal.FreeHGlobal(owner);
             Marshal.FreeHGlobal(aclBuffer);
         }
+    }
+
+    private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
+
+    /// <summary>
+    /// The restricting set of a tagged token: the user and every group the token already has enabled,
+    /// then AmberTheory's own SIDs.
+    ///
+    /// The first part is what keeps the tool's work unchanged. A token with any restricting SID is
+    /// checked twice, and the second pass grants only through that set; with the token's own user and
+    /// groups in it, the second pass grants exactly what the first does. Leaving the user out closed
+    /// the operator's profile and cost 18 of 46 templates their answer (WMI refuses the caller);
+    /// leaving out Users or Everyone stopped the tool starting at all. Measured 2026-11-28.
+    ///
+    /// Administrators is not copied across: it is deny-only in the token, and a deny-only group has
+    /// no business granting in the second pass what it cannot grant in the first.
+    /// </summary>
+    private static List<SecurityIdentifier> RestrictingSidsFor(SafeAccessTokenHandle current, WorkloadIdentity identity)
+    {
+        var set = new List<SecurityIdentifier> { ReadSidAt(current, Win32Interop.TokenUser, offset: 0) };
+
+        IntPtr groups = ReadTokenInformation(current, Win32Interop.TokenGroups);
+        try
+        {
+            // TOKEN_GROUPS: a DWORD count, then SID_AND_ATTRIBUTES entries aligned to a pointer.
+            int count = Marshal.ReadInt32(groups);
+            int size = Marshal.SizeOf<Win32Interop.SID_AND_ATTRIBUTES>();
+            for (int i = 0; i < count; i++)
+            {
+                var group = Marshal.PtrToStructure<Win32Interop.SID_AND_ATTRIBUTES>(groups + IntPtr.Size + i * size);
+                bool grants = (group.Attributes & Win32Interop.SE_GROUP_ENABLED) != 0
+                              && (group.Attributes & (Win32Interop.SE_GROUP_USE_FOR_DENY_ONLY | Win32Interop.SE_GROUP_INTEGRITY)) == 0;
+                var sid = new SecurityIdentifier(group.Sid);
+                if (grants && sid != Administrators && !set.Contains(sid))
+                {
+                    set.Add(sid);
+                }
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(groups);
+        }
+
+        set.Add(WorkloadSids.Class);
+        set.Add(WorkloadSids.Mission(identity.LeaseId));
+        if (identity.Egress == WorkloadEgress.None)
+        {
+            set.Add(WorkloadSids.EgressNone);
+        }
+
+        return set;
+    }
+
+    private static SecurityIdentifier ReadSidAt(SafeAccessTokenHandle token, int infoClass, int offset)
+    {
+        IntPtr buffer = ReadTokenInformation(token, infoClass);
+        try
+        {
+            return new SecurityIdentifier(Marshal.ReadIntPtr(buffer, offset));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    // GetTokenInformation reports the size it needs when handed none, then fills a buffer of that size.
+    private static IntPtr ReadTokenInformation(SafeAccessTokenHandle token, int infoClass)
+    {
+        Win32Interop.GetTokenInformation(token, infoClass, IntPtr.Zero, 0, out uint needed);
+        if (needed == 0)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error(), $"Failed to size token information class {infoClass}.");
+        }
+
+        IntPtr buffer = Marshal.AllocHGlobal((int)needed);
+        if (!Win32Interop.GetTokenInformation(token, infoClass, buffer, needed, out _))
+        {
+            int error = Marshal.GetLastWin32Error();
+            Marshal.FreeHGlobal(buffer);
+            throw new Win32Exception(error, $"Failed to read token information class {infoClass}.");
+        }
+
+        return buffer;
     }
 
     private const int GenericAll = 0x10000000;

@@ -23,6 +23,7 @@ using AmberTheory.Infrastructure.Network.Ai;
 using AmberTheory.Infrastructure.Network.Dlp;
 using AmberTheory.Infrastructure.Network.Http;
 using AmberTheory.Infrastructure.Network.Identity;
+using AmberTheory.Infrastructure.Windows;
 using AmberTheory.Infrastructure.Windows.Jails;
 using AmberTheory.Infrastructure.Windows.JobObjects;
 using AmberTheory.Infrastructure.Windows.Process;
@@ -251,6 +252,11 @@ public static class Program
         var healthChecker = guest is null ? new WslSubstrateHealthChecker()
             : new WslSubstrateHealthChecker("127.0.0.1", managed!.Port, guestToken, connect: wslExecutor!.ConnectToDaemonAsync);
         var leaseSubstrate = new LinuxLeaseSubstrate(leasedExecutor, policyCompiler);
+        // The lease selector is asked first. What it leaves to Windows is then asked of the socket
+        // filter: a template that claims socket denial is launched under a token the filter is keyed
+        // on where an administrator installed that filter, and as it always was where none did.
+        Func<string, IJobSandbox> jobs = name => new Win32JobSandbox(name);
+        var substrates = new WindowsEgressSubstrate(jailManager, jobs, leaseSubstrate);
 
         // 4. Core Cognitive Engine
         var missionEngine = new LeaseExecutionEngine(
@@ -258,7 +264,7 @@ public static class Program
             processLauncher,
             modelRouter,
             auditLedger,
-            name => new Win32JobSandbox(name),
+            jobs,
             semanticMemory,
             dlpSanitizer,
             credSanitizer,
@@ -268,7 +274,7 @@ public static class Program
             // history store writes the Missions row the retention sweep erases.
             recorder: recorder,
             missionHistory: new SqliteLeaseHistoryStore(storageContext),
-            substrates: leaseSubstrate);
+            substrates: substrates);
 
         var investigationLoop = new GovernedInvestigationLoop(
             missionEngine,

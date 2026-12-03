@@ -95,6 +95,37 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
             // process with no network stack at all - DNS and a raw-IP TCP connect both fail inside it.
             // Built before the token so a machine that cannot furnish a container costs nothing.
             var siex = new Win32Interop.STARTUPINFOEX { StartupInfo = si };
+
+            // Socket denial by SID, for a tool the AppContainer would blind. The token says what is
+            // asked (it carries the egress SID); the filter engine says whether anything is keyed on
+            // it. FAIL CLOSED, like the container below: a tool launched to have no sockets must never
+            // run with them because the filter was missing, half there or unreadable.
+            EgressFilterReadback? egressFilter = null;
+            if (_restrictedTokenProvider is RestrictedTokenProvider { Identity: { } workload })
+            {
+                if (denyNetworkAccess || !dropAdminPrivileges)
+                {
+                    // Neither was measured. A tagged token inside the AppContainer adds a second pass
+                    // to a token that already has the container's own check; a tagged identity with
+                    // no token to carry it is a request that cannot be met.
+                    throw new SecurityException(
+                        "A tagged tool identity was asked for together with " +
+                        (denyNetworkAccess ? "the network-denied AppContainer" : "no restricted token") +
+                        ", a combination that has not been measured, so the sensor tool was NOT launched.");
+                }
+
+                if (workload.Egress == WorkloadEgress.None)
+                {
+                    egressFilter = WindowsEgressFilter.ReadBack();
+                    if (egressFilter.State != EgressFilterPresence.Present)
+                    {
+                        throw new SecurityException(
+                            "Socket denial required by this launch could not be confirmed, so the sensor tool was NOT launched. " +
+                            egressFilter.Description);
+                    }
+                }
+            }
+
             if (denyNetworkAccess)
             {
                 // FAIL CLOSED, exactly as the privilege drop does below. A template that declares its
@@ -163,6 +194,18 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
                 try
                 {
                     restrictedToken = _restrictedTokenProvider.CreateLowPrivilegeToken();
+
+                    // The filters are there; whether they block THIS token is a second question. The
+                    // block never matches SYSTEM or the two built-in service accounts, so a host
+                    // running as one of them would start a tool that keeps its sockets under filters
+                    // that read back as present. Ask Windows about the token itself. FAIL CLOSED.
+                    if (egressFilter is not null && !WindowsEgressFilter.WouldBlock(restrictedToken))
+                    {
+                        throw new SecurityException(
+                            "Socket denial required by this launch does not reach this account's tools, so the sensor tool was NOT launched. " +
+                            "The filter never matches SYSTEM, LOCAL SERVICE or NETWORK SERVICE; run the host under an ordinary account.");
+                    }
+
                     success = denyNetworkAccess
                         ? Win32Interop.CreateProcessAsUserExtendedW(
                             restrictedToken,
@@ -189,10 +232,11 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
                             ref si,
                             out pi);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not SecurityException)
                 {
                     // FAIL CLOSED - see below. Token creation blowing up is not a reason to run
-                    // the tool with more privilege than the template asked for.
+                    // the tool with more privilege than the template asked for. A refusal made above
+                    // already says why and is not a token failure, so it passes through as it is.
                     throw new SecurityException(
                         "Privilege drop required by this template could not be applied, so the sensor tool was NOT launched. " +
                         $"Restricted token creation failed: {ex.Message}", ex);
@@ -249,6 +293,12 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
             // Read back what confines the process before it runs a single instruction; the run record
             // reports this, not the flags this method was called with.
             var appliedControls = ProcessContainmentInspector.Describe(safeProcess, jobSandbox);
+            if (egressFilter is not null)
+            {
+                // What the filter engine answered before the launch, beside what the token itself says.
+                appliedControls = [.. appliedControls, egressFilter.Description];
+            }
+
             if (windowStation is { } station)
             {
                 // Read back like every other control: which station the child is on, and whether the

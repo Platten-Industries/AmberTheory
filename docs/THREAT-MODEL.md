@@ -43,6 +43,7 @@ the command was written in advance.
 | DLP on the output path | Secrets in tool output reaching the model provider | A scan budget, and false positives are possible |
 | Chained ledger | An operator or a process denying what was run | Nothing |
 | **Network denial (AppContainer, no capabilities, Low integrity)** | A tool binary exfiltrating, or a model-chosen hostname used as a signal through `ping` or `nslookup` | **Measured: it changed the answer of 21 of 33 templates.** It is not a socket control; it is a capability sandbox that also removes RPC to system services and drops integrity |
+| Socket denial by SID (an administrator installs the filter; 34 templates claim it; both hosts select it where it is installed) | A tool binary opening a connection of its own | **Measured: 34 of 38 answer the same four times over without sockets of their own.** The other four keep theirs. It does not stop a name being resolved, an echo being sent or WMI reaching out, so it does not close the channel below |
 
 **The decision, 2026-09-21:** network denial applies only to templates where it has been measured to
 change nothing — ten of them today, named in the catalog and held there by
@@ -50,9 +51,20 @@ change nothing — ten of them today, named in the catalog and held there by
 
 That leaves a narrow channel open: an injected model picks a template whose scalar is a hostname and
 uses `ping` or `nslookup` to signal a host it chose. Low bandwidth, no payload beyond the name
-itself. Closing it properly needs a socket-layer filter — a WFP filter keyed on the workload's own
-SID denies sockets without touching RPC or integrity. That is the roadmap's standing candidate and
-this is the evidence that it is load-bearing rather than a refinement.
+itself. Six templates carry it, through nine parameters typed as plain text: net-dns-audit,
+campus-subnet-latency-sweep, network-path-mtu-route, network-proxy-config, sysops-ad-dc-health and
+sysops-time-sync.
+
+This page used to say that a socket-layer filter keyed on the workload's own SID would close it.
+That was measured on 2026-11-28, and it is half true
+([record](../src/ambertheory-egress/evidence/2026-11-28-staging-measurements.json)). Such a filter does deny the
+tool's own sockets without touching RPC or integrity, and `nslookup`, which sends its own datagram,
+is refused. `ping` is not: the kernel sends the echo and the DNS Client service resolves the name,
+and neither is a socket the tool opened. The echo goes out as SYSTEM with nothing of the caller on
+it: a block keyed on the user or on `ping.exe` let it out, and one keyed on SYSTEM stopped it. The channel closes where the name comes from - a host
+parameter bound to addresses the operator approved - and not at the socket. That change is open.
+The filter was built anyway, for the other half: a tool binary that opens a connection of its own
+(`docs/ARCHITECTURE-windows-substrate.md`, *Socket denial by SID*).
 
 ### Tier B — MCP tools an outside AI drives
 
@@ -230,8 +242,10 @@ Stating these is the point of the page.
   and the PowerShell module folder in the operator's Documents can each redirect a Tier A tool, and
   each needs write access to the operator's own profile or registry. Whoever has that does not need
   AmberTheory to act as the operator.
-- **Windows destination pinning.** Until a WFP filter exists, "one approved destination" is enforced
-  on Linux and audited on Windows.
+- **Windows destination pinning.** "One approved destination" is enforced on Linux and audited on
+  Windows. The socket filter built on 2026-11-28 permits a tagged tool no socket at all; it pins no
+  destination. A pin of one address was measured that day with a filter kept outside the repository,
+  and nothing here builds on it yet.
 
 ---
 
@@ -335,6 +349,13 @@ So a model-chosen hostname does not leave through the DNS Client service today;
 WFP candidate instead: a filter keyed to the tool's SID would not see the query the service makes on
 the tool's behalf, so swapping the container for it would quietly reopen the name channel. The WFP
 row on the roadmap now carries that condition.
+
+**Measured 2026-11-28, with a filter in place.** A tool carrying an egress SID, with filters keyed
+on that SID held in the filter engine and four more on the DNS Client service's own RPC
+interfaces: the lookup succeeded, and the name was in the service's cache. The RPC runtime does
+not consult the filter engine for a local call. So the condition cannot be met by any filter. The
+filter that was built is socket denial and is described as nothing more, and the container stays
+wherever it can be used.
 
 **5. Storage and I/O — true, and accepted.** The job caps memory, CPU and processes, not disk space or
 I/O. Windows can rate-limit a job's I/O but has no per-job disk quota, and the restricted token keeps
