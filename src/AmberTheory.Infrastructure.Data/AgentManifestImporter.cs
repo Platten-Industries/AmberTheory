@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Catalog;
 
-namespace MissionController.Infrastructure.Data;
+namespace AmberTheory.Infrastructure.Data;
 
 public sealed class AgentManifestImporter(SqliteStorageContext context)
 {

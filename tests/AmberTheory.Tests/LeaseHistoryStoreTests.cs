@@ -6,15 +6,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Retention;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Retention;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The Missions table was declared by the schema and written by nothing, while DataRetentionService
@@ -26,12 +26,12 @@ namespace MissionController.Tests;
 /// other half - that a mission produces one. These run the real engine into a real SQLite file and
 /// then sweep it, so the two halves are joined by the code rather than by a hand-written INSERT.
 /// </summary>
-public sealed class MissionHistoryStoreTests : IDisposable
+public sealed class LeaseHistoryStoreTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"ambertheory-history-{Guid.NewGuid():N}.db");
     private readonly SqliteStorageContext _context;
 
-    public MissionHistoryStoreTests() => _context = new SqliteStorageContext(_dbPath);
+    public LeaseHistoryStoreTests() => _context = new SqliteStorageContext(_dbPath);
 
     public void Dispose()
     {
@@ -140,16 +140,16 @@ public sealed class MissionHistoryStoreTests : IDisposable
 
     private async Task<Guid> RunMissionAsync(string stdout, int exitCode = 0)
     {
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher(stdout, exitCode), new FixedModelClient(),
             new SqliteChainedAuditLedger(_context), _ => new FakeJobSandbox(),
-            missionHistory: new SqliteMissionHistoryStore(_context));
+            missionHistory: new SqliteLeaseHistoryStore(_context));
 
         Guid missionId = Guid.Empty;
-        await foreach (var chunk in engine.ExecuteMissionAsync(
+        await foreach (var chunk in engine.ExecuteLeaseAsync(
             BuildTemplate(), new Dictionary<string, string> { ["Host"] = "WS-04" }, "operator"))
         {
-            missionId = chunk.MissionId;
+            missionId = chunk.LeaseId;
         }
 
         return missionId;
@@ -159,7 +159,7 @@ public sealed class MissionHistoryStoreTests : IDisposable
     {
         using var conn = _context.CreateConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT {column} FROM Missions WHERE MissionId = $id;";
+        cmd.CommandText = $"SELECT {column} FROM LeaseRuns WHERE LeaseId = $id;";
         cmd.Parameters.AddWithValue("$id", missionId.ToString("D"));
         return cmd.ExecuteScalar()?.ToString();
     }
@@ -207,7 +207,7 @@ public sealed class MissionHistoryStoreTests : IDisposable
         using (var conn = _context.CreateConnection())
         using (var cmd = conn.CreateCommand())
         {
-            cmd.CommandText = "UPDATE Missions SET CreatedAtUtc = $old WHERE MissionId = $id;";
+            cmd.CommandText = "UPDATE LeaseRuns SET CreatedAtUtc = $old WHERE LeaseId = $id;";
             cmd.Parameters.AddWithValue("$old", DateTime.UtcNow.AddDays(-30).ToString("O"));
             cmd.Parameters.AddWithValue("$id", missionId.ToString("D"));
             cmd.ExecuteNonQuery();
@@ -226,15 +226,15 @@ public sealed class MissionHistoryStoreTests : IDisposable
     [Fact]
     public async Task WithoutTheStore_TheMissionStillRuns_AndWritesNoRow()
     {
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher("ok"), new FixedModelClient(),
             new SqliteChainedAuditLedger(_context), _ => new FakeJobSandbox());
 
         Guid missionId = Guid.Empty;
-        await foreach (var chunk in engine.ExecuteMissionAsync(
+        await foreach (var chunk in engine.ExecuteLeaseAsync(
             BuildTemplate(), new Dictionary<string, string>(), "operator"))
         {
-            missionId = chunk.MissionId;
+            missionId = chunk.LeaseId;
         }
 
         Assert.NotEqual(Guid.Empty, missionId);

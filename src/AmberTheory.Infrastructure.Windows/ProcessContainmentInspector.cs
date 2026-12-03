@@ -4,10 +4,10 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Windows.Native;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Windows.Native;
 
-namespace MissionController.Infrastructure.Windows.Process;
+namespace AmberTheory.Infrastructure.Windows.Process;
 
 /// <summary>
 /// Reads what confines a launched process from the process itself, while it is still suspended: the

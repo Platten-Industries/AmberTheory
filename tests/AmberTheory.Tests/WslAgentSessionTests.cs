@@ -6,10 +6,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Linux;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Protocol 3's handshake on its own, against stand-ins on loopback: what each side proves, what a proof is

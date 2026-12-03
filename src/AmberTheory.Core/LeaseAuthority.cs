@@ -1,6 +1,6 @@
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Core.Models;
+namespace AmberTheory.Core.Models;
 
 // Portable authority excludes workspace paths: each child receives a new private workspace.
 public sealed record LeaseAuthority(IReadOnlyList<string> Executables, bool AllowNetwork,

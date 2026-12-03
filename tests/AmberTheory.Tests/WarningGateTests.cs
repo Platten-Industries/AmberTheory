@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The warning gate guarding itself. A build setting is the easiest control in this repository to
@@ -18,7 +18,7 @@ public sealed class WarningGateTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

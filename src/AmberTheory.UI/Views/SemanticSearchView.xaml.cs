@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using MissionController.UI.ViewModels;
+using AmberTheory.UI.ViewModels;
 
-namespace MissionController.UI.Views;
+namespace AmberTheory.UI.Views;
 
 public sealed partial class SemanticSearchView : Page
 {

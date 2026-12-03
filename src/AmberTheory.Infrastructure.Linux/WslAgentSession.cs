@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 /// <summary>
 /// One authenticated conversation with the daemon: protocol 3's handshake, then requests that each carry a

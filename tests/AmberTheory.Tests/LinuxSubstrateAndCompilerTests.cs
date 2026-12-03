@@ -4,13 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Linux;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class LinuxSubstrateAndCompilerTests
 {
@@ -60,7 +60,7 @@ public class LinuxSubstrateAndCompilerTests
         var lease = _compiler.CompileTemplatePolicy(template, missionId, "/tmp/ambertheory_test");
 
         Assert.NotNull(lease);
-        Assert.Equal(missionId, lease.MissionId);
+        Assert.Equal(missionId, lease.LeaseId);
         Assert.NotEmpty(lease.ProtectedInodes);
 
         var protectedPaths = lease.ProtectedInodes.Select(i => i.SourcePath).ToList();

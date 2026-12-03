@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// Governed Reason-Act-Observe harness.
@@ -39,14 +39,14 @@ public sealed class GovernedInvestigationLoop : IGovernedInvestigationLoop
     /// </summary>
     public const int AbsoluteMaxSteps = 5;
 
-    private readonly IMissionExecutionEngine _engine;
+    private readonly ILeaseExecutionEngine _engine;
     private readonly ITemplateRegistry _templateRegistry;
     private readonly IModelStreamClient _modelClient;
     private readonly IDiagnosticFindingsExtractor _findingsExtractor;
     private readonly IAuditLedger _auditLedger;
 
     public GovernedInvestigationLoop(
-        IMissionExecutionEngine engine,
+        ILeaseExecutionEngine engine,
         ITemplateRegistry templateRegistry,
         IModelStreamClient modelClient,
         IAuditLedger auditLedger,
@@ -64,7 +64,7 @@ public sealed class GovernedInvestigationLoop : IGovernedInvestigationLoop
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
         int maxSteps = 3,
-        IProgress<MissionChunk>? progress = null,
+        IProgress<LeaseChunk>? progress = null,
         CancellationToken cancellationToken = default)
     {
         var investigationId = Guid.NewGuid();
@@ -195,9 +195,9 @@ public sealed class GovernedInvestigationLoop : IGovernedInvestigationLoop
                 ? $" (targeting {DescribeAccepted(screening.Accepted)})"
                 : string.Empty;
 
-            progress?.Report(new MissionChunk(
+            progress?.Report(new LeaseChunk(
                 investigationId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"🔗 Investigation step {stepNumber + 1}: {next.Name}{targeting} — {decision.Reason}",
                 DateTime.UtcNow));
 
@@ -229,26 +229,26 @@ public sealed class GovernedInvestigationLoop : IGovernedInvestigationLoop
         SingleToolTemplate template,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
-        IProgress<MissionChunk>? progress,
+        IProgress<LeaseChunk>? progress,
         CancellationToken cancellationToken)
     {
         var toolOutput = new StringBuilder();
         var aiAnalysis = new StringBuilder();
         bool completed = false;
 
-        await foreach (var chunk in _engine.ExecuteMissionAsync(template, parameters, operatorIdentity, cancellationToken))
+        await foreach (var chunk in _engine.ExecuteLeaseAsync(template, parameters, operatorIdentity, cancellationToken))
         {
             progress?.Report(chunk);
 
             switch (chunk.ChunkType)
             {
-                case MissionChunkType.Stdout:
+                case LeaseChunkType.Stdout:
                     toolOutput.Append(chunk.Content);
                     break;
-                case MissionChunkType.AiToken:
+                case LeaseChunkType.AiToken:
                     aiAnalysis.Append(chunk.Content);
                     break;
-                case MissionChunkType.Completed:
+                case LeaseChunkType.Completed:
                     completed = true;
                     break;
             }

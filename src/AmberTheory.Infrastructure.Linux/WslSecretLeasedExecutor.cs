@@ -5,10 +5,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 /// <summary>
 /// Extends <see cref="WslLeasedExecutor"/> with secret-step support. The EXECUTE_TOOL frame
@@ -83,7 +83,7 @@ public sealed class WslSecretLeasedExecutor : ISecretLeasedExecutor
         {
             type = "EXECUTE_TOOL",
             protocolVersion = WslAgentSession.ProtocolVersion,
-            missionId = lease.MissionId.ToString(),
+            missionId = lease.LeaseId.ToString(),
             command,
             argv,
             workingDirectory = lease.WorkingDirectory,

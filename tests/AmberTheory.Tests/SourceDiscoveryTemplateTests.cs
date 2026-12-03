@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland;
-using MissionController.Core.QualityIsland.Oracles;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland;
+using AmberTheory.Core.QualityIsland.Oracles;
+using AmberTheory.Infrastructure.Data.Catalog;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The source probes are the only templates in the catalog whose whole purpose is to arrive at a

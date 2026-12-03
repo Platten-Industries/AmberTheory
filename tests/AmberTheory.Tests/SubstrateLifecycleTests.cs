@@ -1,8 +1,8 @@
-using MissionController.Host;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Linux;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The console's plan-then-apply machine over the shared substrate code. What is held here is consent:

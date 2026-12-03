@@ -8,17 +8,17 @@ using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Network.Egress;
-using MissionController.Infrastructure.Network.Siem;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Network.Egress;
+using AmberTheory.Infrastructure.Network.Siem;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Regression guards for two controls that used to degrade silently: the Layer-4 egress firewall
@@ -130,7 +130,7 @@ public partial class EgressAndPrivilegeHardeningTests
 
     // ---------------------------------------------------------------- privilege drop
 
-    private sealed class FailingTokenProvider : MissionController.Core.Interfaces.IRestrictedTokenProvider
+    private sealed class FailingTokenProvider : AmberTheory.Core.Interfaces.IRestrictedTokenProvider
     {
         public Microsoft.Win32.SafeHandles.SafeAccessTokenHandle CreateLowPrivilegeToken() =>
             throw new InvalidOperationException("CreateRestrictedToken failed (simulated)");
@@ -495,9 +495,9 @@ public partial class EgressAndPrivilegeHardeningTests
     public async Task LeasedExecutor_WithNoDaemon_ReportsUnavailableMetrics_NotInventedOnes()
     {
         // Port 1 has no listener; the executor's transport-failure path is what is under test.
-        var executor = new MissionController.Infrastructure.Linux.WslLeasedExecutor("127.0.0.1", 1);
+        var executor = new AmberTheory.Infrastructure.Linux.WslLeasedExecutor("127.0.0.1", 1);
         var lease = new LeaseSpec(
-            MissionId: Guid.NewGuid(),
+            LeaseId: Guid.NewGuid(),
             WorkingDirectory: "/tmp",
             AllowNetwork: false,
             AllowedEgressIps: Array.Empty<string>(),
@@ -527,7 +527,7 @@ public partial class EgressAndPrivilegeHardeningTests
     [Fact]
     public void HardenedClient_DoesNotFollowRedirects_SoTheAllowListCannotBeStepped()
     {
-        var (_, firewall) = MissionController.Infrastructure.Network.Http
+        var (_, firewall) = AmberTheory.Infrastructure.Network.Http
             .HardenedHttpClientFactory.CreateHardenedClient();
 
         var innerProperty = typeof(DelegatingHandler).GetProperty(

@@ -2,11 +2,11 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Retention;
+using AmberTheory.Core;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Retention;
 
 namespace AmberTheoryMcp;
 

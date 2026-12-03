@@ -2,9 +2,9 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
-using MissionController.Core;
+using AmberTheory.Core;
 
-namespace MissionController.UI;
+namespace AmberTheory.UI;
 
 /// <summary>
 /// The mark shown while the main window is being built - a layered Win32 window, not a XAML one.

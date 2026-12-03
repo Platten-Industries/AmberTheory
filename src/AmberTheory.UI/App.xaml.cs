@@ -1,35 +1,35 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
-using MissionController.Core;
-using MissionController.Core.Brain;
-using MissionController.Core.Crew;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Replay;
-using MissionController.Core.Workflow;
-using MissionController.Host;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Data.Templates;
-using MissionController.Infrastructure.Data.Vector;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Dlp;
-using MissionController.Infrastructure.Network.Edr;
-using MissionController.Infrastructure.Network.Http;
-using MissionController.Infrastructure.Network.Identity;
-using MissionController.Infrastructure.Network.Siem;
-using MissionController.Infrastructure.Network.Ai;
-using MissionController.Infrastructure.Windows.Copilot;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Remediation;
-using MissionController.Infrastructure.Windows.Security;
-using MissionController.Infrastructure.Windows.Vault;
-using MissionController.UI.ViewModels;
+using AmberTheory.Core;
+using AmberTheory.Core.Brain;
+using AmberTheory.Core.Crew;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Replay;
+using AmberTheory.Core.Workflow;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Data.Templates;
+using AmberTheory.Infrastructure.Data.Vector;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Dlp;
+using AmberTheory.Infrastructure.Network.Edr;
+using AmberTheory.Infrastructure.Network.Http;
+using AmberTheory.Infrastructure.Network.Identity;
+using AmberTheory.Infrastructure.Network.Siem;
+using AmberTheory.Infrastructure.Network.Ai;
+using AmberTheory.Infrastructure.Windows.Copilot;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Remediation;
+using AmberTheory.Infrastructure.Windows.Security;
+using AmberTheory.Infrastructure.Windows.Vault;
+using AmberTheory.UI.ViewModels;
 
-namespace MissionController.UI;
+namespace AmberTheory.UI;
 
 public partial class App : Application
 {
@@ -63,7 +63,7 @@ public partial class App : Application
         SelfTest = ConsoleSelfTest.FromCommandLine(Environment.GetCommandLineArgs());
 
         // Before the container builds anything that opens a file: an installed copy from before
-        // 2026-09-25 kept its database and vault under %LOCALAPPDATA%\MissionController, and the one
+        // 2026-09-25 kept its database and vault under %LOCALAPPDATA%\AmberTheory, and the one
         // data root moved them. Written to the startup log rather than passing silently - an operator
         // whose history looked as though it had vanished would have nothing else to read.
         foreach (string adopted in AmberTheoryDataRoot.AdoptLegacyHostLayout(AmberTheoryDataRoot.Current))
@@ -228,7 +228,7 @@ public partial class App : Application
         // The Missions row. Registered here rather than left to its default null, because the
         // retention sweep this app exposes erases three of that table's columns and had nothing to
         // erase: the sweep reported zeroes that read exactly like a clean result.
-        services.AddSingleton<IMissionHistoryStore, SqliteMissionHistoryStore>();
+        services.AddSingleton<ILeaseHistoryStore, SqliteLeaseHistoryStore>();
         services.AddSingleton<IMerkleProofEngine, MerkleTreeEngine>();
 
         // The operator's run record signing key, named the same way as the ledger key. Without it the
@@ -239,7 +239,7 @@ public partial class App : Application
             Environment.GetEnvironmentVariable(RunRecordKeyFile.EnvironmentVariable) is { Length: > 0 } signingKeyPath
                 ? RunRecordKeyFile.Load(signingKeyPath)
                 : null));
-        services.AddSingleton<IMissionRunRecordAssembler, MissionRunRecordAssembler>();
+        services.AddSingleton<ILeaseRunRecordAssembler, LeaseRunRecordAssembler>();
 
         // Infrastructure - Identity & Zero-Trust Auth
         services.AddSingleton<ITokenValidator, JwtTokenValidator>();
@@ -259,7 +259,7 @@ public partial class App : Application
         services.AddSingleton<ILeasedExecutor>(_ => managedBridge is not null
             ? managedBridge : bundledGuest?.Executor ?? new WslLeasedExecutor());
         services.AddSingleton<ITemplatePolicyCompiler, TemplatePolicyCompiler>();
-        services.AddSingleton<IMissionSubstrateSelector, LinuxLeaseSubstrate>();
+        services.AddSingleton<IExecutionSubstrateSelector, LinuxLeaseSubstrate>();
         // The same doctor, mount and unmount ambertheory-mcp runs, so the console can install, check and remove
         // the daemon it leases through instead of trusting whatever answers on its port. An installed
         // console mounts the daemon shipped beside it; a developer build has none and builds it with cargo.
@@ -273,13 +273,13 @@ public partial class App : Application
         // Every mission's post-tool path is written as a replay fixture when the operator names a
         // directory. Registered only then: the engine's recorder parameter is optional, and the
         // container passes null for an unregistered optional, so an unset variable records nothing.
-        if (MissionFixtureDirectoryRecorder.FromEnvironment("console") is { } recorder)
+        if (LeaseRunFixtureDirectoryRecorder.FromEnvironment("console") is { } recorder)
         {
-            services.AddSingleton<IMissionRecorder>(recorder);
+            services.AddSingleton<ILeaseRunRecorder>(recorder);
         }
         services.AddSingleton<ICognitiveGoalDecomposer, CognitiveGoalDecomposer>();
         services.AddSingleton<IAgentBrain, AgentBrainEngine>();
-        services.AddSingleton<IMissionExecutionEngine, MissionExecutionEngine>();
+        services.AddSingleton<ILeaseExecutionEngine, LeaseExecutionEngine>();
         services.AddSingleton<IGovernedInvestigationLoop, GovernedInvestigationLoop>();
         services.AddSingleton<IProjectExecutionEngine, ProjectExecutionEngine>();
         services.AddSingleton<IGovernedCrewEngine, GovernedCrewEngine>();
@@ -299,13 +299,13 @@ public partial class App : Application
             auditLedger: sp.GetRequiredService<IAuditLedger>(),
             modelClient: sp.GetRequiredService<IModelStreamClient>(),
             semanticMemoryIndex: sp.GetRequiredService<ISemanticMemoryIndex>(),
-            missionEngine: sp.GetRequiredService<IMissionExecutionEngine>(),
+            missionEngine: sp.GetRequiredService<ILeaseExecutionEngine>(),
             templateRegistry: sp.GetRequiredService<ITemplateRegistry>()));
 
         // ViewModels
         services.AddSingleton<WelcomeOnboardingViewModel>();
         services.AddSingleton<QuickDiagnosticianViewModel>();
-        services.AddSingleton<LiveMissionMonitorViewModel>();
+        services.AddSingleton<LiveLeaseMonitorViewModel>();
         services.AddSingleton<TemplateCatalogViewModel>();
         services.AddSingleton<AgentManifestImporter>();
         services.AddSingleton<ProjectStudioViewModel>();

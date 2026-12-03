@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MissionController.Core.QualityIsland.Contracts;
+using AmberTheory.Core.QualityIsland.Contracts;
 
-namespace MissionController.Core.QualityIsland.Arbiter;
+namespace AmberTheory.Core.QualityIsland.Arbiter;
 
 /// <summary>
 /// Bradley-Terry Pairwise Arbiter with Minorization-Maximization (MM) convergence.

@@ -4,10 +4,10 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Host;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Linux;
 
 namespace AmberTheoryMcp;
 

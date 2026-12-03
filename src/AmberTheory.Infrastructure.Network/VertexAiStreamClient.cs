@@ -4,10 +4,10 @@ using System.Net.Http;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Network.Egress;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Network.Egress;
 
-namespace MissionController.Infrastructure.Network.Vertex;
+namespace AmberTheory.Infrastructure.Network.Vertex;
 
 /// <summary>
 /// Dormant Google Vertex AI provider slot.

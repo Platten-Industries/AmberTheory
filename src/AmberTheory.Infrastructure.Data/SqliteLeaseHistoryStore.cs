@@ -2,9 +2,9 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Data;
+namespace AmberTheory.Infrastructure.Data;
 
 /// <summary>
 /// Writes the <c>Missions</c> row <see cref="SqliteStorageContext"/> has always declared.
@@ -14,13 +14,13 @@ namespace MissionController.Infrastructure.Data;
 /// inserted at the start and updated at the end would need the engine to succeed twice to leave a
 /// consistent record, and the mission that most needs a history entry is the one that did not.
 /// </summary>
-public sealed class SqliteMissionHistoryStore : IMissionHistoryStore
+public sealed class SqliteLeaseHistoryStore : ILeaseHistoryStore
 {
     private readonly SqliteStorageContext _context;
 
-    public SqliteMissionHistoryStore(SqliteStorageContext context) => _context = context;
+    public SqliteLeaseHistoryStore(SqliteStorageContext context) => _context = context;
 
-    public async Task RecordAsync(MissionHistoryRecord record, CancellationToken cancellationToken = default)
+    public async Task RecordAsync(LeaseHistoryRecord record, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(record);
 
@@ -32,8 +32,8 @@ public sealed class SqliteMissionHistoryStore : IMissionHistoryStore
         // a retry of the same run rather than a second mission, and the later facts are the true
         // ones. It also keeps this callable twice without an exception reaching a finally block.
         cmd.CommandText = @"
-            INSERT OR REPLACE INTO Missions (
-                MissionId, TemplateId, Status, CreatedAtUtc, StartedAtUtc, CompletedAtUtc,
+            INSERT OR REPLACE INTO LeaseRuns (
+                LeaseId, TemplateId, Status, CreatedAtUtc, StartedAtUtc, CompletedAtUtc,
                 JailDirectory, JobId, InitiatedBy, InputParametersJson, RawOutput, AiAnalysis,
                 ExitCode, ErrorMessage)
             VALUES (
@@ -41,7 +41,7 @@ public sealed class SqliteMissionHistoryStore : IMissionHistoryStore
                 $jail, $jobId, $initiatedBy, $parameters, $rawOutput, $aiAnalysis,
                 $exitCode, $errorMessage);";
 
-        cmd.Parameters.AddWithValue("$missionId", record.MissionId.ToString());
+        cmd.Parameters.AddWithValue("$missionId", record.LeaseId.ToString());
         cmd.Parameters.AddWithValue("$templateId", record.TemplateId);
         cmd.Parameters.AddWithValue("$status", record.Status);
         cmd.Parameters.AddWithValue("$createdAt", record.CreatedAtUtc.UtcDateTime.ToString("O"));

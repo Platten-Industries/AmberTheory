@@ -6,6 +6,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/MissionController.Host/MissionController.Host.csproj" />
+    <ProjectReference Include="../../src/AmberTheory.Host/AmberTheory.Host.csproj" />
   </ItemGroup>
 </Project>

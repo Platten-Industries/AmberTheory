@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Retention;
-using MissionController.Infrastructure.Data.Vector;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Retention;
+using AmberTheory.Infrastructure.Data.Vector;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The statements that would otherwise read a whole table, planned against the schema the stores
@@ -42,13 +42,13 @@ public sealed class StorageIndexTests : IDisposable
 
         var expected = new (string Statement, string Index)[]
         {
-            (SqliteChainedAuditLedger.MissionEntriesNewestFirst, "IDX_AuditLedger_Mission"),
-            (SqliteChainedAuditLedger.MissionEntriesInChainOrder, "IDX_AuditLedger_Mission"),
+            (SqliteChainedAuditLedger.LeaseEntriesNewestFirst, "IDX_AuditLedger_Lease"),
+            (SqliteChainedAuditLedger.LeaseEntriesInChainOrder, "IDX_AuditLedger_Lease"),
             (SqliteChainedAuditLedger.LegacyUnredactedCount, "IDX_AuditLedger_Unredacted"),
             (SqliteChainedAuditLedger.RedactionStatement(apply: true), "IDX_AuditLedger_Unredacted"),
             (SqliteChainedAuditLedger.RedactionStatement(apply: false), "IDX_AuditLedger_Unredacted"),
-            (DataRetentionService.ScrubStatement("RawOutput", apply: true), "IDX_Missions_Created"),
-            (DataRetentionService.ScrubStatement("AiAnalysis", apply: false), "IDX_Missions_Created"),
+            (DataRetentionService.ScrubStatement("RawOutput", apply: true), "IDX_LeaseRuns_Created"),
+            (DataRetentionService.ScrubStatement("AiAnalysis", apply: false), "IDX_LeaseRuns_Created"),
             (DataRetentionService.SemanticDeleteStatement(apply: true), "IDX_Semantic_Timestamp"),
             (DataRetentionService.SemanticDeleteStatement(apply: false), "IDX_Semantic_Timestamp"),
             (SqliteSemanticMemoryIndex.RecentDocuments, "IDX_Semantic_Timestamp"),
@@ -76,10 +76,10 @@ public sealed class StorageIndexTests : IDisposable
             // exist until SqliteStorageContext adds it, so indexing ahead of that fails the open.
             cmd.CommandText = @"
                 CREATE TABLE AuditLedger (
-                    Id INTEGER PRIMARY KEY AUTOINCREMENT, TimestampUtc TEXT NOT NULL, MissionId TEXT NOT NULL,
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT, TimestampUtc TEXT NOT NULL, LeaseId TEXT NOT NULL,
                     TemplateId TEXT NOT NULL, Action TEXT NOT NULL, Details TEXT NOT NULL,
                     OperatorIdentity TEXT NOT NULL, PreviousHash TEXT NOT NULL, EntryHash TEXT NOT NULL);
-                INSERT INTO AuditLedger (TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash)
+                INSERT INTO AuditLedger (TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash)
                 VALUES ('2026-01-01T00:00:00.0000000Z', 'm', 't', 'A', 'd', 'o', 'p', 'e');";
             cmd.ExecuteNonQuery();
         }
@@ -89,7 +89,7 @@ public sealed class StorageIndexTests : IDisposable
 
         using var conn = context.CreateConnection();
         Assert.Equal(
-            new[] { "IDX_AuditLedger_Mission", "IDX_AuditLedger_Unredacted", "IDX_Missions_Created" },
+            new[] { "IDX_AuditLedger_Lease", "IDX_AuditLedger_Unredacted", "IDX_LeaseRuns_Created" },
             Strings(conn, "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'IDX%' ORDER BY name;"));
         Assert.Equal(new[] { "1" }, Strings(conn, "SELECT CAST(COUNT(*) AS TEXT) FROM AuditLedger;"));
     }

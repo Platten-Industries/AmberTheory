@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// MVVMTK0045 is suppressed in the UI project because it warns about WinRT AOT compatibility, and
@@ -21,7 +21,7 @@ public class UiWarningSuppressionTests
 
     private static string UiProjectText()
     {
-        string path = Path.Combine(RepositoryRoot(), "src", "MissionController.UI", "MissionController.UI.csproj");
+        string path = Path.Combine(RepositoryRoot(), "src", "AmberTheory.UI", "AmberTheory.UI.csproj");
         Assert.True(File.Exists(path), $"UI project not found at {path}");
         return File.ReadAllText(path);
     }
@@ -44,7 +44,7 @@ public class UiWarningSuppressionTests
 
         Assert.True(
             enabled.Count == 0,
-            $"{SuppressedCode} is suppressed in MissionController.UI.csproj on the grounds that this app is never "
+            $"{SuppressedCode} is suppressed in AmberTheory.UI.csproj on the grounds that this app is never "
             + $"published AOT, but {string.Join(" and ", enabled)} is now enabled. The suppression's justification has "
             + "expired: migrate the ViewModels to partial properties (needs LangVersion preview for the MVVM Toolkit "
             + "generator) or drop the AOT setting.");
@@ -78,7 +78,7 @@ public class UiWarningSuppressionTests
         // absent, so anchoring on a .git directory made this the one class in the suite that failed
         // outside the original checkout. DocumentationDriftTests and CompositionRootTests already
         // anchor on the solution file.
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

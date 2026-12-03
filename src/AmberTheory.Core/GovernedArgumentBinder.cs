@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// Raised when a parameter value cannot be safely placed into a sensor tool's command line.

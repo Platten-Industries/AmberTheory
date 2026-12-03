@@ -4,10 +4,10 @@ using Microsoft.Win32.SafeHandles;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Interfaces;
+namespace AmberTheory.Core.Interfaces;
 
 public interface IJobSandbox : IDisposable
 {
@@ -72,7 +72,7 @@ public record ProcessExecutionResult(
 /// one template. The engine holds one set for the Windows sensor sandbox and asks a selector for any other;
 /// the selector answers null for a template it does not serve, and the engine's own set runs it.
 /// </summary>
-public sealed record MissionSubstrate(
+public sealed record ExecutionSubstrate(
     string Name,
     IJailManager Jails,
     Func<string, IJobSandbox> Jobs,
@@ -83,10 +83,10 @@ public sealed record MissionSubstrate(
 /// hand the engine a selector that serves <see cref="ToolSubstrate.LinuxLease"/> templates through the
 /// WSL2 bridge, so the same engine, scrub, judge and ledger run a mission on either substrate.
 /// </summary>
-public interface IMissionSubstrateSelector
+public interface IExecutionSubstrateSelector
 {
     /// <summary>The substrate for this mission, or null to run it on the engine's default.</summary>
-    MissionSubstrate? For(SingleToolTemplate template, Guid missionId);
+    ExecutionSubstrate? For(SingleToolTemplate template, Guid missionId);
 }
 
 public interface IJailManager
@@ -211,8 +211,8 @@ public interface IComplianceArchiveExporter
     /// ledger that cannot answer - and a much weaker bundle, because everything else in one agrees
     /// with itself however much was left out of it.
     /// </param>
-    Task<string> ExportMissionRunRecordPackageAsync(
-        MissionRunRecord runRecord,
+    Task<string> ExportLeaseRunRecordPackageAsync(
+        LeaseRunRecord runRecord,
         IReadOnlyList<AuditLogEntry> entries,
         string outputDirectory,
         CancellationToken cancellationToken = default,
@@ -225,9 +225,9 @@ public interface IComplianceArchiveExporter
 /// MISSION_RUN_FACTS row the engine sealed when the mission ended, and the mission's other rows. It
 /// takes nothing from its caller, so a record cannot say more than the mission recorded.
 /// </summary>
-public interface IMissionRunRecordAssembler
+public interface ILeaseRunRecordAssembler
 {
-    Task<MissionRunRecord> AssembleRunRecordAsync(Guid missionId, CancellationToken cancellationToken = default);
+    Task<LeaseRunRecord> AssembleRunRecordAsync(Guid missionId, CancellationToken cancellationToken = default);
 
     /// <summary>Writes the record's bundle, signed when a signing key is configured, and returns its path.
     /// Supplying a prior checkpoint requires a signed consistency proof or refuses the export.</summary>
@@ -336,7 +336,7 @@ public record LedgerAnchor(
     // Every row the ledger held for this mission, by id and hash, in the order the chain holds them.
     // A bundle carrying fewer is a sample of the mission, and this is what lets a verifier say which
     // row is missing rather than only that something is.
-    IReadOnlyList<LedgerAnchorEntry> MissionEntries,
+    IReadOnlyList<LedgerAnchorEntry> LeaseEntries,
     // The host's own word on its chain at export time. It is a courtesy, not evidence: the check that
     // counts is made against the ledger itself, never read out of the bundle.
     bool LedgerVerifiedAtExport,
@@ -427,7 +427,7 @@ public interface IProjectTemplateRegistry
 
 public interface IProjectExecutionEngine
 {
-    IAsyncEnumerable<MissionChunk> ExecuteProjectAsync(
+    IAsyncEnumerable<LeaseChunk> ExecuteProjectAsync(
         ProjectTemplate project,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
@@ -435,7 +435,7 @@ public interface IProjectExecutionEngine
 }
 
 public record SemanticSearchResult(
-    Guid MissionId,
+    Guid LeaseId,
     string TemplateId,
     string ContentSnippet,
     double SimilarityScore,
@@ -443,15 +443,15 @@ public record SemanticSearchResult(
 
 public interface ISemanticMemoryIndex
 {
-    Task IndexMissionDocumentAsync(Guid missionId, string templateId, string content, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarMissionsAsync(string query, int topK = 5, double minScore = 0.1, CancellationToken cancellationToken = default);
+    Task IndexLeaseDocumentAsync(Guid missionId, string templateId, string content, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarLeasesAsync(string query, int topK = 5, double minScore = 0.1, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
 /// One row per mission, already sanitized, in the three columns the retention sweep erases.
 /// </summary>
-public record MissionHistoryRecord(
-    Guid MissionId,
+public record LeaseHistoryRecord(
+    Guid LeaseId,
     string TemplateId,
     string Status,
     DateTimeOffset CreatedAtUtc,
@@ -474,9 +474,9 @@ public record MissionHistoryRecord(
 /// retention policy ran and there was nothing left to erase". That is the same sentence a working
 /// sweep produces. The write is what makes those counts mean anything.
 /// </summary>
-public interface IMissionHistoryStore
+public interface ILeaseHistoryStore
 {
-    Task RecordAsync(MissionHistoryRecord record, CancellationToken cancellationToken = default);
+    Task RecordAsync(LeaseHistoryRecord record, CancellationToken cancellationToken = default);
 }
 
 public interface IRemediationEngine
@@ -492,9 +492,9 @@ public interface IRemediationEngine
         CancellationToken cancellationToken = default);
 }
 
-public interface IMissionExecutionEngine
+public interface ILeaseExecutionEngine
 {
-    IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+    IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
         SingleToolTemplate template,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
@@ -517,7 +517,7 @@ public interface IGovernedInvestigationLoop
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
         int maxSteps = 3,
-        IProgress<MissionChunk>? progress = null,
+        IProgress<LeaseChunk>? progress = null,
         CancellationToken cancellationToken = default);
 }
 
@@ -592,7 +592,7 @@ public record LeaseViolationEvent(
     bool LeaseExpired = false);
 
 public record LeaseSpec(
-    Guid MissionId,
+    Guid LeaseId,
     string WorkingDirectory,
     bool AllowNetwork,
     IReadOnlyList<string> AllowedEgressIps,
@@ -684,7 +684,7 @@ public record LeaseOutcome(
 /// than assumed.
 ///
 /// One function, because there are two authors and one reader. The mission engine's Linux substrate
-/// and the MCP lease tools both describe a lease here, and MissionRunRecordAssembler decides whether
+/// and the MCP lease tools both describe a lease here, and LeaseRunRecordAssembler decides whether
 /// egress was enforced by looking for the exact string "lease:enforcing". A second copy of this
 /// vocabulary does not read as wrong - it reads as "not recorded", which is worse.
 /// </summary>
@@ -881,7 +881,7 @@ public interface IAgentBrain
         string userGoal,
         string operatorIdentity,
         int maxReasoningSteps = 3,
-        IProgress<MissionChunk>? progress = null,
+        IProgress<LeaseChunk>? progress = null,
         CancellationToken cancellationToken = default);
 
     Task<Brain.GoalDecompositionResult> DecomposeGoalAsync(
@@ -896,7 +896,7 @@ public interface IAgentBrain
 /// </summary>
 public interface IGovernedCrewEngine
 {
-    IAsyncEnumerable<MissionChunk> ExecuteCrewAsync(
+    IAsyncEnumerable<LeaseChunk> ExecuteCrewAsync(
         Crew.GovernedCrewDefinition crew,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
@@ -906,7 +906,7 @@ public interface IGovernedCrewEngine
         Crew.GovernedCrewDefinition crew,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
-        IProgress<MissionChunk>? progress = null,
+        IProgress<LeaseChunk>? progress = null,
         CancellationToken cancellationToken = default);
 }
 

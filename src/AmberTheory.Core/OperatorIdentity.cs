@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// How an operator identity was established. This is recorded alongside the identity itself

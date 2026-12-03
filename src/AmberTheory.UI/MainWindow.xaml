@@ -1,10 +1,10 @@
 <Window
-    x:Class="MissionController.UI.MainWindow"
+    x:Class="AmberTheory.UI.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:effects="using:MissionController.UI.Effects"
+    xmlns:effects="using:AmberTheory.UI.Effects"
     Title="AmberTheory — Autonomous AI Agent Fleet &amp; System Appliance"
     mc:Ignorable="d">
 
@@ -45,7 +45,7 @@
                        Stretch="Uniform" AutomationProperties.Name="AmberTheory" />
                 <StackPanel Spacing="0" VerticalAlignment="Center">
                     <TextBlock Text="AmberTheory" FontWeight="Bold" FontSize="14" Foreground="{ThemeResource AmberTheoryTextPrimaryBrush}" />
-                    <TextBlock Text="MISSION CONTROL" FontSize="9" CharacterSpacing="120" Foreground="{ThemeResource AmberTheoryTextTertiaryBrush}" />
+                    <TextBlock Text="OPERATOR CONSOLE" FontSize="9" CharacterSpacing="120" Foreground="{ThemeResource AmberTheoryTextTertiaryBrush}" />
                 </StackPanel>
                 <Border Background="{ThemeResource AmberTheorySurfaceElevatedBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,3" Margin="6,0,0,0">
                     <TextBlock Text="HARDENED ENTERPRISE" FontSize="9" CharacterSpacing="45" FontWeight="SemiBold" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
@@ -76,7 +76,7 @@
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Agent Fleet" Tag="QuickSolve" Icon="Emoji2" IsSelected="True" />
                 <NavigationViewItem Content="Setup &amp; Readiness" Tag="Onboarding" Icon="Help" />
-                <NavigationViewItem Content="Live Missions" Tag="Monitor" Icon="Play" />
+                <NavigationViewItem Content="Live Leases" Tag="Monitor" Icon="Play" />
                 <NavigationViewItem Content="Fleet Catalog" Tag="Catalog" Icon="BrowsePhotos" />
                 <!-- Icon="..." resolves against the Symbol enum, which has no "TaskView" member, so
                      the string form threw at XAML load. The glyph is addressed directly instead. -->

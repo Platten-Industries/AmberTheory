@@ -1,8 +1,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
 
 namespace AmberTheoryMcp;
 
@@ -126,7 +126,7 @@ public sealed class McpOperatorIdentityProvider : IOperatorIdentityProvider
     }
 
     private static OperatorIdentity FromContext(
-        MissionController.Core.Models.SecurityIdentityContext context,
+        AmberTheory.Core.Models.SecurityIdentityContext context,
         OperatorAuthenticationMethod method) =>
         new(
             DisplayName: context.OperatorIdentity,

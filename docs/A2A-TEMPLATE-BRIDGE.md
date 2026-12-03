@@ -241,7 +241,7 @@ a zero-warning build. This checks compatibility of the private adapter; it does 
 Corporate distribution or remove the commercial licensing and dependency gates.
 
 The 2026-10-17 full managed suite recorded **1,083 passed, 3 failed, 6 skipped** out of 1,092 in
-`tests/MissionController.Tests/TestResults/rare-break-full-20261017.trx` (3m7s). The failures were
+`tests/AmberTheory.Tests/TestResults/rare-break-full-20261017.trx` (3m7s). The failures were
 DNS cache observation, missing RARE recordings and Field Guide publication. Four model-request
 tests and two opt-in published proofs were skipped; the
 new published authority proof was run separately and passed. Native component tests recorded
@@ -261,17 +261,17 @@ The operator explicitly authorized only `source-consumer-catalog`, `source-consu
 recording one actual `claude-haiku-4-5` answer per template through the real Linux lease and replaying
 each against its live verdict. The reviews and offers used app ID `570060128`.
 
-The reviewed [fixtures](../tests/MissionController.Tests/Fixtures/Missions/) retain mission IDs
+The reviewed [fixtures](../tests/AmberTheory.Tests/Fixtures/LeaseRuns/) retain mission IDs
 `971e77f1-fcfd-4e3b-90dc-998b1133b9ea` (catalog), `e80517a6-6a55-4e66-818e-49b4309f606b`
 (offers) and `3d531b79-2e17-4bde-92ce-5c1c878656bd` (reviews), with their genuine template/prompt
 hashes, model answers and verdicts. One review title's personal first name and school name were
 replaced with same-width synthetic text; neither appeared in the answer. No expectations were
 blessed. Coverage, privacy, offline replay and corpus adversarial gates passed **9/9** in
-`tests/MissionController.Tests/TestResults/rare-corpus-validation-20261018.trx`.
+`tests/AmberTheory.Tests/TestResults/rare-corpus-validation-20261018.trx`.
 
 The test project built with zero warnings/errors. With all provider-consent flags disabled, the
 full managed suite recorded **1,084 passed, 2 failed, 6 skipped** out of 1,092 in
-`tests/MissionController.Tests/TestResults/rare-corpus-full-20261018.trx` (2m46s). The two failures
+`tests/AmberTheory.Tests/TestResults/rare-corpus-full-20261018.trx` (2m46s). The two failures
 are unchanged: DNS cache observation was unavailable and the published Field Guide is stale.
 Four provider tests and two opt-in published proofs were skipped; skips are not passes.
 
@@ -299,7 +299,7 @@ binary remained unchanged; authenticated health reported enforcement and zero ac
 
 The test project built with zero warnings/errors. Focused A2A, manifest, daemon-wire and
 documentation regressions recorded **112 passed, 0 failed, 1 skipped** in
-`tests/MissionController.Tests/TestResults/a2a-bridge-regression.trx`. The skipped packaged proof
+`tests/AmberTheory.Tests/TestResults/a2a-bridge-regression.trx`. The skipped packaged proof
 was then explicitly run and passed in `a2a-published-proof.trx`; it is the source of the 52 checks
 above. These results do not establish a green full suite, a Corporate package, remote federation,
 or a verified cancellation drain.

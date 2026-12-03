@@ -3,14 +3,14 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Identity;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class TemporaryAuthorityProofAttribute : FactAttribute
 {
@@ -125,7 +125,7 @@ public sealed partial class A2aPublishedProofTests
             Check("installed_service_stopped_by_runner", (await Guest("systemctl", "show", "ambertheory-agent", "--property=MainPID", "--value")).Trim() == "0");
             observations["buildManifest"] = build.RootElement.Clone();
             observations["compiledSourceCount"] = inputs.Length;
-            observations["probeSha256"] = FileHash(Path.Combine(root, "tests", "MissionController.Tests", "A2aAuthorityPublishedProofTests.cs"));
+            observations["probeSha256"] = FileHash(Path.Combine(root, "tests", "AmberTheory.Tests", "A2aAuthorityPublishedProofTests.cs"));
             observations["testAssemblySha256"] = FileHash(typeof(A2aPublishedProofTests).Assembly.Location);
             Check("enforcing_before", (await health.CheckHealthAsync()) is { Enforcing: true, FramesProven: true, ActiveLeaseCount: 0 });
             var original = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(root, "examples", "agent-manifests", "guest-identity.contract.json")))!;
@@ -249,7 +249,7 @@ public sealed partial class A2aPublishedProofTests
             var compromiseMission = Guid.NewGuid();
             var compromiseTemplate = GovernedTemplateCatalog.All.Single(t => t.TemplateId == "source-consumer-reviews");
             var compromiseLease = new TemplatePolicyCompiler().CompileTemplatePolicy(compromiseTemplate,
-                compromiseMission, $"{LinuxLeaseSubstrate.DefaultMissionsRoot}/{compromiseMission:N}", 30)
+                compromiseMission, $"{LinuxLeaseSubstrate.DefaultGuestWorkspacesRoot}/{compromiseMission:N}", 30)
                 with { RequireEnforcing = true };
             const string hostilePython = """
                 import errno,json,socket,subprocess

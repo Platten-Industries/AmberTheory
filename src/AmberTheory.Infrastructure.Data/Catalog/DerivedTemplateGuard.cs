@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Catalog;
+namespace AmberTheory.Infrastructure.Data.Catalog;
 
 /// <summary>
 /// Holds a user-authored template to the containment of the catalog agent it was derived from.

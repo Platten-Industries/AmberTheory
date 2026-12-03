@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using MissionController.Core.Crew;
+using AmberTheory.Core.Crew;
 
-namespace MissionController.Infrastructure.Data.Catalog;
+namespace AmberTheory.Infrastructure.Data.Catalog;
 
 public static class GovernedCrewCatalog
 {

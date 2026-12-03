@@ -5,10 +5,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Network.Identity;
+namespace AmberTheory.Infrastructure.Network.Identity;
 
 public sealed class ApiKeyValidator : IApiKeyValidator
 {

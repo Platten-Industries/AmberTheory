@@ -3,12 +3,12 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Linux;
 
 namespace AmberTheoryMcp;
 
@@ -241,7 +241,7 @@ internal sealed partial class A2aBridge : IAsyncDisposable
             await Audit(caller, record, "A2A_SENSOR_REGISTERED", ct);
             _sensors[id] = sensor;
             return new { id, token, expiresUtc = sensor.ExpiresUtc,
-                leaseCgroup = record.AdmittedLease is { } admitted ? LinuxLeaseSubstrate.LeaseCgroupPath(admitted.MissionId) : null };
+                leaseCgroup = record.AdmittedLease is { } admitted ? LinuxLeaseSubstrate.LeaseCgroupPath(admitted.LeaseId) : null };
         }
         finally { work.Gate.Release(); }
     }
@@ -317,7 +317,7 @@ internal sealed partial class A2aBridge : IAsyncDisposable
         var template = _approval.Manifest.Templates.Single(t => t.TemplateId == stage.TemplateId);
         var taskId = Guid.NewGuid();
         var lease = _compiler.CompileTemplatePolicy(template, taskId,
-            $"{LinuxLeaseSubstrate.DefaultMissionsRoot}/{taskId:N}", (uint)template.Tool.TimeoutSeconds);
+            $"{LinuxLeaseSubstrate.DefaultGuestWorkspacesRoot}/{taskId:N}", (uint)template.Tool.TimeoutSeconds);
         await CheckCallerAsync(caller, ct);
         await _admissionGate.WaitAsync(ct);
         try
@@ -544,7 +544,7 @@ internal sealed partial class A2aBridge : IAsyncDisposable
             executionContext = record.AdmittedLease?.ExecutionContext, failure = record.Failure,
             // Lets an out-of-band sensor's alert be attributed to this task by the cgroup it fired in,
             // which AmberTheory states, rather than by a PID the caller would have to guess at.
-            leaseCgroup = record.AdmittedLease is { } admitted ? LinuxLeaseSubstrate.LeaseCgroupPath(admitted.MissionId) : null,
+            leaseCgroup = record.AdmittedLease is { } admitted ? LinuxLeaseSubstrate.LeaseCgroupPath(admitted.LeaseId) : null,
             // Admission evidence a cancellation proof pins before any receipt exists: the exact context
             // bytes and requested-policy digest this host sent, and what the guest says it installed.
             // A receipt is checked against these, never the other way round.

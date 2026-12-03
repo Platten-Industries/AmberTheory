@@ -10,20 +10,20 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
-public class MissionRunRecordTests
+public class LeaseRunRecordTests
 {
-    private static MissionRunFacts SampleFacts(Guid missionId) => new()
+    private static LeaseRunFacts SampleFacts(Guid missionId) => new()
     {
-        MissionId = missionId,
+        LeaseId = missionId,
         TemplateId = "net-dns-audit",
         TemplateSha256 = "sha256:" + new string('a', 64),
         Principal = "windows:Operator Atlas [S-1-5-21-7] via console",
@@ -65,19 +65,19 @@ public class MissionRunRecordTests
         TeardownOrder = { "job: no process left running", "job: closed, which kills anything left in it", "jail: drained and removed" }
     };
 
-    private static async Task<SqliteChainedAuditLedger> LedgerWithMissionAsync(string dbPath, MissionRunFacts facts, byte[]? key = null)
+    private static async Task<SqliteChainedAuditLedger> LedgerWithLeaseAsync(string dbPath, LeaseRunFacts facts, byte[]? key = null)
     {
         var ledger = new SqliteChainedAuditLedger(new SqliteStorageContext(dbPath), key);
-        await ledger.AppendLogAsync(facts.MissionId, facts.TemplateId, "MISSION_INITIATED", "Template: DNS audit", facts.Principal);
-        await ledger.AppendLogAsync(facts.MissionId, facts.TemplateId, "TOOL_EXECUTION_COMPLETED", "ExitCode: 0", facts.Principal);
-        await ledger.AppendLogAsync(facts.MissionId, facts.TemplateId, MissionRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
+        await ledger.AppendLogAsync(facts.LeaseId, facts.TemplateId, "MISSION_INITIATED", "Template: DNS audit", facts.Principal);
+        await ledger.AppendLogAsync(facts.LeaseId, facts.TemplateId, "TOOL_EXECUTION_COMPLETED", "ExitCode: 0", facts.Principal);
+        await ledger.AppendLogAsync(facts.LeaseId, facts.TemplateId, LeaseRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
         return ledger;
     }
 
-    private static MissionRunRecordAssembler AssemblerFor(IAuditLedger ledger, IRunRecordSigner? signer = null)
+    private static LeaseRunRecordAssembler AssemblerFor(IAuditLedger ledger, IRunRecordSigner? signer = null)
     {
         var merkle = new MerkleTreeEngine();
-        return new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
+        return new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
     }
 
     private static void DeleteDatabase(string dbPath)
@@ -96,7 +96,7 @@ public class MissionRunRecordTests
         {
             var missionId = Guid.NewGuid();
             var facts = SampleFacts(missionId);
-            var ledger = await LedgerWithMissionAsync(dbPath, facts);
+            var ledger = await LedgerWithLeaseAsync(dbPath, facts);
 
             var record = await AssemblerFor(ledger).AssembleRunRecordAsync(missionId);
 
@@ -140,7 +140,7 @@ public class MissionRunRecordTests
             Assert.Equal(SqliteChainedAuditLedger.UnkeyedVersion, record.Integrity.HashVersion);
             Assert.Equal(3, record.Integrity.TotalAuditEntries);
             var entries = await ledger.GetAuditLogsAsync(missionId);
-            Assert.Equal(entries.Single(e => e.Action == MissionRunFacts.LedgerAction).EntryHash, record.Integrity.FactsEntryHash);
+            Assert.Equal(entries.Single(e => e.Action == LeaseRunFacts.LedgerAction).EntryHash, record.Integrity.FactsEntryHash);
         }
         finally
         {
@@ -161,7 +161,7 @@ public class MissionRunRecordTests
             var refusal = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => AssemblerFor(ledger).AssembleRunRecordAsync(missionId));
 
-            Assert.Contains(MissionRunFacts.LedgerAction, refusal.Message);
+            Assert.Contains(LeaseRunFacts.LedgerAction, refusal.Message);
         }
         finally
         {
@@ -177,7 +177,7 @@ public class MissionRunRecordTests
         {
             var missionId = Guid.NewGuid();
             var ledger = new SqliteChainedAuditLedger(new SqliteStorageContext(dbPath));
-            await ledger.AppendLogAsync(missionId, "net-dns-audit", MissionRunFacts.LedgerAction, "[REDACTED BY RETENTION]", "operator");
+            await ledger.AppendLogAsync(missionId, "net-dns-audit", LeaseRunFacts.LedgerAction, "[REDACTED BY RETENTION]", "operator");
 
             var refusal = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => AssemblerFor(ledger).AssembleRunRecordAsync(missionId));
@@ -201,7 +201,7 @@ public class MissionRunRecordTests
         try
         {
             var missionId = Guid.NewGuid();
-            var ledger = await LedgerWithMissionAsync(dbPath, SampleFacts(missionId), keyed ? RandomNumberGenerator.GetBytes(32) : null);
+            var ledger = await LedgerWithLeaseAsync(dbPath, SampleFacts(missionId), keyed ? RandomNumberGenerator.GetBytes(32) : null);
 
             var record = await AssemblerFor(ledger).AssembleRunRecordAsync(missionId);
 
@@ -235,7 +235,7 @@ public class MissionRunRecordTests
         // Every read finds one more entry, as it does while a mission is still writing to the ledger.
         var ledger = new StubAuditLedger(new List<AuditLogEntry>
         {
-            new(1, DateTime.UtcNow, missionId, facts.TemplateId, MissionRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal, "prev0", "hash1", 2)
+            new(1, DateTime.UtcNow, missionId, facts.TemplateId, LeaseRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal, "prev0", "hash1", 2)
         }, growsOnEachRead: true);
 
         string tempDir = Path.Combine(Path.GetTempPath(), "ambertheory_test_once_" + Guid.NewGuid().ToString("N"));
@@ -244,7 +244,7 @@ public class MissionRunRecordTests
             string zipPath = await AssemblerFor(ledger).AssembleAndExportBundleAsync(missionId, tempDir);
 
             using var zip = ZipFile.OpenRead(zipPath);
-            var record = JsonSerializer.Deserialize<MissionRunRecord>(ReadEntry(zip, "mission_run_record.json"))!;
+            var record = JsonSerializer.Deserialize<LeaseRunRecord>(ReadEntry(zip, "mission_run_record.json"))!;
             var proofs = JsonSerializer.Deserialize<List<MerkleProof>>(ReadEntry(zip, "merkle_proofs.json"))!;
 
             Assert.Equal(record.Integrity.TotalAuditEntries, proofs.Count);
@@ -264,7 +264,7 @@ public class MissionRunRecordTests
         try
         {
             var missionId = Guid.NewGuid();
-            var ledger = await LedgerWithMissionAsync(dbPath, SampleFacts(missionId));
+            var ledger = await LedgerWithLeaseAsync(dbPath, SampleFacts(missionId));
             string bundle = await ExtractBundleAsync(AssemblerFor(ledger), missionId, tempDir);
 
             var (code, output) = await RunPowerShellVerifierAsync(bundle);
@@ -321,7 +321,7 @@ public class MissionRunRecordTests
             facts.GuestOutcomeKeyId = Convert.ToHexString(SHA256.HashData(publicDer)).ToLowerInvariant();
             facts.GuestOutcomePublicKey = Convert.ToBase64String(publicDer);
 
-            var ledger = await LedgerWithMissionAsync(dbPath, facts);
+            var ledger = await LedgerWithLeaseAsync(dbPath, facts);
             string bundle = await ExtractBundleAsync(AssemblerFor(ledger), missionId, tempDir);
 
             var (code, output) = await RunPowerShellVerifierAsync(bundle);
@@ -361,7 +361,7 @@ public class MissionRunRecordTests
             Assert.Equal(keyId, signer.KeyId);
 
             var missionId = Guid.NewGuid();
-            var ledger = await LedgerWithMissionAsync(dbPath, SampleFacts(missionId));
+            var ledger = await LedgerWithLeaseAsync(dbPath, SampleFacts(missionId));
             string bundle = await ExtractBundleAsync(AssemblerFor(ledger, signer), missionId, tempDir);
 
             var (passCode, passOutput) = await RunPowerShellVerifierAsync(bundle);
@@ -397,7 +397,7 @@ public class MissionRunRecordTests
             File.WriteAllText(keyPath, RunRecordKeyFile.NewKeyPem(out _));
             using var signer = RunRecordKeyFile.Load(keyPath);
             var missionId = Guid.NewGuid();
-            var ledger = await LedgerWithMissionAsync(dbPath, SampleFacts(missionId));
+            var ledger = await LedgerWithLeaseAsync(dbPath, SampleFacts(missionId));
             string bundle = await ExtractBundleAsync(AssemblerFor(ledger, signer), missionId, tempDir);
 
             // Another key's public half, put forward under the same key id: the fingerprint no longer
@@ -465,7 +465,7 @@ public class MissionRunRecordTests
         Assert.False(engine.VerifyProof(tamperedProof));
     }
 
-    private static async Task<string> ExtractBundleAsync(MissionRunRecordAssembler assembler, Guid missionId, string tempDir)
+    private static async Task<string> ExtractBundleAsync(LeaseRunRecordAssembler assembler, Guid missionId, string tempDir)
     {
         string zipPath = await assembler.AssembleAndExportBundleAsync(missionId, tempDir);
         string bundle = Path.Combine(tempDir, "bundle");
@@ -539,7 +539,7 @@ public class MissionRunRecordTests
 
             if (missionId.HasValue)
             {
-                var filtered = _entries.Where(e => e.MissionId == missionId.Value).Take(limit).ToList();
+                var filtered = _entries.Where(e => e.LeaseId == missionId.Value).Take(limit).ToList();
                 return Task.FromResult<IReadOnlyList<AuditLogEntry>>(filtered);
             }
 

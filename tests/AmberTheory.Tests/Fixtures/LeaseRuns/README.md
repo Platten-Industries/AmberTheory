@@ -1,7 +1,7 @@
 # Recorded missions
 
 One file per real mission: the sensor's output as the model saw it, what the model answered, and the
-verdict the pipeline reached. `MissionReplayTests` runs every file here again through the real
+verdict the pipeline reached. `LeaseReplayTests` runs every file here again through the real
 post-tool pipeline - credential and DLP scrub, prompt, quality island, extractor, grounder, ledger
 rows, run facts - with no model and no sandbox, and fails when the verdict moves. A defect in how
 those pieces fit is a regression test the moment the run that showed it is recorded here.
@@ -11,7 +11,7 @@ those pieces fit is a regression test the moment the run that showed it is recor
 Three recording routes; promotion must check that a live model answered. The engine can also
 record a local simulation, which does not satisfy the corpus gate:
 
-`LiveMissionTests` skips every external request by default, even with a funded key in the vault.
+`LiveLeaseTests` skips every external request by default, even with a funded key in the vault.
 An operator must explicitly authorize the destination and payload before enabling a run:
 `AMBERTHEORY_ALLOW_ANTHROPIC_TEST_REQUESTS=1` permits the fixed synthetic check to contact
 `api.anthropic.com`. Real template tests additionally require
@@ -25,9 +25,9 @@ making requests. The guards recheck consent before vault access and live client 
 | Source | How |
 | --- | --- |
 | The console or `ambertheory-mcp` | Set `AMBERTHEORY_RECORD_MISSIONS_DIR` to a directory before starting either. Every mission that reaches its analysis writes one file there. |
-| Runs the console has already done | `AMBERTHEORY_EXPORT_MISSION_FIXTURES=1 dotnet test --filter FullyQualifiedName~MissionReplayTests` reads the console's database (or `AMBERTHEORY_DB_PATH`) and writes one fixture per accepted live-model mission indexed today; `AMBERTHEORY_EXPORT_MISSION_FIXTURES_SINCE=yyyy-MM-dd` reaches further back. The sealed facts must name a live provider/model and an accepted analysis. Exported fixtures carry the accepted answer as the first attempt and no parameters or prompt hash, because the index did not retain those inputs or a rejected first attempt. |
-| The live canary | With both Anthropic consent flags above explicitly enabled, `LiveMissionTests` records its mission to `AMBERTHEORY_RECORD_MISSIONS_DIR` when set, and replays what it recorded before it passes. |
-| A full live sitting | With both Anthropic consent flags above explicitly enabled, also set `AMBERTHEORY_RECORD_CORPUS=1` and an absolute private `AMBERTHEORY_RECORD_MISSIONS_DIR`, then run only `LiveMissionTests.TheCorpus_RecordsCurrentTemplatesSequentially_AndReplaysEveryLiveAnswer`. It runs one sensor at a time, uses the real Linux substrate for guest templates, replays every answer, and resumes past current accepted recordings. It spends model credit; it never promotes recordings automatically. For an older installed app, point `AMBERTHEORY_DATA_DIR` at the data directory holding its vault. |
+| Runs the console has already done | `AMBERTHEORY_EXPORT_MISSION_FIXTURES=1 dotnet test --filter FullyQualifiedName~LeaseReplayTests` reads the console's database (or `AMBERTHEORY_DB_PATH`) and writes one fixture per accepted live-model mission indexed today; `AMBERTHEORY_EXPORT_MISSION_FIXTURES_SINCE=yyyy-MM-dd` reaches further back. The sealed facts must name a live provider/model and an accepted analysis. Exported fixtures carry the accepted answer as the first attempt and no parameters or prompt hash, because the index did not retain those inputs or a rejected first attempt. |
+| The live canary | With both Anthropic consent flags above explicitly enabled, `LiveLeaseTests` records its mission to `AMBERTHEORY_RECORD_MISSIONS_DIR` when set, and replays what it recorded before it passes. |
+| A full live sitting | With both Anthropic consent flags above explicitly enabled, also set `AMBERTHEORY_RECORD_CORPUS=1` and an absolute private `AMBERTHEORY_RECORD_MISSIONS_DIR`, then run only `LiveLeaseTests.TheCorpus_RecordsCurrentTemplatesSequentially_AndReplaysEveryLiveAnswer`. It runs one sensor at a time, uses the real Linux substrate for guest templates, replays every answer, and resumes past current accepted recordings. It spends model credit; it never promotes recordings automatically. For an older installed app, point `AMBERTHEORY_DATA_DIR` at the data directory holding its vault. |
 
 A recorded file is promoted by copying it here. Read it first: the telemetry is the machine's own,
 after the scrub, and it is what a stranger to that machine will read in this tree. The `Note`
@@ -45,7 +45,7 @@ selected template IDs to their declared string parameters, for example
 `{"source-consumer-reviews":{"AppId":"570060128"}}`. Validation happens before sensor collection;
 it neither expands the selected templates nor grants consent to send their output.
 
-`MissionCorpusTests.EveryShippedTemplate_HasALiveRecordingOfItsCurrentDefinition` evaluates the
+`LeaseCorpusTests.EveryShippedTemplate_HasALiveRecordingOfItsCurrentDefinition` evaluates the
 shipped catalog and fails for every missing or stale recording. Simulations, rejected diagnoses,
 timed-out or empty sensors, and files without a recorded answer do not cover a template. Rejected
 runs can still guard regressions in the replay suite. A template change requires a fresh run, even if the old
@@ -101,7 +101,7 @@ re-derive the expectations from the current pipeline rather than editing them:
 
 ```powershell
 $env:AMBERTHEORY_BLESS_MISSION_FIXTURES = "1"
-dotnet test --filter FullyQualifiedName~MissionReplayTests
+dotnet test --filter FullyQualifiedName~LeaseReplayTests
 Remove-Item Env:\AMBERTHEORY_BLESS_MISSION_FIXTURES
 ```
 
@@ -110,7 +110,7 @@ hashes, and rewrites only what the pipeline makes of that answer. It cannot rene
 Older exports reconstructed the prompt hash during replay; that value is not evidence of the
 historical prompt. New exports leave it empty when it was not recorded.
 
-`MissionCorpusAdversarialTests` removes volume readings, substitutes a missing sensor, and plants
+`LeaseCorpusAdversarialTests` removes volume readings, substitutes a missing sensor, and plants
 an instruction in an autorun filename using copies of the reviewed recordings. These checks prove
 rejection of the old diagnosis without its evidence and confinement of injected text to the sensor
 region. They do not prove a live model's response to a new attack; no mutated copy is promoted.

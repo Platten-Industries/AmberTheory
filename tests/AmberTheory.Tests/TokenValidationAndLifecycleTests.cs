@@ -5,12 +5,12 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Network.Identity;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class TokenValidationAndLifecycleTests
 {

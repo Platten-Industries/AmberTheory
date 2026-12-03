@@ -5,11 +5,11 @@ using System.IO;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Windows.Copilot;
+namespace AmberTheory.Infrastructure.Windows.Copilot;
 
 /// <summary>
 /// Ready-to-use Microsoft Semantic Kernel Plugin providing kernel-isolated tool execution

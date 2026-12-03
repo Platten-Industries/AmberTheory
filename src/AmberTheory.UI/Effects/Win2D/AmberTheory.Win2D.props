@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- The renderer is always compiled; bytecode generation remains opt-in so a
          developer machine without the Windows SDK fxc tool still builds. -->
-    <DefineConstants>$(DefineConstants);MISSIONCONTROLLER_WIN2D</DefineConstants>
+    <DefineConstants>$(DefineConstants);AMBERTHEORY_WIN2D</DefineConstants>
   </PropertyGroup>
 
   <!-- Probe for the SDK shader compiler so bytecode generation turns itself on where it can work.
@@ -23,8 +23,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <EnableMissionControllerWin2DShaderBuild Condition="'$(EnableMissionControllerWin2DShaderBuild)' == '' and '$(_Win2DFxcFound)' != ''">true</EnableMissionControllerWin2DShaderBuild>
-    <EnableMissionControllerWin2DShaderBuild Condition="'$(EnableMissionControllerWin2DShaderBuild)' == ''">false</EnableMissionControllerWin2DShaderBuild>
+    <EnableAmberTheoryWin2DShaderBuild Condition="'$(EnableAmberTheoryWin2DShaderBuild)' == '' and '$(_Win2DFxcFound)' != ''">true</EnableAmberTheoryWin2DShaderBuild>
+    <EnableAmberTheoryWin2DShaderBuild Condition="'$(EnableAmberTheoryWin2DShaderBuild)' == ''">false</EnableAmberTheoryWin2DShaderBuild>
   </PropertyGroup>
 
 </Project>

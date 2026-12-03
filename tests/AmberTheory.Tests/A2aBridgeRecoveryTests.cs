@@ -1,10 +1,10 @@
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed partial class A2aBridgeTests
 {

@@ -4,9 +4,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MissionController.Host;
+using AmberTheory.Host;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
 /// <summary>
 /// The Kernel Lease page: the console's own door onto the daemon under its Linux-lease templates.

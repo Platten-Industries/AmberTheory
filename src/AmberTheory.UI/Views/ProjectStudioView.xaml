@@ -1,11 +1,11 @@
 <Page
-    x:Class="MissionController.UI.Views.ProjectStudioView"
+    x:Class="AmberTheory.UI.Views.ProjectStudioView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:models="using:MissionController.Core.Models"
-    xmlns:vm="using:MissionController.UI.ViewModels"
+    xmlns:models="using:AmberTheory.Core.Models"
+    xmlns:vm="using:AmberTheory.UI.ViewModels"
     Style="{StaticResource AmberTheoryPageStyle}"
     mc:Ignorable="d">
 

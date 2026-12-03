@@ -3,9 +3,9 @@ using System.Net.Http;
 using System.Security;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Network.Egress;
+namespace AmberTheory.Infrastructure.Network.Egress;
 
 public sealed class EgressFirewallHandler : DelegatingHandler, IEgressFirewall
 {

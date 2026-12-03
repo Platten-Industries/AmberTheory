@@ -7,10 +7,10 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Audit;
+namespace AmberTheory.Infrastructure.Data.Audit;
 
 /// <summary>
 /// The hash-chained audit ledger. Every row says which kind of chain it belongs to, in HashVersion:
@@ -36,8 +36,8 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
 
     // The statements that rely on an index, hoisted so StorageIndexTests plans these exact strings.
     // A test planning its own copy would keep passing after the code it vouched for had moved on.
-    internal const string MissionEntriesNewestFirst = "SELECT Id, TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, COALESCE(HashVersion, 1), DetailsCommitment, DetailsSalt FROM AuditLedger WHERE MissionId = $mid ORDER BY Id DESC LIMIT $limit;";
-    internal const string MissionEntriesInChainOrder = "SELECT Id, EntryHash, Action FROM AuditLedger WHERE MissionId = $mid ORDER BY Id ASC;";
+    internal const string LeaseEntriesNewestFirst = "SELECT Id, TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, COALESCE(HashVersion, 1), DetailsCommitment, DetailsSalt FROM AuditLedger WHERE LeaseId = $mid ORDER BY Id DESC LIMIT $limit;";
+    internal const string LeaseEntriesInChainOrder = "SELECT Id, EntryHash, Action FROM AuditLedger WHERE LeaseId = $mid ORDER BY Id ASC;";
     internal const string LegacyUnredactedCount = @"
                 SELECT COUNT(*) FROM AuditLedger
                 WHERE TimestampUtc < $cutoff AND COALESCE(HashVersion, 1) < 2 AND RedactedAtUtc IS NULL;";
@@ -160,7 +160,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         {
             insertCmd.Transaction = tx;
             insertCmd.CommandText = @"
-                INSERT INTO AuditLedger (TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, DetailsSalt, DetailsCommitment, HashVersion)
+                INSERT INTO AuditLedger (TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, DetailsSalt, DetailsCommitment, HashVersion)
                 VALUES ($ts, $mid, $tid, $act, $det, $op, $prev, $entry, $salt, $commit, $ver);
             ";
             insertCmd.Parameters.AddWithValue("$ver", _explicitHmacKey is null ? UnkeyedVersion : KeyedVersion);
@@ -186,7 +186,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         long HashVersion,
         string PreviousHash,
         string TimestampUtc,
-        string MissionId,
+        string LeaseId,
         string TemplateId,
         string Action,
         string? DetailsCommitment,
@@ -195,7 +195,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
     {
         public bool RecomputesUnder(byte[]? key) =>
             DetailsCommitment is not null && string.Equals(
-                ComputeEntryHashV2(PreviousHash, TimestampUtc, MissionId, TemplateId, Action, DetailsCommitment, OperatorIdentity, key),
+                ComputeEntryHashV2(PreviousHash, TimestampUtc, LeaseId, TemplateId, Action, DetailsCommitment, OperatorIdentity, key),
                 EntryHash,
                 StringComparison.OrdinalIgnoreCase);
     }
@@ -204,7 +204,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
     {
         await using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = "SELECT COALESCE(HashVersion, 1), PreviousHash, TimestampUtc, MissionId, TemplateId, Action, DetailsCommitment, OperatorIdentity, EntryHash FROM AuditLedger ORDER BY Id DESC LIMIT 1;";
+        cmd.CommandText = "SELECT COALESCE(HashVersion, 1), PreviousHash, TimestampUtc, LeaseId, TemplateId, Action, DetailsCommitment, OperatorIdentity, EntryHash FROM AuditLedger ORDER BY Id DESC LIMIT 1;";
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct))
         {
@@ -267,12 +267,12 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
 
         if (missionId.HasValue)
         {
-            cmd.CommandText = MissionEntriesNewestFirst;
+            cmd.CommandText = LeaseEntriesNewestFirst;
             cmd.Parameters.AddWithValue("$mid", missionId.Value.ToString("D"));
         }
         else
         {
-            cmd.CommandText = "SELECT Id, TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, COALESCE(HashVersion, 1), DetailsCommitment, DetailsSalt FROM AuditLedger ORDER BY Id DESC LIMIT $limit;";
+            cmd.CommandText = "SELECT Id, TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, COALESCE(HashVersion, 1), DetailsCommitment, DetailsSalt FROM AuditLedger ORDER BY Id DESC LIMIT $limit;";
         }
         cmd.Parameters.AddWithValue("$limit", limit);
 
@@ -344,7 +344,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         {
             // ASC, and every row: the anchor's whole purpose is to be the complete list, so it is the
             // one read in this codebase that takes no limit and no newest-first ordering.
-            missionCmd.CommandText = MissionEntriesInChainOrder;
+            missionCmd.CommandText = LeaseEntriesInChainOrder;
             missionCmd.Parameters.AddWithValue("$mid", missionId.ToString("D"));
 
             await using var missionReader = await missionCmd.ExecuteReaderAsync(cancellationToken);
@@ -361,7 +361,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
             GenesisEntryHash: genesis,
             HeadEntryId: headId,
             HeadEntryHash: headHash,
-            MissionEntries: missionEntries,
+            LeaseEntries: missionEntries,
             LedgerVerifiedAtExport: await VerifyLedgerIntegrityAsync(cancellationToken),
             ChainHashVersion: hashVersion,
             AnchoredAtUtc: DateTimeOffset.UtcNow);
@@ -371,7 +371,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
     {
         await using var conn = _context.CreateConnection();
         await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT Id, TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, DetailsCommitment, HashVersion, DetailsSalt, RedactedAtUtc FROM AuditLedger ORDER BY Id ASC;";
+        cmd.CommandText = "SELECT Id, TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, DetailsCommitment, HashVersion, DetailsSalt, RedactedAtUtc FROM AuditLedger ORDER BY Id ASC;";
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         string expectedPreviousHash = GenesisHash;

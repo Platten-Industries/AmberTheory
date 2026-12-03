@@ -2,13 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Network.Edr;
-using MissionController.Infrastructure.Network.Siem;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Network.Edr;
+using AmberTheory.Infrastructure.Network.Siem;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class SiemAndEdrIntegrationTests
 {
@@ -30,7 +30,7 @@ public class SiemAndEdrIntegrationTests
             Severity: 6, // Informational
             Timestamp: DateTimeOffset.Parse("2026-08-27T12:00:00.000000+00:00"),
             Hostname: "campus-dc01",
-            AppName: "MissionController",
+            AppName: "AmberTheory",
             ProcessId: "4088",
             MessageId: "EXEC_TOOL",
             Message: "DNS cache sweep completed successfully.",
@@ -40,7 +40,7 @@ public class SiemAndEdrIntegrationTests
 
         // PRI = (1 * 8) + 6 = 14
         Assert.StartsWith("<14>1 ", formatted);
-        Assert.Contains("campus-dc01 MissionController 4088 EXEC_TOOL", formatted);
+        Assert.Contains("campus-dc01 AmberTheory 4088 EXEC_TOOL", formatted);
         Assert.Contains("[mission@32473", formatted);
         Assert.Contains("id=\"11111111-2222-3333-4444-555555555555\"", formatted);
         Assert.Contains("template=\"net-dns-audit\"", formatted);
@@ -60,7 +60,7 @@ public class SiemAndEdrIntegrationTests
 
         var cefEvent = new CefEvent(
             DeviceVendor: "EnterpriseIT",
-            DeviceProduct: "MissionController",
+            DeviceProduct: "AmberTheory",
             DeviceVersion: "2.0",
             DeviceEventClassId: "BITLOCKER_VERIFY",
             Name: "BitLocker TPM Verification",
@@ -69,7 +69,7 @@ public class SiemAndEdrIntegrationTests
 
         string formatted = SiemForwarder.FormatCef(cefEvent);
 
-        Assert.StartsWith("CEF:0|EnterpriseIT|MissionController|2.0|BITLOCKER_VERIFY|BitLocker TPM Verification|4|", formatted);
+        Assert.StartsWith("CEF:0|EnterpriseIT|AmberTheory|2.0|BITLOCKER_VERIFY|BitLocker TPM Verification|4|", formatted);
         Assert.Contains("cs1=win-bitlocker-audit", formatted);
         Assert.Contains("suser=Tier2Tech", formatted);
         Assert.Contains("msg=Volume encryption verified", formatted);

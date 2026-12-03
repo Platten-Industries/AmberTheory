@@ -6,11 +6,11 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 /// <summary>
 /// Runs a governed mission's tool under the Linux capability lease instead of the Windows sensor sandbox.
@@ -28,13 +28,13 @@ namespace MissionController.Infrastructure.Linux;
 /// the clamps are the tool's. The request is not its own authorization here any more than it is for
 /// <c>run_command</c>; the ceiling in the guest still bounds all of it.
 /// </summary>
-public sealed class LinuxLeaseSubstrate : IMissionSubstrateSelector
+public sealed class LinuxLeaseSubstrate : IExecutionSubstrateSelector
 {
     /// <summary>The substrate's name, as the run facts and the record carry it.</summary>
     public const string SubstrateName = "Linux lease";
 
     /// <summary>Where the daemon makes each mission's workspace, unless the host names another root.</summary>
-    public const string DefaultMissionsRoot = "/var/lib/ambertheory/missions";
+    public const string DefaultGuestWorkspacesRoot = "/var/lib/ambertheory/missions";
 
     /// <summary>
     /// The guest cgroup holding a lease's workload, relative to the cgroup v2 root. The daemon creates
@@ -61,22 +61,22 @@ public sealed class LinuxLeaseSubstrate : IMissionSubstrateSelector
     private readonly ITemplatePolicyCompiler _compiler;
     private readonly string _missionsRoot;
 
-    public LinuxLeaseSubstrate(ILeasedExecutor executor, ITemplatePolicyCompiler compiler, string missionsRoot = DefaultMissionsRoot)
+    public LinuxLeaseSubstrate(ILeasedExecutor executor, ITemplatePolicyCompiler compiler, string missionsRoot = DefaultGuestWorkspacesRoot)
     {
         _executor = executor ?? throw new ArgumentNullException(nameof(executor));
         _compiler = compiler ?? throw new ArgumentNullException(nameof(compiler));
-        _missionsRoot = string.IsNullOrWhiteSpace(missionsRoot) ? DefaultMissionsRoot : missionsRoot.TrimEnd('/');
+        _missionsRoot = string.IsNullOrWhiteSpace(missionsRoot) ? DefaultGuestWorkspacesRoot : missionsRoot.TrimEnd('/');
     }
 
-    public MissionSubstrate? For(SingleToolTemplate template, Guid missionId)
+    public ExecutionSubstrate? For(SingleToolTemplate template, Guid missionId)
     {
         if (template.Tool.Substrate != ToolSubstrate.LinuxLease)
         {
             return null;
         }
 
-        var mission = new LeasedMission(_executor, _compiler, template, missionId, _missionsRoot);
-        return new MissionSubstrate(SubstrateName, mission, _ => mission.Sandbox, mission);
+        var mission = new LeasedRun(_executor, _compiler, template, missionId, _missionsRoot);
+        return new ExecutionSubstrate(SubstrateName, mission, _ => mission.Sandbox, mission);
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ public sealed class LinuxLeaseSubstrate : IMissionSubstrateSelector
     /// workspace, clamps the cgroup and runs the tool in a single request, so one object plays all three
     /// roles and what it learns from the daemon's frames is what each role reports.
     /// </summary>
-    internal sealed class LeasedMission : IJailManager, IProcessLauncher
+    internal sealed class LeasedRun : IJailManager, IProcessLauncher
     {
         private readonly ILeasedExecutor _executor;
         private readonly ITemplatePolicyCompiler _compiler;
@@ -93,7 +93,7 @@ public sealed class LinuxLeaseSubstrate : IMissionSubstrateSelector
         private readonly string _missionsRoot;
         private LeaseOutcome? _outcome;
 
-        public LeasedMission(ILeasedExecutor executor, ITemplatePolicyCompiler compiler, SingleToolTemplate template, Guid missionId, string missionsRoot)
+        public LeasedRun(ILeasedExecutor executor, ITemplatePolicyCompiler compiler, SingleToolTemplate template, Guid missionId, string missionsRoot)
         {
             _executor = executor;
             _compiler = compiler;

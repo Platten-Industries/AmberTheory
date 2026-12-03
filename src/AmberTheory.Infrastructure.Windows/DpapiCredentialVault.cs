@@ -4,15 +4,15 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Windows.Vault;
+namespace AmberTheory.Infrastructure.Windows.Vault;
 
 public sealed class DpapiCredentialVault : ICredentialVault
 {
     private readonly string _vaultDirectory;
-    private static readonly byte[] Entropy = "MissionController.DPAPI.Entropy.v1"u8.ToArray();
+    private static readonly byte[] Entropy = "AmberTheory.DPAPI.Entropy.v1"u8.ToArray();
 
     public DpapiCredentialVault(string? vaultDirectory = null)
     {

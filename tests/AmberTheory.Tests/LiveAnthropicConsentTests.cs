@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class LiveAnthropicConsentTests
 {
@@ -55,7 +55,7 @@ public sealed class LiveAnthropicConsentTests
     public void CorpusSelectionCollectsOnlyExplicitlyNamedTemplates()
     {
         Assert.Equal(new[] { "source-price-index-probe", "sysops-time-sync" },
-            LiveMissionTests.SelectCorpusTemplates(" sysops-time-sync,source-price-index-probe ")
+            LiveLeaseTests.SelectCorpusTemplates(" sysops-time-sync,source-price-index-probe ")
                 .Select(t => t.TemplateId));
     }
 
@@ -67,7 +67,7 @@ public sealed class LiveAnthropicConsentTests
     [InlineData("sysops-time-sync,unknown-template")]
     public void InvalidCorpusSelectionCannotExpandConsent(string selection)
     {
-        Assert.Throws<InvalidOperationException>(() => LiveMissionTests.SelectCorpusTemplates(selection));
+        Assert.Throws<InvalidOperationException>(() => LiveLeaseTests.SelectCorpusTemplates(selection));
     }
 
     [Fact]
@@ -75,12 +75,12 @@ public sealed class LiveAnthropicConsentTests
     {
         var expected = new Dictionary<string, LiveAnthropicScope>
         {
-            [nameof(LiveMissionTests.TheKeyReachesTheModel_AndTheFirstBytesArriveInsideTheStallWindow)] = LiveAnthropicScope.Synthetic,
-            [nameof(LiveMissionTests.AWholeMission_RunsLive_AndItsSignedBundleVerifiesFromTheBundleAlone)] = LiveAnthropicScope.HostTelemetry,
-            [nameof(LiveMissionTests.TheCanary_ALargeTemplateRunsLive_AndItsRecordingReplaysToTheSameVerdict)] = LiveAnthropicScope.HostTelemetry,
-            [nameof(LiveMissionTests.TheCorpus_RecordsCurrentTemplatesSequentially_AndReplaysEveryLiveAnswer)] = LiveAnthropicScope.Corpus
+            [nameof(LiveLeaseTests.TheKeyReachesTheModel_AndTheFirstBytesArriveInsideTheStallWindow)] = LiveAnthropicScope.Synthetic,
+            [nameof(LiveLeaseTests.AWholeMission_RunsLive_AndItsSignedBundleVerifiesFromTheBundleAlone)] = LiveAnthropicScope.HostTelemetry,
+            [nameof(LiveLeaseTests.TheCanary_ALargeTemplateRunsLive_AndItsRecordingReplaysToTheSameVerdict)] = LiveAnthropicScope.HostTelemetry,
+            [nameof(LiveLeaseTests.TheCorpus_RecordsCurrentTemplatesSequentially_AndReplaysEveryLiveAnswer)] = LiveAnthropicScope.Corpus
         };
-        var methods = typeof(LiveMissionTests).GetMethods().Where(m => m.GetCustomAttribute<FactAttribute>() is not null).ToArray();
+        var methods = typeof(LiveLeaseTests).GetMethods().Where(m => m.GetCustomAttribute<FactAttribute>() is not null).ToArray();
         Assert.Equal(expected.Count, methods.Length);
         foreach (var method in methods)
         {
@@ -97,10 +97,10 @@ public sealed class LiveAnthropicConsentTests
     [InlineData("{\"source-consumer-reviews\":{},\"source-consumer-reviews\":{}}", false)]
     public void RecordingParametersCannotExpandTemplateSelection(string json, bool valid)
     {
-        var templates = LiveMissionTests.SelectCorpusTemplates("source-consumer-reviews");
+        var templates = LiveLeaseTests.SelectCorpusTemplates("source-consumer-reviews");
         if (valid)
-            Assert.Equal("570060128", LiveMissionTests.SelectCorpusParameters(json, templates)["source-consumer-reviews"]["AppId"]);
+            Assert.Equal("570060128", LiveLeaseTests.SelectCorpusParameters(json, templates)["source-consumer-reviews"]["AppId"]);
         else
-            Assert.Throws<InvalidOperationException>(() => LiveMissionTests.SelectCorpusParameters(json, templates));
+            Assert.Throws<InvalidOperationException>(() => LiveLeaseTests.SelectCorpusParameters(json, templates));
     }
 }

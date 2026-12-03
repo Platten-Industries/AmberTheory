@@ -1,10 +1,10 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using MissionController.Core;
+using AmberTheory.Core;
 using Microsoft.Data.Sqlite;
 
-namespace MissionController.Infrastructure.Data;
+namespace AmberTheory.Infrastructure.Data;
 
 public sealed class SqliteStorageContext
 {
@@ -86,7 +86,7 @@ public sealed class SqliteStorageContext
                 CREATE TABLE IF NOT EXISTS AuditLedger (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     TimestampUtc TEXT NOT NULL,
-                    MissionId TEXT NOT NULL,
+                    LeaseId TEXT NOT NULL,
                     TemplateId TEXT NOT NULL,
                     Action TEXT NOT NULL,
                     Details TEXT NOT NULL,
@@ -106,8 +106,8 @@ public sealed class SqliteStorageContext
                     TemplateJson TEXT NOT NULL DEFAULT '{}'
                 );
 
-                CREATE TABLE IF NOT EXISTS Missions (
-                    MissionId TEXT PRIMARY KEY,
+                CREATE TABLE IF NOT EXISTS LeaseRuns (
+                    LeaseId TEXT PRIMARY KEY,
                     TemplateId TEXT NOT NULL,
                     Status TEXT NOT NULL,
                     CreatedAtUtc TEXT NOT NULL,
@@ -197,9 +197,9 @@ public sealed class SqliteStorageContext
             // - Created: the retention sweep's CreatedAtUtc range over mission payloads.
             using var indexCmd = conn.CreateCommand();
             indexCmd.CommandText = @"
-                CREATE INDEX IF NOT EXISTS IDX_AuditLedger_Mission ON AuditLedger(MissionId);
+                CREATE INDEX IF NOT EXISTS IDX_AuditLedger_Lease ON AuditLedger(LeaseId);
                 CREATE INDEX IF NOT EXISTS IDX_AuditLedger_Unredacted ON AuditLedger(TimestampUtc) WHERE RedactedAtUtc IS NULL;
-                CREATE INDEX IF NOT EXISTS IDX_Missions_Created ON Missions(CreatedAtUtc);
+                CREATE INDEX IF NOT EXISTS IDX_LeaseRuns_Created ON LeaseRuns(CreatedAtUtc);
             ";
             indexCmd.ExecuteNonQuery();
         }

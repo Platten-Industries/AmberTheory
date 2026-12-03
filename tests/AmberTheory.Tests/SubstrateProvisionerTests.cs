@@ -1,9 +1,9 @@
-using MissionController.Host;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// `ambertheory-mcp provision` writes to /etc inside the guest and to the user's .wslconfig, so the property

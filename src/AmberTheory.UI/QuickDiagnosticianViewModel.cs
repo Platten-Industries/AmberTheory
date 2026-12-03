@@ -5,12 +5,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
 public record FriendlyDiagnosticTile(
     string TileId,
@@ -22,7 +22,7 @@ public record FriendlyDiagnosticTile(
 
 public partial class QuickDiagnosticianViewModel : ObservableObject
 {
-    private readonly IMissionExecutionEngine _engine;
+    private readonly ILeaseExecutionEngine _engine;
     private readonly ITemplateRegistry _templateRegistry;
     private readonly IRemediationEngine _remediationEngine;
     private readonly IDiagnosticFindingsExtractor _findingsExtractor;
@@ -93,7 +93,7 @@ public partial class QuickDiagnosticianViewModel : ObservableObject
     private string _activeDiagnosticTitle = string.Empty;
 
     public QuickDiagnosticianViewModel(
-        IMissionExecutionEngine engine,
+        ILeaseExecutionEngine engine,
         ITemplateRegistry templateRegistry,
         IRemediationEngine remediationEngine,
         IDiagnosticFindingsExtractor? findingsExtractor = null,
@@ -156,14 +156,14 @@ public partial class QuickDiagnosticianViewModel : ObservableObject
         TechnicalRawLog = string.Empty;
 
         var rawLogSb = new System.Text.StringBuilder();
-        var progress = new Progress<MissionChunk>(chunk =>
+        var progress = new Progress<LeaseChunk>(chunk =>
         {
-            if (chunk.ChunkType == MissionChunkType.StatusChange || chunk.ChunkType == MissionChunkType.Completed)
+            if (chunk.ChunkType == LeaseChunkType.StatusChange || chunk.ChunkType == LeaseChunkType.Completed)
             {
                 rawLogSb.AppendLine($"[{chunk.TimestampUtc:HH:mm:ss}] {chunk.Content}");
                 TechnicalRawLog = rawLogSb.ToString();
             }
-            else if (chunk.ChunkType == MissionChunkType.Stdout || chunk.ChunkType == MissionChunkType.AiToken)
+            else if (chunk.ChunkType == LeaseChunkType.Stdout || chunk.ChunkType == LeaseChunkType.AiToken)
             {
                 rawLogSb.Append(chunk.Content);
                 TechnicalRawLog = rawLogSb.ToString();
@@ -351,13 +351,13 @@ public partial class QuickDiagnosticianViewModel : ObservableObject
             var rawOutput = new System.Text.StringBuilder();
             var aiOutput = new System.Text.StringBuilder();
 
-            await foreach (var chunk in _engine.ExecuteMissionAsync(template, parameters, await ResolveActorAsync()))
+            await foreach (var chunk in _engine.ExecuteLeaseAsync(template, parameters, await ResolveActorAsync()))
             {
-                if (chunk.ChunkType == MissionChunkType.Stdout)
+                if (chunk.ChunkType == LeaseChunkType.Stdout)
                 {
                     rawOutput.Append(chunk.Content);
                 }
-                else if (chunk.ChunkType == MissionChunkType.AiToken)
+                else if (chunk.ChunkType == LeaseChunkType.AiToken)
                 {
                     aiOutput.Append(chunk.Content);
                 }
@@ -428,9 +428,9 @@ public partial class QuickDiagnosticianViewModel : ObservableObject
         Dictionary<string, string> parameters)
     {
         var streamed = new System.Text.StringBuilder();
-        var progress = new Progress<MissionChunk>(chunk =>
+        var progress = new Progress<LeaseChunk>(chunk =>
         {
-            if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+            if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
             {
                 streamed.Append(chunk.Content);
             }

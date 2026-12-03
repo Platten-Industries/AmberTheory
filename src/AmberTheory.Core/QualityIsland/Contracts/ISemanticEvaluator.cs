@@ -1,7 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Core.QualityIsland.Contracts;
+namespace AmberTheory.Core.QualityIsland.Contracts;
 
 /// <summary>
 /// Semantic & Telemetry Grounding Evaluator (Y-Axis: [0.0, 1.0]).

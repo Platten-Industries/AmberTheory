@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Crew;
+namespace AmberTheory.Core.Crew;
 
 /// <summary>
 /// Execution process type for multi-agent crews.

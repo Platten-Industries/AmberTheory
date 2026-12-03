@@ -7,14 +7,14 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Roadmap 3.7: a bundle and a published checkpoint, with no access to the host, show that every
@@ -48,9 +48,9 @@ public class ChainInclusionTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
-    private static MissionRunFacts Facts(Guid missionId) => new()
+    private static LeaseRunFacts Facts(Guid missionId) => new()
     {
-        MissionId = missionId,
+        LeaseId = missionId,
         TemplateId = "net-dns-audit",
         TemplateSha256 = "sha256:" + new string('c', 64),
         Principal = "windows:Operator Atlas [S-1-5-21-7] via console",
@@ -68,7 +68,7 @@ public class ChainInclusionTests : IDisposable
     /// covers rows the bundle will never carry, so a corpus of one mission would prove nothing
     /// about whether the proofs reach past it.
     /// </summary>
-    private async Task<(SqliteChainedAuditLedger Ledger, Guid MissionId)> LedgerWithTrafficAsync(bool keyed = false)
+    private async Task<(SqliteChainedAuditLedger Ledger, Guid LeaseId)> LedgerWithTrafficAsync(bool keyed = false)
     {
         string dbPath = Path.Combine(_dir, $"{Guid.NewGuid():N}.db");
         _dbs.Add(dbPath);
@@ -85,7 +85,7 @@ public class ChainInclusionTests : IDisposable
         var facts = Facts(missionId);
         await ledger.AppendLogAsync(missionId, facts.TemplateId, "MISSION_INITIATED", "Template: DNS audit", facts.Principal);
         await ledger.AppendLogAsync(missionId, facts.TemplateId, "TOOL_EXECUTION_COMPLETED", "ExitCode: 0", facts.Principal);
-        await ledger.AppendLogAsync(missionId, facts.TemplateId, MissionRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
+        await ledger.AppendLogAsync(missionId, facts.TemplateId, LeaseRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
 
         foreach (int i in Enumerable.Range(0, 3))
         {
@@ -123,10 +123,10 @@ public class ChainInclusionTests : IDisposable
                 Read<List<AuditLogEntry>>("audit_chain.json"));
     }
 
-    private MissionRunRecordAssembler AssemblerFor(IAuditLedger ledger, IRunRecordSigner? signer)
+    private LeaseRunRecordAssembler AssemblerFor(IAuditLedger ledger, IRunRecordSigner? signer)
     {
         var merkle = new MerkleTreeEngine();
-        return new MissionRunRecordAssembler(
+        return new LeaseRunRecordAssembler(
             ledger, merkle, new ComplianceArchiveExporter(merkle, signer),
             signer is null ? null : new LedgerCheckpointBuilder(ledger, merkle, signer));
     }

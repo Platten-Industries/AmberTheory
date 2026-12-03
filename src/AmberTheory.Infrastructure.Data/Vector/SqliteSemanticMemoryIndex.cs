@@ -7,9 +7,9 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Data.Vector;
+namespace AmberTheory.Infrastructure.Data.Vector;
 
 public sealed class SqliteSemanticMemoryIndex : ISemanticMemoryIndex
 {
@@ -18,7 +18,7 @@ public sealed class SqliteSemanticMemoryIndex : ISemanticMemoryIndex
 
     // Read newest-first off IDX_Semantic_Timestamp, stopping at 500, rather than sorting the table.
     // Hoisted so StorageIndexTests plans this exact text.
-    internal const string RecentDocuments = "SELECT MissionId, TemplateId, Content, VectorJson, TimestampUtc FROM MissionSemanticIndex ORDER BY TimestampUtc DESC LIMIT 500;";
+    internal const string RecentDocuments = "SELECT LeaseId, TemplateId, Content, VectorJson, TimestampUtc FROM LeaseSemanticIndex ORDER BY TimestampUtc DESC LIMIT 500;";
 
     public SqliteSemanticMemoryIndex(SqliteStorageContext context)
     {
@@ -31,20 +31,20 @@ public sealed class SqliteSemanticMemoryIndex : ISemanticMemoryIndex
         using var conn = _context.CreateConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = @"
-            CREATE TABLE IF NOT EXISTS MissionSemanticIndex (
-                MissionId TEXT PRIMARY KEY,
+            CREATE TABLE IF NOT EXISTS LeaseSemanticIndex (
+                LeaseId TEXT PRIMARY KEY,
                 TemplateId TEXT NOT NULL,
                 Content TEXT NOT NULL,
                 VectorJson TEXT NOT NULL,
                 TimestampUtc TEXT NOT NULL
             );
-            CREATE INDEX IF NOT EXISTS IDX_Semantic_Template ON MissionSemanticIndex(TemplateId);
-            CREATE INDEX IF NOT EXISTS IDX_Semantic_Timestamp ON MissionSemanticIndex(TimestampUtc);
+            CREATE INDEX IF NOT EXISTS IDX_Semantic_Template ON LeaseSemanticIndex(TemplateId);
+            CREATE INDEX IF NOT EXISTS IDX_Semantic_Timestamp ON LeaseSemanticIndex(TimestampUtc);
         ";
         cmd.ExecuteNonQuery();
     }
 
-    public async Task IndexMissionDocumentAsync(
+    public async Task IndexLeaseDocumentAsync(
         Guid missionId,
         string templateId,
         string content,
@@ -60,9 +60,9 @@ public sealed class SqliteSemanticMemoryIndex : ISemanticMemoryIndex
         await using var conn = _context.CreateConnection();
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = @"
-            INSERT INTO MissionSemanticIndex (MissionId, TemplateId, Content, VectorJson, TimestampUtc)
+            INSERT INTO LeaseSemanticIndex (LeaseId, TemplateId, Content, VectorJson, TimestampUtc)
             VALUES ($mid, $tid, $cnt, $vec, $ts)
-            ON CONFLICT(MissionId) DO UPDATE SET
+            ON CONFLICT(LeaseId) DO UPDATE SET
                 Content = excluded.Content,
                 VectorJson = excluded.VectorJson,
                 TimestampUtc = excluded.TimestampUtc;
@@ -76,7 +76,7 @@ public sealed class SqliteSemanticMemoryIndex : ISemanticMemoryIndex
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarMissionsAsync(
+    public async Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarLeasesAsync(
         string query,
         int topK = 5,
         double minScore = 0.1,

@@ -2,9 +2,9 @@ using System;
 using System.ComponentModel;
 using System.Security.AccessControl;
 using System.Security.Principal;
-using MissionController.Infrastructure.Windows.Native;
+using AmberTheory.Infrastructure.Windows.Native;
 
-namespace MissionController.Infrastructure.Windows.Security;
+namespace AmberTheory.Infrastructure.Windows.Security;
 
 /// <summary>
 /// Lets AmberTheory's AppContainer open the window station and desktop its parent is on.

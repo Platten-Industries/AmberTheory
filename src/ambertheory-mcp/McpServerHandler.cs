@@ -6,17 +6,17 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Crew;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Host;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Dlp;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Core.Crew;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Dlp;
+using AmberTheory.Infrastructure.Network.Identity;
 
 namespace AmberTheoryMcp;
 
@@ -35,8 +35,8 @@ public partial class McpServerHandler
     /// </summary>
     internal string? LinuxLeaseAbsent { get; init; }
 
-    private readonly IMissionExecutionEngine? _missionEngine;
-    private readonly IMissionRunRecordAssembler? _runRecords;
+    private readonly ILeaseExecutionEngine? _missionEngine;
+    private readonly ILeaseRunRecordAssembler? _runRecords;
     private readonly RunRecordLedgerVerifier? _recordVerifier;
     private readonly IGovernedInvestigationLoop? _investigationLoop;
     private readonly ITemplateRegistry? _templateRegistry;
@@ -133,7 +133,7 @@ public partial class McpServerHandler
         ITemplatePolicyCompiler policyCompiler,
         IAuditLedger auditLedger,
         WslSubstrateHealthChecker? healthChecker = null,
-        IMissionExecutionEngine? missionEngine = null,
+        ILeaseExecutionEngine? missionEngine = null,
         IGovernedInvestigationLoop? investigationLoop = null,
         ITemplateRegistry? templateRegistry = null,
         ISemanticMemoryIndex? semanticMemory = null,
@@ -144,7 +144,7 @@ public partial class McpServerHandler
         IOperatorIdentityProvider? identityProvider = null,
         string? workspaceRoot = null,
         McpEgressPolicy? egressPolicy = null,
-        IMissionRunRecordAssembler? runRecords = null,
+        ILeaseRunRecordAssembler? runRecords = null,
         IIncidentRevocationManager? revocationManager = null,
         RunRecordLedgerVerifier? recordVerifier = null,
         ICredentialSanitizer? credentialSanitizer = null,
@@ -154,7 +154,7 @@ public partial class McpServerHandler
         string? runRecordRoot = null)
     {
         _internalErrorLog = internalErrorLog;
-        _runRecordRoot = Path.GetFullPath(runRecordRoot ?? AmberTheoryDataRoot.Layout.MissionRunRecords);
+        _runRecordRoot = Path.GetFullPath(runRecordRoot ?? AmberTheoryDataRoot.Layout.LeaseRunRecords);
         _runRecords = runRecords;
         _recordVerifier = recordVerifier;
         _leasedExecutor = leasedExecutor ?? throw new ArgumentNullException(nameof(leasedExecutor));
@@ -303,7 +303,7 @@ public partial class McpServerHandler
             static string Name(System.Reflection.MethodBase method) => $"{method.DeclaringType?.FullName}.{method.Name}";
             string? thrown = methods.Count > 0 ? Name(methods[0]) : null;
             string? ours = methods.Where(method => method.DeclaringType?.Namespace is { } ns
-                    && (ns.StartsWith("AmberTheoryMcp", StringComparison.Ordinal) || ns.StartsWith("MissionController", StringComparison.Ordinal)))
+                    && (ns.StartsWith("AmberTheoryMcp", StringComparison.Ordinal) || ns.StartsWith("AmberTheory", StringComparison.Ordinal)))
                 .Select(Name).FirstOrDefault();
             // An assembly that failed to load is named by its display name, which holds no path. A file is
             // named by its path, which can be private, so only the first kind is said.
@@ -484,10 +484,11 @@ public partial class McpServerHandler
                 {
                     ""type"": ""object"",
                     ""properties"": {
-                        ""missionId"": { ""type"": ""string"", ""description"": ""The mission's id, as returned by the tool that ran it."" },
-                        ""outputDirectory"": { ""type"": ""string"", ""description"": ""Optional: a folder inside the workspace to receive a copy of the bundle. The bundle itself is always written to the host's run record folder, %LOCALAPPDATA%\\MissionController\\MissionRunRecords by default. A folder outside the workspace is refused."" }
+                        ""leaseId"": { ""type"": ""string"", ""description"": ""The lease or mission id, as returned by the tool that ran it."" },
+                        ""missionId"": { ""type"": ""string"", ""description"": ""Legacy alias for leaseId."" },
+                        ""outputDirectory"": { ""type"": ""string"", ""description"": ""Optional: a folder inside the workspace to receive a copy of the bundle. The bundle itself is always written to the host's run record folder, %LOCALAPPDATA%\\AmberTheory\\LeaseRunRecords by default. A folder outside the workspace is refused."" }
                     },
-                    ""required"": [""missionId""]
+                    ""required"": []
                 }")
             },
             new()
@@ -828,7 +829,7 @@ public partial class McpServerHandler
                 .Select(el => el.ValueKind == JsonValueKind.String ? el.GetString() : null)
                 .Where(host => !string.IsNullOrWhiteSpace(host)).Select(host => host!).ToList();
         }
-        var missionId = approvedLease?.MissionId ?? Guid.NewGuid();
+        var missionId = approvedLease?.LeaseId ?? Guid.NewGuid();
 
         // A Windows-only install has no Linux lease to author. Refused here, the record says nothing ran
         // and why; handed to an executor, it would read as a tool that ran in a guest and failed.
@@ -955,7 +956,7 @@ public partial class McpServerHandler
         }
 
         var lease = approvedLease ?? new LeaseSpec(
-            MissionId: missionId,
+            LeaseId: missionId,
             WorkingDirectory: workDir,
             AllowNetwork: allowNetwork,
             AllowedEgressIps: leaseAddresses,
@@ -1047,7 +1048,7 @@ public partial class McpServerHandler
             actor,
             ct);
 
-        facts.TemplateSha256 = MissionRunFacts.HashLease(lease);
+        facts.TemplateSha256 = LeaseRunFacts.HashLease(lease);
         facts.DeclaredEgress = allowNetwork
             ? lease.AllowedEgressHosts is { } declaredHosts
                 ? $"hosts {string.Join(",", declaredHosts)} through the lease's egress proxy (the operator's egress host policy, as far as the caller asked for it)"
@@ -1123,7 +1124,7 @@ public partial class McpServerHandler
     /// handler observes it, never reconstructed afterwards - the same discipline the mission engine
     /// keeps, because the same assembler reads both.
     /// </summary>
-    private static MissionRunFacts NewLeaseFacts(
+    private static LeaseRunFacts NewLeaseFacts(
         Guid missionId,
         string ledgerTool,
         string actor,
@@ -1133,7 +1134,7 @@ public partial class McpServerHandler
         string workDir,
         uint timeoutSec) => new()
         {
-            MissionId = missionId,
+            LeaseId = missionId,
             TemplateId = ledgerTool,
             Principal = actor,
             StartedAtUtc = startedAtUtc,
@@ -1162,16 +1163,16 @@ public partial class McpServerHandler
     /// CancellationToken.None for the reason the engine does it: a call cancelled mid-flight is
     /// exactly the one whose record matters.
     /// </summary>
-    private async Task SealLeaseFactsAsync(MissionRunFacts facts)
+    private async Task SealLeaseFactsAsync(LeaseRunFacts facts)
     {
         facts.EndedAtUtc ??= DateTimeOffset.UtcNow;
         ScrubLeaseFacts(facts);
         try
         {
             await _auditLedger.AppendLogAsync(
-                facts.MissionId,
+                facts.LeaseId,
                 facts.TemplateId,
-                MissionRunFacts.LedgerAction,
+                LeaseRunFacts.LedgerAction,
                 JsonSerializer.Serialize(facts),
                 facts.Principal,
                 CancellationToken.None);
@@ -1184,7 +1185,7 @@ public partial class McpServerHandler
         }
     }
 
-    private string Scrub(string text, MissionRunFacts? facts = null)
+    private string Scrub(string text, LeaseRunFacts? facts = null)
     {
         try
         {
@@ -1220,7 +1221,7 @@ public partial class McpServerHandler
         Guid missionId, string templateId, string action, string details, string actor, CancellationToken ct) =>
         _auditLedger.AppendLogAsync(missionId, Scrub(templateId), action, Scrub(details), actor, ct);
 
-    private void ScrubLeaseFacts(MissionRunFacts facts)
+    private void ScrubLeaseFacts(LeaseRunFacts facts)
     {
         // Scrub values before JSON escaping and before the ledger hashes them. Filtering serialized
         // JSON can miss escaped credentials or break the schema; filtering exports breaks proofs.
@@ -1630,23 +1631,23 @@ public partial class McpServerHandler
         }
 
         var output = new StringBuilder();
-        await foreach (var chunk in _missionEngine.ExecuteMissionAsync(template, parameters, await ResolveActorAsync(ct), ct))
+        await foreach (var chunk in _missionEngine.ExecuteLeaseAsync(template, parameters, await ResolveActorAsync(ct), ct))
         {
             switch (chunk.ChunkType)
             {
-                case MissionChunkType.StatusChange:
+                case LeaseChunkType.StatusChange:
                     output.AppendLine($"[STATUS] {chunk.Content}");
                     break;
-                case MissionChunkType.Stdout:
+                case LeaseChunkType.Stdout:
                     output.AppendLine(chunk.Content);
                     break;
-                case MissionChunkType.Stderr:
+                case LeaseChunkType.Stderr:
                     output.AppendLine($"[STDERR] {chunk.Content}");
                     break;
-                case MissionChunkType.AiToken:
+                case LeaseChunkType.AiToken:
                     output.Append(chunk.Content);
                     break;
-                case MissionChunkType.Completed:
+                case LeaseChunkType.Completed:
                     output.AppendLine($"\n[COMPLETED] {chunk.Content}");
                     break;
             }
@@ -1694,11 +1695,11 @@ public partial class McpServerHandler
         }
 
         var liveChunks = new StringBuilder();
-        var progress = new SynchronousProgress<MissionChunk>(chunk =>
+        var progress = new SynchronousProgress<LeaseChunk>(chunk =>
         {
             lock (liveChunks)
             {
-                if (chunk.ChunkType == MissionChunkType.StatusChange)
+                if (chunk.ChunkType == LeaseChunkType.StatusChange)
                 {
                     liveChunks.AppendLine($"[STATUS] {chunk.Content}");
                 }
@@ -1758,7 +1759,9 @@ public partial class McpServerHandler
             return Refusal("Run record export is not configured on this server.");
         }
 
-        string missionText = args.TryGetProperty("missionId", out var idProp) ? idProp.GetString() ?? string.Empty : string.Empty;
+        string missionText = args.TryGetProperty("leaseId", out var idProp)
+            ? idProp.GetString() ?? string.Empty
+            : (args.TryGetProperty("missionId", out var legacyIdProp) ? legacyIdProp.GetString() ?? string.Empty : string.Empty);
         if (!Guid.TryParse(missionText, out var missionId))
         {
             return Refusal($"'{missionText}' is not a mission id.");
@@ -1776,7 +1779,7 @@ public partial class McpServerHandler
 
         string bundlePath;
         string? recordFolderCopy = null;
-        MissionRunRecord record;
+        LeaseRunRecord record;
         try
         {
             bundlePath = await _runRecords.AssembleAndExportBundleAsync(missionId, _runRecordRoot, ct);
@@ -1809,7 +1812,8 @@ public partial class McpServerHandler
         {
             bundle = bundlePath,
             recordFolderCopy,
-            missionId = record.MissionId,
+            leaseId = record.LeaseId,
+            missionId = record.LeaseId,
             state = record.Outcome.ExecutionState,
             admission = record.EnforcementState.AdmissionVerdict,
             policy = record.RequestIdentity.PolicyVersionOrHash,
@@ -1876,7 +1880,7 @@ public partial class McpServerHandler
         }
 
         await AppendScrubbedLogAsync(
-            result.MissionId ?? Guid.Empty,
+            result.LeaseId ?? Guid.Empty,
             "mcp-tool-verify_run_record",
             result.Agrees ? "RUN_RECORD_AGREES_WITH_LEDGER" : "RUN_RECORD_DISAGREES_WITH_LEDGER",
             $"Bundle='{bundlePath}' | {result.Verdict}",
@@ -1886,7 +1890,8 @@ public partial class McpServerHandler
         var summary = new
         {
             bundle = result.BundlePath,
-            missionId = result.MissionId,
+            leaseId = result.LeaseId,
+            missionId = result.LeaseId,
             agrees = result.Agrees,
             verdict = result.Verdict,
             checks = result.Checks.Select(c => new
@@ -1994,7 +1999,7 @@ public partial class McpServerHandler
         string query = args.TryGetProperty("query", out var qProp) ? qProp.GetString() ?? "" : "";
         int topK = GetSafeInt(args, "topK", 5, 1, 20);
 
-        var results = await _semanticMemory.SearchSimilarMissionsAsync(query, topK, 0.1, ct);
+        var results = await _semanticMemory.SearchSimilarLeasesAsync(query, topK, 0.1, ct);
 
         var json = JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true });
         return new McpToolCallResult
@@ -2031,11 +2036,11 @@ public partial class McpServerHandler
         int maxSteps = GetSafeInt(args, "maxReasoningSteps", 3, 1, 5);
 
         var liveChunks = new StringBuilder();
-        var progress = new SynchronousProgress<MissionChunk>(chunk =>
+        var progress = new SynchronousProgress<LeaseChunk>(chunk =>
         {
             lock (liveChunks)
             {
-                if (chunk.ChunkType == MissionChunkType.StatusChange || chunk.ChunkType == MissionChunkType.Completed)
+                if (chunk.ChunkType == LeaseChunkType.StatusChange || chunk.ChunkType == LeaseChunkType.Completed)
                 {
                     liveChunks.AppendLine($"[STATUS] {chunk.Content}");
                 }
@@ -2209,11 +2214,11 @@ public partial class McpServerHandler
         }
 
         var liveChunks = new StringBuilder();
-        var progress = new SynchronousProgress<MissionChunk>(chunk =>
+        var progress = new SynchronousProgress<LeaseChunk>(chunk =>
         {
             lock (liveChunks)
             {
-                if (chunk.ChunkType is MissionChunkType.StatusChange or MissionChunkType.Completed or MissionChunkType.Stderr)
+                if (chunk.ChunkType is LeaseChunkType.StatusChange or LeaseChunkType.Completed or LeaseChunkType.Stderr)
                 {
                     liveChunks.AppendLine($"[{chunk.ChunkType}] {chunk.Content}");
                 }

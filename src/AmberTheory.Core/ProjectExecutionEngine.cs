@@ -4,22 +4,22 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 public sealed class ProjectExecutionEngine : IProjectExecutionEngine
 {
     private const int MaxContextCharacters = 24000;
     private readonly ITemplateRegistry _templateRegistry;
-    private readonly IMissionExecutionEngine _missionEngine;
+    private readonly ILeaseExecutionEngine _missionEngine;
     private readonly IAuditLedger? _auditLedger;
 
     public ProjectExecutionEngine(
         ITemplateRegistry templateRegistry,
-        IMissionExecutionEngine missionEngine,
+        ILeaseExecutionEngine missionEngine,
         IAuditLedger? auditLedger = null)
     {
         _templateRegistry = templateRegistry;
@@ -27,7 +27,7 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
         _auditLedger = auditLedger;
     }
 
-    public async IAsyncEnumerable<MissionChunk> ExecuteProjectAsync(
+    public async IAsyncEnumerable<LeaseChunk> ExecuteProjectAsync(
         ProjectTemplate project,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
@@ -49,9 +49,9 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
                 cancellationToken);
         }
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             projectMissionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"Starting governed project '{project.Name}' with {project.Stages.Count} ordered agent stages.",
             DateTime.UtcNow);
 
@@ -63,9 +63,9 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
             var template = await _templateRegistry.GetTemplateByIdAsync(stage.TemplateId, cancellationToken);
             if (template == null)
             {
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     projectMissionId,
-                    MissionChunkType.Stderr,
+                    LeaseChunkType.Stderr,
                     $"PROJECT FAILED: stage '{stage.Name}' references unavailable agent template '{stage.TemplateId}'.",
                     DateTime.UtcNow);
 
@@ -82,9 +82,9 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
 
                 if (!stage.ContinueOnFailure)
                 {
-                    yield return new MissionChunk(
+                    yield return new LeaseChunk(
                         projectMissionId,
-                        MissionChunkType.StatusChange,
+                        LeaseChunkType.StatusChange,
                         $"Project aborted at stage {index + 1}/{project.Stages.Count}.",
                         DateTime.UtcNow);
                     yield break;
@@ -94,9 +94,9 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
                 continue;
             }
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 projectMissionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"Stage {index + 1}/{project.Stages.Count}: {stage.Name} → {template.Name}",
                 DateTime.UtcNow);
 
@@ -109,18 +109,18 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
             var stageEvidence = new StringBuilder();
             var stageFailed = false;
 
-            await foreach (var chunk in _missionEngine.ExecuteMissionAsync(
+            await foreach (var chunk in _missionEngine.ExecuteLeaseAsync(
                 template,
                 stageParameters,
                 operatorIdentity,
                 cancellationToken))
             {
-                if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+                if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
                 {
                     AppendBounded(stageEvidence, chunk.Content);
                 }
 
-                if (chunk.ChunkType is MissionChunkType.Stderr &&
+                if (chunk.ChunkType is LeaseChunkType.Stderr &&
                     (chunk.Content.Contains("MISSION FAILED", StringComparison.OrdinalIgnoreCase) ||
                      chunk.Content.Contains("SECURITY ABORT", StringComparison.OrdinalIgnoreCase) ||
                      chunk.Content.Contains("PROJECT FAILED", StringComparison.OrdinalIgnoreCase)))
@@ -157,9 +157,9 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
                         cancellationToken);
                 }
 
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     projectMissionId,
-                    MissionChunkType.StatusChange,
+                    LeaseChunkType.StatusChange,
                     $"Project aborted after failed stage {index + 1}/{project.Stages.Count}.",
                     DateTime.UtcNow);
                 yield break;
@@ -170,9 +170,9 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
                 hadToleratedFailure = true;
             }
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 projectMissionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"Stage {index + 1}/{project.Stages.Count} completed; bounded evidence context forwarded to the next stage.",
                 DateTime.UtcNow);
         }
@@ -190,9 +190,9 @@ public sealed class ProjectExecutionEngine : IProjectExecutionEngine
                 cancellationToken);
         }
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             projectMissionId,
-            MissionChunkType.Completed,
+            LeaseChunkType.Completed,
             hadToleratedFailure
                 ? $"Project '{project.Name}' completed with tolerated stage failures. Deliverables: {string.Join(", ", project.Deliverables)}"
                 : $"Project '{project.Name}' completed. Deliverables: {string.Join(", ", project.Deliverables)}",

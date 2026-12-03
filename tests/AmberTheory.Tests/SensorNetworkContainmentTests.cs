@@ -4,17 +4,17 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Proof for the Windows egress gap: a job object clamps CPU, memory, PIDs and privilege but has no

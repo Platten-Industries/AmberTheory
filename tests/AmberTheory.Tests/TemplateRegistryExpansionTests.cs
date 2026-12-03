@@ -5,14 +5,14 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Templates;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Templates;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class TemplateRegistryExpansionTests
 {

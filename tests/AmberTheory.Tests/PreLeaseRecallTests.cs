@@ -3,13 +3,13 @@ using Microsoft.Win32.SafeHandles;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Pre-mission incident recall (RAG). The semantic index was write-only: missions were indexed on
@@ -18,7 +18,7 @@ namespace MissionController.Tests;
 /// instructions, that a broken index cannot abort a mission, and that what gets STORED leads with
 /// the verdict so a 240-character recall snippet is actually worth reading.
 /// </summary>
-public class PreMissionRecallTests
+public class PreLeaseRecallTests
 {
     // ---------------------------------------------------------------- fakes
 
@@ -123,14 +123,14 @@ public class PreMissionRecallTests
         public double? CapturedMinScore;
         public string? IndexedContent;
 
-        public Task IndexMissionDocumentAsync(Guid missionId, string templateId, string content,
+        public Task IndexLeaseDocumentAsync(Guid missionId, string templateId, string content,
             CancellationToken cancellationToken = default)
         {
             IndexedContent = content;
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarMissionsAsync(string query, int topK = 5,
+        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarLeasesAsync(string query, int topK = 5,
             double minScore = 0.1, CancellationToken cancellationToken = default)
         {
             CapturedQuery = query;
@@ -142,10 +142,10 @@ public class PreMissionRecallTests
 
     private sealed class ThrowingMemoryIndex : ISemanticMemoryIndex
     {
-        public Task IndexMissionDocumentAsync(Guid missionId, string templateId, string content,
+        public Task IndexLeaseDocumentAsync(Guid missionId, string templateId, string content,
             CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarMissionsAsync(string query, int topK = 5,
+        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarLeasesAsync(string query, int topK = 5,
             double minScore = 0.1, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("database is locked");
     }
@@ -167,9 +167,9 @@ public class PreMissionRecallTests
         "Analyze output",
         new Dictionary<string, string>());
 
-    private static async Task DrainAsync(MissionExecutionEngine engine, List<MissionChunk>? sink = null)
+    private static async Task DrainAsync(LeaseExecutionEngine engine, List<LeaseChunk>? sink = null)
     {
-        await foreach (var chunk in engine.ExecuteMissionAsync(
+        await foreach (var chunk in engine.ExecuteLeaseAsync(
             BuildTemplate(), new Dictionary<string, string>(), "op"))
         {
             sink?.Add(chunk);
@@ -188,7 +188,7 @@ public class PreMissionRecallTests
             0.91, new DateTime(2026, 3, 4, 0, 0, 0, DateTimeKind.Utc)));
 
         var client = new RecordingModelClient();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher("Reply from 10.0.0.1"), client,
             new RecordingAuditLedger(), _ => new FakeJobSandbox(), semanticMemoryIndex: memory);
 
@@ -209,7 +209,7 @@ public class PreMissionRecallTests
     public async Task Recall_QueriesWithSanitizedPayload_AtStricterThresholdThanSearchUi()
     {
         var memory = new StubMemoryIndex();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher("password=hunter2 gateway ok"),
             new RecordingModelClient(), new RecordingAuditLedger(), _ => new FakeJobSandbox(),
             semanticMemoryIndex: memory, credentialSanitizer: new RedactingSanitizer());
@@ -231,7 +231,7 @@ public class PreMissionRecallTests
         var memory = new StubMemoryIndex(); // returns zero hits
         var ledger = new RecordingAuditLedger();
         var client = new RecordingModelClient();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher("ok"), client, ledger,
             _ => new FakeJobSandbox(), semanticMemoryIndex: memory);
 
@@ -249,7 +249,7 @@ public class PreMissionRecallTests
         memory.Hits.Add(new SemanticSearchResult(recalledId, "recall-test", "prior incident", 0.77, DateTime.UtcNow));
 
         var ledger = new RecordingAuditLedger();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher("ok"), new RecordingModelClient(), ledger,
             _ => new FakeJobSandbox(), semanticMemoryIndex: memory);
 
@@ -263,12 +263,12 @@ public class PreMissionRecallTests
     [Fact]
     public async Task BrokenMemoryIndex_DegradesToColdStart_WithoutAbortingTheMission()
     {
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
 
         // The reply has to be a real structured diagnosis now: an analysis the quality gate rejects
         // no longer reaches a Completed chunk, so a stub answering "ok" would fail this test for a
         // reason that has nothing to do with the memory index it is actually about.
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher("ok"),
             new RecordingModelClient(AcceptedDiagnosis),
             new RecordingAuditLedger(), _ => new FakeJobSandbox(),
@@ -277,9 +277,9 @@ public class PreMissionRecallTests
         await DrainAsync(engine, chunks);
 
         // The sandboxed tool already ran; a memory fault must not throw away its result.
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Completed);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Completed);
         Assert.Contains(chunks, c => c.Content.Contains("Incident Recall unavailable"));
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.AiToken);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.AiToken);
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public class PreMissionRecallTests
             """;
 
         var memory = new StubMemoryIndex();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher("C: 4.2 GB 250 GB"),
             new RecordingModelClient(reply), new RecordingAuditLedger(), _ => new FakeJobSandbox(),
             semanticMemoryIndex: memory, findingsExtractor: new JsonFindingsExtractor());

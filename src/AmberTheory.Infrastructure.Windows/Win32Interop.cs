@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace MissionController.Infrastructure.Windows.Native;
+namespace AmberTheory.Infrastructure.Windows.Native;
 
 internal static partial class Win32Interop
 {

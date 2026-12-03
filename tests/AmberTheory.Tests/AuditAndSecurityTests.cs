@@ -3,14 +3,14 @@ using System.IO;
 using System.Security;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Network.Egress;
-using MissionController.Infrastructure.Windows.Vault;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Network.Egress;
+using AmberTheory.Infrastructure.Windows.Vault;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class AuditAndSecurityTests
 {

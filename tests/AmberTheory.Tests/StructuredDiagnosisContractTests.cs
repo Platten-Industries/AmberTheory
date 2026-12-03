@@ -4,13 +4,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Guards the OUTBOUND half of structured diagnosis. JsonFindingsExtractor could always read a
@@ -110,11 +110,11 @@ public class StructuredDiagnosisContractTests
     private static async Task<string> CaptureSystemPromptAsync(ICredentialSanitizer? sanitizer = null)
     {
         var client = new RecordingModelClient();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new HappyProcessLauncher(), client, new NullAuditLedger(),
             _ => new FakeJobSandbox(), credentialSanitizer: sanitizer);
 
-        await foreach (var _ in engine.ExecuteMissionAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
+        await foreach (var _ in engine.ExecuteLeaseAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
         {
         }
 

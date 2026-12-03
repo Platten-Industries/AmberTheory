@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
+using System.Text.Json.Serialization;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Core.Models;
+namespace AmberTheory.Core.Models;
 
 /// <summary>
 /// What the mission engine observed while one mission ran. The engine seals it into the ledger as one
@@ -13,13 +14,14 @@ namespace MissionController.Core.Models;
 /// afterwards, and the facts sit in the same hash chain as the rest of the mission, keyed when the
 /// ledger is.
 /// </summary>
-public sealed class MissionRunFacts
+public sealed class LeaseRunFacts
 {
     public const string LedgerAction = "MISSION_RUN_FACTS";
     public const int CurrentSchema = 1;
 
     public int Schema { get; set; } = CurrentSchema;
-    public Guid MissionId { get; set; }
+    [JsonPropertyName("MissionId")]
+    public Guid LeaseId { get; set; }
     public string TemplateId { get; set; } = string.Empty;
     public string TemplateSha256 { get; set; } = string.Empty;
     public string Principal { get; set; } = string.Empty;
@@ -116,7 +118,7 @@ public sealed class MissionRunFacts
 public record RequestIdentityEvidence(
     string? Principal,
     string? AuthProvenance,
-    Guid MissionId,
+    [property: JsonPropertyName("MissionId")] Guid LeaseId,
     string? IdempotencyToken,
     string? ApprovalReference,
     string PolicyVersionOrHash,
@@ -148,13 +150,13 @@ public record EnforcementStateEvidence(
     string? CgroupOrJobId,
     JobLimitsReadback? EffectiveLimitsReadback,
     string AdmissionVerdict,
-    // See MissionRunFacts: the kernel's own count of what it refused for this lease, how much of it
+    // See LeaseRunFacts: the kernel's own count of what it refused for this lease, how much of it
     // reached the host, and whether this record is therefore the whole of it. Null on Windows and on
     // a daemon that predates the fields.
     ulong? KernelRefusals = null,
     ulong? KernelRefusalsReported = null,
     bool? KernelRefusalEvidenceComplete = null,
-    // See MissionRunFacts: the guest's signature over its own outcome, carried verbatim so a
+    // See LeaseRunFacts: the guest's signature over its own outcome, carried verbatim so a
     // verifier checks the bytes the guest signed rather than a rebuild of them.
     string? GuestSignedOutcome = null,
     string? GuestOutcomeSignature = null,
@@ -202,8 +204,8 @@ public record IntegrityEvidence(
 /// <summary>
 /// Complete per-mission run record fulfilling the six-group evidence contract (ROADMAP P3 / Item 3.1).
 /// </summary>
-public record MissionRunRecord(
-    Guid MissionId,
+public record LeaseRunRecord(
+    [property: JsonPropertyName("MissionId")] Guid LeaseId,
     RequestIdentityEvidence RequestIdentity,
     EffectivePermissionEvidence EffectivePermission,
     EnforcementStateEvidence EnforcementState,

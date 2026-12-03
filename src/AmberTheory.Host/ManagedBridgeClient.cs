@@ -4,9 +4,9 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 [SupportedOSPlatform("windows")]
 public sealed class ManagedBridgeClient(ManagedBridgeConfiguration configuration) : ILeasedExecutor

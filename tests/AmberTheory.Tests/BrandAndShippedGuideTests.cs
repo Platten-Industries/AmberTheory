@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using MissionController.Core;
+using AmberTheory.Core;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The console's brand assets and the copy of the Field Guide it ships.
@@ -21,7 +21,7 @@ public sealed class BrandAndShippedGuideTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }
@@ -30,7 +30,7 @@ public sealed class BrandAndShippedGuideTests
         return dir!.FullName;
     }
 
-    private static string UiProject() => Path.Combine(RepositoryRoot(), "src", "MissionController.UI");
+    private static string UiProject() => Path.Combine(RepositoryRoot(), "src", "AmberTheory.UI");
 
     private static IEnumerable<string> ViewMarkup() =>
         Directory.EnumerateFiles(UiProject(), "*.xaml", SearchOption.AllDirectories)
@@ -75,7 +75,7 @@ public sealed class BrandAndShippedGuideTests
         Assert.True(File.Exists(Path.Combine(RepositoryRoot(), "docs", ShippedFieldGuide.FileName)),
             "The Field Guide is missing from docs/, so no build can ship it.");
 
-        string project = File.ReadAllText(Path.Combine(UiProject(), "MissionController.UI.csproj"));
+        string project = File.ReadAllText(Path.Combine(UiProject(), "AmberTheory.UI.csproj"));
 
         Assert.Contains($@"Include=""..\..\docs\{ShippedFieldGuide.FileName}""", project, StringComparison.Ordinal);
         Assert.Contains($@"Link=""docs\{ShippedFieldGuide.FileName}""", project, StringComparison.Ordinal);
@@ -144,7 +144,7 @@ public sealed class BrandAndShippedGuideTests
             }
         }
 
-        foreach (string file in new[] { "MissionController.UI.csproj", "Package.appxmanifest" })
+        foreach (string file in new[] { "AmberTheory.UI.csproj", "Package.appxmanifest" })
         {
             foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(UiProject(), file)),
                                               @"Assets[\\/]([A-Za-z0-9._-]+\.(?:png|ico))"))
@@ -179,7 +179,7 @@ public sealed class BrandAndShippedGuideTests
 
         var missing = named.Where(n => !File.Exists(Path.Combine(assets, n))).ToList();
         Assert.True(missing.Count == 0,
-            "Named but not present in src/MissionController.UI/Assets - regenerate them with "
+            "Named but not present in src/AmberTheory.UI/Assets - regenerate them with "
             + "`py -3 brand/build-brand-assets.py`: " + string.Join(", ", missing));
     }
 

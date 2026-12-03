@@ -9,17 +9,17 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Dlp;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Dlp;
+using AmberTheory.Infrastructure.Network.Identity;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// A governed mission on the Linux lease: the product's own specialist, through the engine's whole
@@ -31,7 +31,7 @@ namespace MissionController.Tests;
 /// daemon on a loopback socket - the same stand-in the bridge's wire tests use - and read what crossed:
 /// the lease the mission authored, and what the mission recorded of the daemon's answer.
 /// </summary>
-public sealed class LeasedMissionTests
+public sealed class LeasedRunTests
 {
     private const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private const string MissionsRoot = "/var/lib/ambertheory/missions";
@@ -87,16 +87,16 @@ public sealed class LeasedMissionTests
         Assert.Equal(new[] { "/bin/df" }, root.GetProperty("allowedExecPaths").EnumerateArray().Select(a => a.GetString()).ToArray());
         Assert.False(root.GetProperty("allowNetwork").GetBoolean());
         Assert.True(root.GetProperty("ephemeralWorkspace").GetBoolean());
-        Assert.Equal(facts.MissionId.ToString(), root.GetProperty("missionId").GetString());
-        Assert.Equal($"{MissionsRoot}/{facts.MissionId:N}", root.GetProperty("workingDirectory").GetString());
+        Assert.Equal(facts.LeaseId.ToString(), root.GetProperty("missionId").GetString());
+        Assert.Equal($"{MissionsRoot}/{facts.LeaseId:N}", root.GetProperty("workingDirectory").GetString());
         Assert.Equal(128L * 1024 * 1024, root.GetProperty("limits").GetProperty("maxMemoryBytes").GetInt64());
         Assert.Equal(40, root.GetProperty("limits").GetProperty("maxCpuPercent").GetInt32());
         Assert.Equal(30, root.GetProperty("leaseDurationSeconds").GetInt32());
         Assert.Contains("/etc/shadow", root.GetProperty("protectedPaths").EnumerateArray().Select(a => a.GetString()));
 
         // 2. The mission ran to its verdict on the daemon's output.
-        Assert.Equal(DfOutput, chunks.Single(c => c.ChunkType == MissionChunkType.Stdout).Content);
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Completed);
+        Assert.Equal(DfOutput, chunks.Single(c => c.ChunkType == LeaseChunkType.Stdout).Content);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Completed);
 
         // 3. The record says which substrate, and what the guest held - read from the daemon's frames,
         //    never repeated from the request.
@@ -104,7 +104,7 @@ public sealed class LeasedMissionTests
         Assert.Equal("Completed", facts.ExecutionState);
         Assert.True(facts.ExitContractMet);
         Assert.True(facts.NetworkDenialRequested);
-        Assert.Equal($"{MissionsRoot}/{facts.MissionId:N}", facts.WorkspacePath);
+        Assert.Equal($"{MissionsRoot}/{facts.LeaseId:N}", facts.WorkspacePath);
         Assert.Contains("lease:enforcing", facts.AppliedControls);
         Assert.Contains("cgroup:/sys/fs/cgroup/ambertheory_leases/mission_test", facts.AppliedControls);
         Assert.Contains("jail:mount-namespace", facts.AppliedControls);
@@ -138,8 +138,8 @@ public sealed class LeasedMissionTests
         Assert.Equal("ToolFailed", facts.ExecutionState);
         Assert.False(facts.ExitContractMet);
         Assert.Equal(-1, facts.ExitCode);
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.AiToken);
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Stderr && c.Content.Contains("AmberTheory refused the request", StringComparison.Ordinal));
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.AiToken);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Stderr && c.Content.Contains("AmberTheory refused the request", StringComparison.Ordinal));
         Assert.DoesNotContain(facts.AppliedControls, c => c.StartsWith("lease:", StringComparison.Ordinal));
         // Nothing was read back: the pre-launch read of a lease that has not run yet is the unavailable
         // readback, every field null, and no LEASE frame arrived to replace it.
@@ -166,18 +166,18 @@ public sealed class LeasedMissionTests
         Assert.NotNull(request);
         Assert.Equal("ToolFailed", facts.ExecutionState);
         Assert.Equal(-1, facts.ExitCode);
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.AiToken);
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.AiToken);
         Assert.DoesNotContain(facts.AppliedControls, c => c.StartsWith("lease:", StringComparison.Ordinal));
         Assert.DoesNotContain(facts.AppliedControls, c => c.StartsWith("cgroup:", StringComparison.Ordinal));
         Assert.DoesNotContain(facts.AppliedControls, c => c.StartsWith("workload:", StringComparison.Ordinal));
-        Assert.Contains(facts.AppliedControls, c => c == $"workspace:{MissionsRoot}/{facts.MissionId:N} (created by the daemon, removed with the refusal)");
+        Assert.Contains(facts.AppliedControls, c => c == $"workspace:{MissionsRoot}/{facts.LeaseId:N} (created by the daemon, removed with the refusal)");
         Assert.True(facts.JailRemoved);
         Assert.Contains(facts.TeardownOrder, step => step.StartsWith("jail:", StringComparison.Ordinal) && step.Contains("removed", StringComparison.Ordinal));
     }
 
     // ------------------------------------------------------------------ the run
 
-    private static async Task<(List<MissionChunk> Chunks, MissionRunFacts Facts, string? Request)> RunAsync(
+    private static async Task<(List<LeaseChunk> Chunks, LeaseRunFacts Facts, string? Request)> RunAsync(
         SingleToolTemplate template, IReadOnlyList<string> replies)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -197,7 +197,7 @@ public sealed class LeasedMissionTests
             var substrate = new LinuxLeaseSubstrate(executor, new TemplatePolicyCompiler(new NoResolver()), MissionsRoot);
             var ledger = new RecordingLedger();
 
-            var engine = new MissionExecutionEngine(
+            var engine = new LeaseExecutionEngine(
                 new NeverCalledJail(),
                 new NeverCalledLauncher(),
                 new ScriptedModel(Answer),
@@ -210,8 +210,8 @@ public sealed class LeasedMissionTests
                 findingsExtractor: new JsonFindingsExtractor(),
                 substrates: substrate);
 
-            var chunks = new List<MissionChunk>();
-            await foreach (var chunk in engine.ExecuteMissionAsync(template, new Dictionary<string, string>(), "leased-test-operator"))
+            var chunks = new List<LeaseChunk>();
+            await foreach (var chunk in engine.ExecuteLeaseAsync(template, new Dictionary<string, string>(), "leased-test-operator"))
             {
                 chunks.Add(chunk);
             }
@@ -280,13 +280,13 @@ public sealed class LeasedMissionTests
     {
         private readonly List<(string Action, string Details)> _rows = new();
 
-        public MissionRunFacts Facts()
+        public LeaseRunFacts Facts()
         {
             lock (_rows)
             {
-                var row = _rows.LastOrDefault(r => r.Action == MissionRunFacts.LedgerAction);
+                var row = _rows.LastOrDefault(r => r.Action == LeaseRunFacts.LedgerAction);
                 Assert.True(row.Details is not null, "the mission sealed no run facts");
-                return JsonSerializer.Deserialize<MissionRunFacts>(row.Details!)!;
+                return JsonSerializer.Deserialize<LeaseRunFacts>(row.Details!)!;
             }
         }
 

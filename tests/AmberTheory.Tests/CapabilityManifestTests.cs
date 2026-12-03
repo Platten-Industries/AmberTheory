@@ -1,14 +1,14 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// F24: the CLI, the MCP tool descriptions and the substrate's own policy document each used to
@@ -21,7 +21,7 @@ public sealed class CapabilityManifestTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

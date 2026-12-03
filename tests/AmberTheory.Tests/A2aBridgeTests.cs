@@ -7,17 +7,17 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Identity;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed partial class A2aBridgeTests : IAsyncLifetime
 {
@@ -82,7 +82,7 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
         Assert.True(lease.EphemeralWorkspace);
         Assert.False(lease.AllowNetwork);
         // The cgroup a sensor binds to is the one the daemon creates for this lease's mission id.
-        Assert.Equal("/ambertheory_leases/mission_" + lease.MissionId.ToString("D"),
+        Assert.Equal("/ambertheory_leases/mission_" + lease.LeaseId.ToString("D"),
             Metadata(task).GetProperty("leaseCgroup").GetString());
         var daemon = new DirectoryInfo(AppContext.BaseDirectory);
         while (daemon is not null && !File.Exists(Path.Combine(daemon.FullName, "native", "ambertheory-agent", "src", "cgroup.rs")))
@@ -284,7 +284,7 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
         await _executor.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
         var registration = await Call("ambertheory/RegisterSensor", new { id });
         string sensor = registration.GetProperty("token").GetString()!;
-        Assert.Equal("/ambertheory_leases/mission_" + Assert.Single(_executor.Leases).MissionId.ToString("D"),
+        Assert.Equal("/ambertheory_leases/mission_" + Assert.Single(_executor.Leases).LeaseId.ToString("D"),
             registration.GetProperty("leaseCgroup").GetString());
 
         // Whatever its owner may do, the sensor reads and cancels this one task and nothing else.
@@ -477,7 +477,7 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
             IProgress<string>? stdout, IProgress<string>? stderr, IProgress<LeaseViolationEvent>? violations,
             IProgress<LeaseOutcome>? installed, CancellationToken ct = default)
         {
-            installed?.Report(new LeaseOutcome(77, "/sys/fs/cgroup/ambertheory_leases/mission_" + lease.MissionId.ToString("D"),
+            installed?.Report(new LeaseOutcome(77, "/sys/fs/cgroup/ambertheory_leases/mission_" + lease.LeaseId.ToString("D"),
                 true, true, false, null, false, null, 200000, EffectivePolicySha256: new string('e', 64)));
             return ExecuteLeasedAsync(lease, command, argv, stdout, stderr, violations, ct);
         }

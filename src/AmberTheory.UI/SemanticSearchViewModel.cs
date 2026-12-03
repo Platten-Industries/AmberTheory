@@ -2,9 +2,9 @@
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
 public partial class SemanticSearchViewModel : ObservableObject
 {
@@ -36,7 +36,7 @@ public partial class SemanticSearchViewModel : ObservableObject
         IsSearching = true;
         try
         {
-            var results = await _memoryIndex.SearchSimilarMissionsAsync(SearchQuery, topK: 10, minScore: 0.05);
+            var results = await _memoryIndex.SearchSimilarLeasesAsync(SearchQuery, topK: 10, minScore: 0.05);
             SearchResults.Clear();
             foreach (var r in results)
             {

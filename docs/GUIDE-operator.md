@@ -86,7 +86,7 @@ Then the source, in the order the data flows. Each file is small enough to read 
 | [`cgroup.rs`](../native/ambertheory-agent/src/cgroup.rs) | How a process is put in a box with a memory and CPU ceiling, and how the box is emptied |
 | [`auth.rs`](../native/ambertheory-agent/src/auth.rs) | How the two sides prove they share the secret without sending it |
 | [`main.rs`](../native/ambertheory-agent/src/main.rs) | Everything above, wired together. Read `handle_client` last |
-| [`WslLeasedExecutor.cs`](../src/MissionController.Infrastructure.Linux/WslLeasedExecutor.cs) | The Windows end of the same conversation |
+| [`WslLeasedExecutor.cs`](../src/AmberTheory.Infrastructure.Linux/WslLeasedExecutor.cs) | The Windows end of the same conversation |
 
 ### How to see it working, without root
 
@@ -99,7 +99,7 @@ cd /mnt/c/C_AGENT_BUILDER/native/ambertheory-agent && cargo test
 Expect `test result: ok. 65 passed` (the count on 2026-09-23; it grows with the guard). From PowerShell, the bridge's tests against a stand-in guard:
 
 ```powershell
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~WslLeasedExecutorWire|FullyQualifiedName~WslAgentSession"
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\AmberTheory.Tests\AmberTheory.Tests.csproj --filter "FullyQualifiedName~WslLeasedExecutorWire|FullyQualifiedName~WslAgentSession"
 ```
 
 Expect every test passing. And the installed guard's own account of itself:

@@ -1,4 +1,4 @@
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 /// <summary>Shares one Windows-to-guest session across overlapping leases and short idle gaps.</summary>
 internal sealed class SharedGuestHold(

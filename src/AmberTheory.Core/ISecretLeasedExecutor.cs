@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Interfaces;
+namespace AmberTheory.Core.Interfaces;
 
 /// <summary>
 /// Extends <see cref="ILeasedExecutor"/> with secret-step support. A secret lease attaches an

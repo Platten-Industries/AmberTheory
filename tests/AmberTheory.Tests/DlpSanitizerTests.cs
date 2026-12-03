@@ -1,7 +1,7 @@
-using MissionController.Infrastructure.Network.Dlp;
+using AmberTheory.Infrastructure.Network.Dlp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class DlpSanitizerTests
 {

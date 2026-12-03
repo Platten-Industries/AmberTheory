@@ -4,13 +4,13 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Crew;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Crew;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Regression cover for four defects the crew engine shipped with: enum-order severity ranking,
@@ -44,7 +44,7 @@ public class GovernedCrewDefectRegressionTests
     {
         // Unknown is declared AFTER Critical in DiagnosticHealthStatus, so a raw '>' comparison
         // would let an Unknown verdict outrank a Critical one in the aggregate.
-        var engine = new ScriptedMissionEngine(t => t.TemplateId == "tpl-critical"
+        var engine = new ScriptedLeaseEngine(t => t.TemplateId == "tpl-critical"
             ? ("CRITICAL_MARKER breach detected", null)
             : ("unparseable sensor noise", null));
         var registry = new StubTemplateRegistry(new[] { MakeTemplate("tpl-critical"), MakeTemplate("tpl-unknown") });
@@ -77,7 +77,7 @@ public class GovernedCrewDefectRegressionTests
     [Fact]
     public async Task Sequential_TaskWithoutTemplateOrModel_IsRecordedUnexecutable_NotFabricatedSuccess()
     {
-        var engine = new ScriptedMissionEngine(_ => ("unused", null));
+        var engine = new ScriptedLeaseEngine(_ => ("unused", null));
         var registry = new StubTemplateRegistry(Array.Empty<SingleToolTemplate>());
         var ledger = new RecordingLedger();
 
@@ -107,7 +107,7 @@ public class GovernedCrewDefectRegressionTests
     [Fact]
     public async Task Hierarchical_FailingTask_RetriesOnce_ThenAntiLivelockHalts()
     {
-        var engine = new ScriptedMissionEngine(_ => ("attempt output", "tool exploded"));
+        var engine = new ScriptedLeaseEngine(_ => ("attempt output", "tool exploded"));
         var registry = new StubTemplateRegistry(new[] { MakeTemplate("tpl-fail") });
         var ledger = new RecordingLedger();
 
@@ -138,7 +138,7 @@ public class GovernedCrewDefectRegressionTests
     [Fact]
     public async Task Hierarchical_ModelDrivenManager_PicksFromClosedSet_AndConcludes()
     {
-        var engine = new ScriptedMissionEngine(_ => ("HEALTHY_MARKER all clear", null));
+        var engine = new ScriptedLeaseEngine(_ => ("HEALTHY_MARKER all clear", null));
         var registry = new StubTemplateRegistry(new[] { MakeTemplate("tpl-a"), MakeTemplate("tpl-b") });
         var ledger = new RecordingLedger();
         var manager = new ScriptedManagerModelClient(
@@ -173,15 +173,15 @@ public class GovernedCrewDefectRegressionTests
         Assert.Contains(ledger.Entries, e => e.Action == "CREW_MANAGER_CONCLUDED");
     }
 
-    private sealed class ScriptedMissionEngine : IMissionExecutionEngine
+    private sealed class ScriptedLeaseEngine : ILeaseExecutionEngine
     {
         private readonly Func<SingleToolTemplate, (string Stdout, string? Stderr)> _script;
 
-        public ScriptedMissionEngine(Func<SingleToolTemplate, (string Stdout, string? Stderr)> script) => _script = script;
+        public ScriptedLeaseEngine(Func<SingleToolTemplate, (string Stdout, string? Stderr)> script) => _script = script;
 
         public int Executions { get; private set; }
 
-        public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template,
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
@@ -190,13 +190,13 @@ public class GovernedCrewDefectRegressionTests
             Executions++;
             var id = Guid.NewGuid();
             var (stdout, stderr) = _script(template);
-            yield return new MissionChunk(id, MissionChunkType.Stdout, stdout, DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.Stdout, stdout, DateTime.UtcNow);
             if (stderr != null)
             {
-                yield return new MissionChunk(id, MissionChunkType.Stderr, stderr, DateTime.UtcNow);
+                yield return new LeaseChunk(id, LeaseChunkType.Stderr, stderr, DateTime.UtcNow);
             }
 
-            yield return new MissionChunk(id, MissionChunkType.Completed, "Done", DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.Completed, "Done", DateTime.UtcNow);
             await Task.Yield();
         }
     }

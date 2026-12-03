@@ -9,12 +9,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Compliance;
+namespace AmberTheory.Infrastructure.Data.Compliance;
 
 public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
 {
@@ -125,8 +125,8 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
         return zipFilePath;
     }
 
-    public async Task<string> ExportMissionRunRecordPackageAsync(
-        MissionRunRecord runRecord,
+    public async Task<string> ExportLeaseRunRecordPackageAsync(
+        LeaseRunRecord runRecord,
         IReadOnlyList<AuditLogEntry> entries,
         string outputDirectory,
         CancellationToken cancellationToken = default,
@@ -138,14 +138,14 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
 
         if (string.IsNullOrWhiteSpace(outputDirectory))
         {
-            outputDirectory = AmberTheoryDataRoot.Layout.MissionRunRecords;
+            outputDirectory = AmberTheoryDataRoot.Layout.LeaseRunRecords;
         }
 
         Directory.CreateDirectory(outputDirectory);
 
         string zipFilePath = Path.Combine(
             outputDirectory,
-            $"RUN-RECORD-{runRecord.MissionId:N}_{DateTime.UtcNow.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture)}.zip");
+            $"RUN-RECORD-{runRecord.LeaseId:N}_{DateTime.UtcNow.ToString("yyyyMMdd_HHmmss", CultureInfo.InvariantCulture)}.zip");
 
         var tree = _merkleEngine.BuildTree(entries);
         var proofs = entries.Select(entry => _merkleEngine.GenerateProof(tree, entry.Id)).ToList();
@@ -157,7 +157,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
             ["mission_run_record.json"] = TextBytes(JsonSerializer.Serialize(runRecord, JsonOpts)),
             ["audit_chain.json"] = TextBytes(JsonSerializer.Serialize(entries, JsonOpts)),
             ["merkle_proofs.json"] = TextBytes(JsonSerializer.Serialize(proofs, JsonOpts)),
-            ["run_record_summary.md"] = TextBytes(GenerateMissionRunRecordSummary(runRecord, _signer, anchor)),
+            ["run_record_summary.md"] = TextBytes(GenerateLeaseRunRecordSummary(runRecord, _signer, anchor)),
             ["verify_proofs.py"] = TextBytes(GeneratePythonVerificationScript()),
             ["verify_proofs.ps1"] = TextBytes(GeneratePowerShellVerificationScript())
         };
@@ -183,7 +183,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
 
         if (_signer is not null)
         {
-            files["signature.json"] = TextBytes(JsonSerializer.Serialize(SignatureOver(runRecord.MissionId, files, _signer), JsonOpts));
+            files["signature.json"] = TextBytes(JsonSerializer.Serialize(SignatureOver(runRecord.LeaseId, files, _signer), JsonOpts));
         }
 
         await using (var fileStream = new FileStream(zipFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -229,7 +229,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
     // With the byte-order mark every text file here has always been written with.
     private static byte[] TextBytes(string content) => [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(content)];
 
-    private static string GenerateMissionRunRecordSummary(MissionRunRecord record, IRunRecordSigner? signer, LedgerAnchor? anchor = null)
+    private static string GenerateLeaseRunRecordSummary(LeaseRunRecord record, IRunRecordSigner? signer, LedgerAnchor? anchor = null)
     {
         var identity = record.RequestIdentity;
         var permission = record.EffectivePermission;
@@ -240,7 +240,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
         var limits = enforcement.EffectiveLimitsReadback;
 
         var sb = new StringBuilder();
-        sb.AppendLine($"# Mission run record: `{record.MissionId:D}`");
+        sb.AppendLine($"# Mission run record: `{record.LeaseId:D}`");
         sb.AppendLine();
         sb.AppendLine("Everything below comes from the facts the mission engine sealed into its audit ledger when the mission ended, the `MISSION_RUN_FACTS` entry among the entries in `audit_chain.json`. " +
                       $"A field that reads \"{NotRecorded}\" is one the engine did not observe. It is not a default and it is not a claim.");
@@ -248,7 +248,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
         sb.AppendLine("## 1. Request identity");
         sb.AppendLine($"- **Principal:** `{Shown(identity.Principal)}`");
         sb.AppendLine($"- **Authenticated by:** `{Shown(identity.AuthProvenance)}`");
-        sb.AppendLine($"- **Mission ID:** `{identity.MissionId:D}`");
+        sb.AppendLine($"- **Mission ID:** `{identity.LeaseId:D}`");
         sb.AppendLine($"- **Idempotency token:** `{Shown(identity.IdempotencyToken)}`");
         sb.AppendLine($"- **Approval reference:** `{Shown(identity.ApprovalReference)}`");
         sb.AppendLine($"- **Policy hash:** `{identity.PolicyVersionOrHash}` (the template, as the engine ran it)");
@@ -318,7 +318,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
         else
         {
             sb.AppendLine($"`ledger_anchor.json` names the chain this came out of by its first row (`{anchor.GenesisEntryHash}`), where that chain stood at export (row `{anchor.HeadEntryId}`, `{anchor.HeadEntryHash}`), " +
-                          $"and every row the ledger held for this mission: `{anchor.MissionEntries.Count}` of them, ids `{string.Join(", ", anchor.MissionEntries.Select(e => e.Id))}`. " +
+                          $"and every row the ledger held for this mission: `{anchor.LeaseEntries.Count}` of them, ids `{string.Join(", ", anchor.LeaseEntries.Select(e => e.Id))}`. " +
                           "It is inside the signature statement with every other file, so a short bundle cannot be made consistent by trimming its anchor to match.");
             sb.AppendLine();
             sb.AppendLine($"The host reported its chain recomputed at export: `{anchor.LedgerVerifiedAtExport}`. That is the host's own word and proves nothing by itself - a host that would ship a short bundle would write `true` here too. " +

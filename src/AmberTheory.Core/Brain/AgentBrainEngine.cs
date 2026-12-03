@@ -4,11 +4,11 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Brain;
+namespace AmberTheory.Core.Brain;
 
 /// <summary>
 /// The agent brain. Runs catalog templates as governed missions, one per step, with a model choosing
@@ -18,7 +18,7 @@ namespace MissionController.Core.Brain;
 /// </summary>
 public sealed class AgentBrainEngine : IAgentBrain
 {
-    private readonly IMissionExecutionEngine _missionEngine;
+    private readonly ILeaseExecutionEngine _missionEngine;
     private readonly ITemplateRegistry _templateRegistry;
     private readonly ICognitiveGoalDecomposer _decomposer;
     private readonly IAuditLedger _auditLedger;
@@ -26,7 +26,7 @@ public sealed class AgentBrainEngine : IAgentBrain
     private readonly IDiagnosticFindingsExtractor _findingsExtractor;
 
     public AgentBrainEngine(
-        IMissionExecutionEngine missionEngine,
+        ILeaseExecutionEngine missionEngine,
         ITemplateRegistry templateRegistry,
         IAuditLedger auditLedger,
         ICognitiveGoalDecomposer? decomposer = null,
@@ -54,15 +54,15 @@ public sealed class AgentBrainEngine : IAgentBrain
         string userGoal,
         string operatorIdentity,
         int maxReasoningSteps = 3,
-        IProgress<MissionChunk>? progress = null,
+        IProgress<LeaseChunk>? progress = null,
         CancellationToken cancellationToken = default)
     {
         var sessionId = Guid.NewGuid();
         var memory = new BrainWorkingMemory(sessionId, userGoal);
 
-        progress?.Report(new MissionChunk(
+        progress?.Report(new LeaseChunk(
             sessionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"🧠 [Agent Brain Initialized] Decomposing objective: \"{userGoal}\"...",
             DateTime.UtcNow));
 
@@ -79,7 +79,7 @@ public sealed class AgentBrainEngine : IAgentBrain
         {
             try
             {
-                var recalled = await _semanticMemoryIndex.SearchSimilarMissionsAsync(
+                var recalled = await _semanticMemoryIndex.SearchSimilarLeasesAsync(
                     userGoal,
                     topK: 2,
                     minScore: 0.25,
@@ -88,9 +88,9 @@ public sealed class AgentBrainEngine : IAgentBrain
                 if (recalled.Count > 0)
                 {
                     memory.RecalledPastIncidents.AddRange(recalled);
-                    progress?.Report(new MissionChunk(
+                    progress?.Report(new LeaseChunk(
                         sessionId,
-                        MissionChunkType.StatusChange,
+                        LeaseChunkType.StatusChange,
                         $"🧠 [Incident Recall] Found {recalled.Count} correlated past incidents (Similarity {recalled[0].SimilarityScore:F2}).",
                         DateTime.UtcNow));
                 }
@@ -116,9 +116,9 @@ public sealed class AgentBrainEngine : IAgentBrain
                 operatorIdentity,
                 cancellationToken);
 
-            progress?.Report(new MissionChunk(
+            progress?.Report(new LeaseChunk(
                 sessionId,
-                MissionChunkType.Completed,
+                LeaseChunkType.Completed,
                 $"⚡ [Brain Reasoning Complete] {noTemplatesHeadline}",
                 DateTime.UtcNow));
 
@@ -150,9 +150,9 @@ public sealed class AgentBrainEngine : IAgentBrain
                 operatorIdentity,
                 cancellationToken);
 
-            progress?.Report(new MissionChunk(
+            progress?.Report(new LeaseChunk(
                 sessionId,
-                MissionChunkType.Completed,
+                LeaseChunkType.Completed,
                 $"⚡ [Brain Reasoning Complete] {noMatchHeadline}",
                 DateTime.UtcNow));
 
@@ -170,9 +170,9 @@ public sealed class AgentBrainEngine : IAgentBrain
                 TimestampUtc: DateTime.UtcNow);
         }
 
-        progress?.Report(new MissionChunk(
+        progress?.Report(new LeaseChunk(
             sessionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"🎯 [Cognitive Plan Formulated] Strategy: {decomposition.ReasoningRationale}",
             DateTime.UtcNow));
 
@@ -201,9 +201,9 @@ public sealed class AgentBrainEngine : IAgentBrain
                 ConfidenceScore: currentConfidence);
             memory.Hypotheses.Add(hypothesis);
 
-            progress?.Report(new MissionChunk(
+            progress?.Report(new LeaseChunk(
                 sessionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"🔍 [Hypothesis {stepNumber}/{maxStepsBudget}] {currentHypothesisText}...",
                 DateTime.UtcNow));
 
@@ -216,13 +216,13 @@ public sealed class AgentBrainEngine : IAgentBrain
                 ["UserInstruction"] = userGoal
             };
 
-            await foreach (var chunk in _missionEngine.ExecuteMissionAsync(template, parameters, operatorIdentity, cancellationToken))
+            await foreach (var chunk in _missionEngine.ExecuteLeaseAsync(template, parameters, operatorIdentity, cancellationToken))
             {
                 progress?.Report(chunk);
 
-                if (chunk.ChunkType == MissionChunkType.Stdout)
+                if (chunk.ChunkType == LeaseChunkType.Stdout)
                     toolOutputSb.Append(chunk.Content);
-                else if (chunk.ChunkType == MissionChunkType.AiToken)
+                else if (chunk.ChunkType == LeaseChunkType.AiToken)
                     aiOutputSb.Append(chunk.Content);
             }
 
@@ -303,9 +303,9 @@ public sealed class AgentBrainEngine : IAgentBrain
             var nextPlan = await _decomposer.DecomposeNextStepAsync(userGoal, remainingTemplates, memory, cancellationToken);
             if (!nextPlan.ShouldContinue || string.IsNullOrWhiteSpace(nextPlan.NextTemplateId))
             {
-                progress?.Report(new MissionChunk(
+                progress?.Report(new LeaseChunk(
                     sessionId,
-                    MissionChunkType.StatusChange,
+                    LeaseChunkType.StatusChange,
                     $"🧠 [Re-Plan Complete] Adaptive reasoning concluded: {nextPlan.Rationale}",
                     DateTime.UtcNow));
                 break;
@@ -318,9 +318,9 @@ public sealed class AgentBrainEngine : IAgentBrain
             currentHypothesisText = nextPlan.NextHypothesisStatement ?? $"Testing whether system condition is caused by {nextTemplate.Name} ({nextTemplate.Category})";
             currentConfidence = nextPlan.ConfidenceScore;
 
-            progress?.Report(new MissionChunk(
+            progress?.Report(new LeaseChunk(
                 sessionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"🧠 [Dynamic Re-Plan Step {stepNumber + 1}] Telemetry feedback routed to {nextTemplate.Name}: {nextPlan.Rationale}",
                 DateTime.UtcNow));
         }
@@ -374,7 +374,7 @@ public sealed class AgentBrainEngine : IAgentBrain
             try
             {
                 string memoryDoc = BuildBrainMemoryDocument(sessionId, userGoal, memory, synthesizedHeadline, rootCauseAnalysis);
-                await _semanticMemoryIndex.IndexMissionDocumentAsync(
+                await _semanticMemoryIndex.IndexLeaseDocumentAsync(
                     sessionId,
                     "agent-brain-session",
                     memoryDoc,
@@ -386,9 +386,9 @@ public sealed class AgentBrainEngine : IAgentBrain
             }
         }
 
-        progress?.Report(new MissionChunk(
+        progress?.Report(new LeaseChunk(
             sessionId,
-            MissionChunkType.Completed,
+            LeaseChunkType.Completed,
             $"⚡ [Brain Reasoning Complete] {synthesizedHeadline}",
             DateTime.UtcNow));
 

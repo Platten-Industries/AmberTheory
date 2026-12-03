@@ -5,7 +5,7 @@ using System.Linq;
 using System.Xml.Linq;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Reads the console's XAML for layout mistakes that WinUI accepts in silence.
@@ -98,7 +98,7 @@ public class XamlLayoutTests
         grid.Elements().FirstOrDefault(e => e.Name.LocalName == "Grid." + collection)?.Elements().Count() ?? 0;
 
     private static IEnumerable<string> ProjectXamlFiles() =>
-        Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "MissionController.UI"), "*.xaml", SearchOption.AllDirectories)
+        Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "src", "AmberTheory.UI"), "*.xaml", SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .OrderBy(f => f, StringComparer.Ordinal);
@@ -108,7 +108,7 @@ public class XamlLayoutTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

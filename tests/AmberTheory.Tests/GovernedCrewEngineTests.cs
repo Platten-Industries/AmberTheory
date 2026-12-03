@@ -5,22 +5,22 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Crew;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Crew;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class GovernedCrewEngineTests
 {
     private class MockAuditLedger : IAuditLedger
     {
-        public List<(Guid MissionId, string TemplateId, string Action, string Details)> Logs { get; } = new();
+        public List<(Guid LeaseId, string TemplateId, string Action, string Details)> Logs { get; } = new();
 
         public Task AppendLogAsync(Guid missionId, string templateId, string action, string details, string operatorIdentity, CancellationToken cancellationToken = default)
         {
@@ -57,19 +57,19 @@ public class GovernedCrewEngineTests
         }
     }
 
-    private class MockMissionExecutionEngine : IMissionExecutionEngine
+    private class MockLeaseExecutionEngine : ILeaseExecutionEngine
     {
         public List<(string TemplateId, IReadOnlyDictionary<string, string> Params)> Calls { get; } = new();
         private readonly string _toolOutput;
         private readonly string _aiOutput;
 
-        public MockMissionExecutionEngine(string toolOutput = "Tool executed successfully", string aiOutput = "AI analysis result")
+        public MockLeaseExecutionEngine(string toolOutput = "Tool executed successfully", string aiOutput = "AI analysis result")
         {
             _toolOutput = toolOutput;
             _aiOutput = aiOutput;
         }
 
-        public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template,
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
@@ -77,8 +77,8 @@ public class GovernedCrewEngineTests
         {
             await Task.CompletedTask;
             Calls.Add((template.TemplateId, parameters));
-            yield return new MissionChunk(Guid.NewGuid(), MissionChunkType.Stdout, _toolOutput, DateTime.UtcNow);
-            yield return new MissionChunk(Guid.NewGuid(), MissionChunkType.AiToken, _aiOutput, DateTime.UtcNow);
+            yield return new LeaseChunk(Guid.NewGuid(), LeaseChunkType.Stdout, _toolOutput, DateTime.UtcNow);
+            yield return new LeaseChunk(Guid.NewGuid(), LeaseChunkType.AiToken, _aiOutput, DateTime.UtcNow);
         }
     }
 
@@ -112,7 +112,7 @@ public class GovernedCrewEngineTests
         var templateB = BuildTemplate("tool-disk");
 
         var registry = new MockTemplateRegistry(new[] { templateA, templateB });
-        var missionEngine = new MockMissionExecutionEngine(
+        var missionEngine = new MockLeaseExecutionEngine(
             toolOutput: "DNS latency: 12ms",
             aiOutput: "DNS health is normal.");
         var ledger = new MockAuditLedger();
@@ -161,7 +161,7 @@ public class GovernedCrewEngineTests
         var templateB = BuildTemplate("tool-audit");
 
         var registry = new MockTemplateRegistry(new[] { templateA, templateB });
-        var missionEngine = new MockMissionExecutionEngine(
+        var missionEngine = new MockLeaseExecutionEngine(
             toolOutput: "Found credential secret: SECRET_API_KEY_12345 and user admin:password123",
             aiOutput: "Auth completed with raw token: SECRET_API_KEY_12345");
         var ledger = new MockAuditLedger();
@@ -198,7 +198,7 @@ public class GovernedCrewEngineTests
     {
         var templateSec = BuildTemplate("identity-auth-posture");
         var registry = new MockTemplateRegistry(new[] { templateSec });
-        var missionEngine = new MockMissionExecutionEngine(
+        var missionEngine = new MockLeaseExecutionEngine(
             toolOutput: "Security events clean",
             aiOutput: "Zero failed logons detected.");
         var ledger = new MockAuditLedger();
@@ -233,7 +233,7 @@ public class GovernedCrewEngineTests
     {
         var templateA = BuildTemplate("tool-a");
         var registry = new MockTemplateRegistry(new[] { templateA });
-        var missionEngine = new MockMissionExecutionEngine();
+        var missionEngine = new MockLeaseExecutionEngine();
         var ledger = new MockAuditLedger();
 
         var engine = new GovernedCrewEngine(missionEngine, registry, ledger);
@@ -254,13 +254,13 @@ public class GovernedCrewEngineTests
             MaxCrewIterations: 5);
 
         // Execute twice on same task to force cycle trigger in hierarchical loop
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
         await foreach (var chunk in engine.ExecuteCrewAsync(crew, new Dictionary<string, string>(), "test-operator"))
         {
             chunks.Add(chunk);
         }
 
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Completed);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Completed);
         Assert.Contains(ledger.Logs, l => l.Action == "CREW_ORCHESTRATION_INITIATED");
     }
 
@@ -314,7 +314,7 @@ public class GovernedCrewEngineTests
         var templateSvc = BuildTemplate("sysops-service-failures");
 
         var registry = new MockTemplateRegistry(new[] { templateNet, templateDisk, templateSvc });
-        var missionEngine = new MockMissionExecutionEngine();
+        var missionEngine = new MockLeaseExecutionEngine();
         var ledger = new MockAuditLedger();
         var crewEngine = new GovernedCrewEngine(missionEngine, registry, ledger);
 

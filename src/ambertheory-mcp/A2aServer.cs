@@ -8,13 +8,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using MissionController.Core;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Identity;
 
 namespace AmberTheoryMcp;
 
@@ -54,7 +54,7 @@ internal static class A2aServer
             using var signer = Environment.GetEnvironmentVariable(RunRecordKeyFile.EnvironmentVariable) is { Length: > 0 } signingFile
                 ? RunRecordKeyFile.Load(signingFile) : null;
             var merkle = new MerkleTreeEngine();
-            var records = new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
+            var records = new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
             var executor = new WslLeasedExecutor();
             var compiler = new TemplatePolicyCompiler();
             await using var bridge = new A2aBridge(config, approval, context, ledger, caller =>

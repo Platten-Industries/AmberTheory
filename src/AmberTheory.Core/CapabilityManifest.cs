@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>Where a lease's boundary is actually drawn, in the substrate's own terms.</summary>
 public enum LeaseEnforcement

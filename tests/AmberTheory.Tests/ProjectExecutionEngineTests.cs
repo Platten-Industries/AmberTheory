@@ -4,13 +4,13 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class ProjectExecutionEngineTests
 {
@@ -19,19 +19,19 @@ public class ProjectExecutionEngineTests
     {
         var template = BuildTemplate("agent-one");
         var registry = new InMemoryTemplateRegistry(template);
-        var missionEngine = new RecordingMissionEngine();
+        var missionEngine = new RecordingLeaseEngine();
         var engine = new ProjectExecutionEngine(registry, missionEngine);
         var project = BuildProject(
             new ProjectStage("first", "First evidence pass", template.TemplateId, "Collect the first evidence pass."),
             new ProjectStage("second", "Second evidence pass", template.TemplateId, "Correlate the second evidence pass."));
 
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
         await foreach (var chunk in engine.ExecuteProjectAsync(project, new Dictionary<string, string>(), "operator"))
         {
             chunks.Add(chunk);
         }
 
-        Assert.Contains(chunks, chunk => chunk.ChunkType == MissionChunkType.Completed);
+        Assert.Contains(chunks, chunk => chunk.ChunkType == LeaseChunkType.Completed);
         Assert.Equal(2, missionEngine.Calls.Count);
         Assert.Equal("Collect the first evidence pass.", missionEngine.Calls[0].Parameters["UserInstruction"]);
         Assert.Equal("Correlate the second evidence pass.", missionEngine.Calls[1].Parameters["UserInstruction"]);
@@ -43,13 +43,13 @@ public class ProjectExecutionEngineTests
     {
         var template = BuildTemplate("available-agent");
         var registry = new InMemoryTemplateRegistry(template);
-        var missionEngine = new RecordingMissionEngine();
+        var missionEngine = new RecordingLeaseEngine();
         var engine = new ProjectExecutionEngine(registry, missionEngine);
         var project = BuildProject(
             new ProjectStage("first", "Missing evidence pass", "missing-agent", "Collect evidence."),
             new ProjectStage("second", "Unreachable stage", template.TemplateId, "This must not run."));
 
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
         await foreach (var chunk in engine.ExecuteProjectAsync(project, new Dictionary<string, string>(), "operator"))
         {
             chunks.Add(chunk);
@@ -57,7 +57,7 @@ public class ProjectExecutionEngineTests
 
         Assert.Contains(chunks, chunk => chunk.Content.Contains("unavailable agent template", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(chunks, chunk => chunk.Content.Contains("Project aborted", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(chunks, chunk => chunk.ChunkType == MissionChunkType.Completed);
+        Assert.DoesNotContain(chunks, chunk => chunk.ChunkType == LeaseChunkType.Completed);
         Assert.Empty(missionEngine.Calls);
     }
 
@@ -66,20 +66,20 @@ public class ProjectExecutionEngineTests
     {
         var template = BuildTemplate("resilient-agent");
         var registry = new InMemoryTemplateRegistry(template);
-        var missionEngine = new RecordingMissionEngine(failFirstCall: true);
+        var missionEngine = new RecordingLeaseEngine(failFirstCall: true);
         var engine = new ProjectExecutionEngine(registry, missionEngine);
         var project = BuildProject(
             new ProjectStage("first", "Best effort evidence", template.TemplateId, "Run the best effort evidence pass.", true),
             new ProjectStage("second", "Final correlation", template.TemplateId, "Complete the final correlation."));
 
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
         await foreach (var chunk in engine.ExecuteProjectAsync(project, new Dictionary<string, string>(), "operator"))
         {
             chunks.Add(chunk);
         }
 
         Assert.Equal(2, missionEngine.Calls.Count);
-        Assert.Contains(chunks, chunk => chunk.ChunkType == MissionChunkType.Completed);
+        Assert.Contains(chunks, chunk => chunk.ChunkType == LeaseChunkType.Completed);
     }
 
     [Fact]
@@ -126,29 +126,29 @@ public class ProjectExecutionEngineTests
             Task.CompletedTask;
     }
 
-    private sealed class RecordingMissionEngine : IMissionExecutionEngine
+    private sealed class RecordingLeaseEngine : ILeaseExecutionEngine
     {
-        public List<MissionCall> Calls { get; } = new();
+        public List<LeaseCall> Calls { get; } = new();
         private readonly bool _failFirstCall;
 
-        public RecordingMissionEngine(bool failFirstCall = false)
+        public RecordingLeaseEngine(bool failFirstCall = false)
         {
             _failFirstCall = failFirstCall;
         }
 
-        public IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template,
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
             CancellationToken cancellationToken = default)
         {
-            var call = new MissionCall(new Dictionary<string, string>(parameters));
+            var call = new LeaseCall(new Dictionary<string, string>(parameters));
             Calls.Add(call);
             return StreamAsync(call, _failFirstCall && Calls.Count == 1, cancellationToken);
         }
 
-        private static async IAsyncEnumerable<MissionChunk> StreamAsync(
-            MissionCall call,
+        private static async IAsyncEnumerable<LeaseChunk> StreamAsync(
+            LeaseCall call,
             bool fail,
             [EnumeratorCancellation] CancellationToken cancellationToken)
         {
@@ -156,15 +156,15 @@ public class ProjectExecutionEngineTests
             cancellationToken.ThrowIfCancellationRequested();
             if (fail)
             {
-                yield return new MissionChunk(Guid.NewGuid(), MissionChunkType.Stderr, "MISSION FAILED: test failure", DateTime.UtcNow);
+                yield return new LeaseChunk(Guid.NewGuid(), LeaseChunkType.Stderr, "MISSION FAILED: test failure", DateTime.UtcNow);
                 yield break;
             }
 
-            yield return new MissionChunk(Guid.NewGuid(), MissionChunkType.Stdout, "sensor: " + call.Parameters["UserInstruction"], DateTime.UtcNow);
-            yield return new MissionChunk(Guid.NewGuid(), MissionChunkType.AiToken, "analysis: " + call.Parameters["UserInstruction"], DateTime.UtcNow);
-            yield return new MissionChunk(Guid.NewGuid(), MissionChunkType.Completed, "done", DateTime.UtcNow);
+            yield return new LeaseChunk(Guid.NewGuid(), LeaseChunkType.Stdout, "sensor: " + call.Parameters["UserInstruction"], DateTime.UtcNow);
+            yield return new LeaseChunk(Guid.NewGuid(), LeaseChunkType.AiToken, "analysis: " + call.Parameters["UserInstruction"], DateTime.UtcNow);
+            yield return new LeaseChunk(Guid.NewGuid(), LeaseChunkType.Completed, "done", DateTime.UtcNow);
         }
     }
 
-    private sealed record MissionCall(IReadOnlyDictionary<string, string> Parameters);
+    private sealed record LeaseCall(IReadOnlyDictionary<string, string> Parameters);
 }

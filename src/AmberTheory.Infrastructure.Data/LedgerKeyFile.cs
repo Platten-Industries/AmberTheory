@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace MissionController.Infrastructure.Data.Audit;
+namespace AmberTheory.Infrastructure.Data.Audit;
 
 /// <summary>
 /// The operator's ledger key: the raw bytes of a file they keep, in a folder AmberTheory never writes to.

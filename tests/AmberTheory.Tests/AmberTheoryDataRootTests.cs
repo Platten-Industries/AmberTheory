@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using MissionController.Core;
+using AmberTheory.Core;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The one root every AmberTheory file hangs off, and the guard that keeps it the only one.
@@ -140,7 +140,7 @@ public class AmberTheoryDataRootTests
         {
             layout.Database, layout.LedgerDatabase, layout.Vault, layout.Jails, layout.CrashLog,
             layout.SelfTestReport, layout.McpWorkspace, layout.CopilotWorkspace,
-            layout.ComplianceExports, layout.MissionRunRecords, layout.MountManifest,
+            layout.ComplianceExports, layout.LeaseRunRecords, layout.MountManifest,
         };
 
         Assert.All(paths, path => Assert.StartsWith(root + Path.DirectorySeparatorChar, path, StringComparison.Ordinal));
@@ -156,7 +156,7 @@ public class AmberTheoryDataRootTests
         string legacy = NewTempDirectory();
         string root = Path.Combine(NewTempDirectory(), "AmberTheory");
         Directory.CreateDirectory(Path.Combine(legacy, "Data"));
-        File.WriteAllText(Path.Combine(legacy, "Data", "missioncontroller.db"), "chain");
+        File.WriteAllText(Path.Combine(legacy, "Data", "ambertheory.db"), "chain");
         Directory.CreateDirectory(Path.Combine(legacy, "Vault"));
         File.WriteAllText(Path.Combine(legacy, "Vault", "anthropic.key"), "protected");
 
@@ -164,7 +164,7 @@ public class AmberTheoryDataRootTests
         var moved = AmberTheoryDataRoot.AdoptLegacyHostLayout(host, legacy);
 
         Assert.Equal(2, moved.Count);
-        Assert.Equal("chain", File.ReadAllText(Path.Combine(root, "Data", "missioncontroller.db")));
+        Assert.Equal("chain", File.ReadAllText(Path.Combine(root, "Data", "ambertheory.db")));
         Assert.Equal("protected", File.ReadAllText(Path.Combine(root, "Vault", "anthropic.key")));
         Assert.False(Directory.Exists(Path.Combine(legacy, "Data")));
 
@@ -180,15 +180,15 @@ public class AmberTheoryDataRootTests
         string legacy = NewTempDirectory();
         string root = NewTempDirectory();
         Directory.CreateDirectory(Path.Combine(legacy, "Data"));
-        File.WriteAllText(Path.Combine(legacy, "Data", "missioncontroller.db"), "abandoned");
+        File.WriteAllText(Path.Combine(legacy, "Data", "ambertheory.db"), "abandoned");
         Directory.CreateDirectory(Path.Combine(root, "Data"));
-        File.WriteAllText(Path.Combine(root, "Data", "missioncontroller.db"), "live");
+        File.WriteAllText(Path.Combine(root, "Data", "ambertheory.db"), "live");
 
         var moved = AmberTheoryDataRoot.AdoptLegacyHostLayout(
             new AmberTheoryDataLocation(root, AmberTheoryDataRootKind.Host, "test"), legacy);
 
         Assert.Empty(moved);
-        Assert.Equal("live", File.ReadAllText(Path.Combine(root, "Data", "missioncontroller.db")));
+        Assert.Equal("live", File.ReadAllText(Path.Combine(root, "Data", "ambertheory.db")));
         Assert.True(Directory.Exists(Path.Combine(legacy, "Data")));
     }
 
@@ -201,13 +201,13 @@ public class AmberTheoryDataRootTests
         // an exfiltration tool with a friendly icon.
         string legacy = NewTempDirectory();
         Directory.CreateDirectory(Path.Combine(legacy, "Data"));
-        File.WriteAllText(Path.Combine(legacy, "Data", "missioncontroller.db"), "host history");
+        File.WriteAllText(Path.Combine(legacy, "Data", "ambertheory.db"), "host history");
         string root = NewTempDirectory();
 
         var moved = AmberTheoryDataRoot.AdoptLegacyHostLayout(new AmberTheoryDataLocation(root, kind, "test"), legacy);
 
         Assert.Empty(moved);
-        Assert.True(File.Exists(Path.Combine(legacy, "Data", "missioncontroller.db")));
+        Assert.True(File.Exists(Path.Combine(legacy, "Data", "ambertheory.db")));
         Assert.False(Directory.Exists(Path.Combine(root, "Data")));
     }
 
@@ -242,7 +242,7 @@ public class AmberTheoryDataRootTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

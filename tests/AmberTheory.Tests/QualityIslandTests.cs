@@ -3,18 +3,18 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland;
-using MissionController.Core.QualityIsland.Arbiter;
-using MissionController.Core.QualityIsland.Contracts;
-using MissionController.Core.QualityIsland.Evaluators;
-using MissionController.Core.QualityIsland.Oracles;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland;
+using AmberTheory.Core.QualityIsland.Arbiter;
+using AmberTheory.Core.QualityIsland.Contracts;
+using AmberTheory.Core.QualityIsland.Evaluators;
+using AmberTheory.Core.QualityIsland.Oracles;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class QualityIslandTests
 {
@@ -338,7 +338,7 @@ public class QualityIslandTests
         var island = new QualityIslandEngine(mockClient, auditLedger);
 
         var request = new QualityIslandRequest(
-            MissionId: Guid.NewGuid(),
+            LeaseId: Guid.NewGuid(),
             TemplateId: "net-firewall-status",
             TargetModel: "claude-sonnet-5",
             SystemPrompt: "Analyze firewall",
@@ -393,7 +393,7 @@ public class QualityIslandTests
         var island = new QualityIslandEngine(mockClient, auditLedger);
 
         var request = new QualityIslandRequest(
-            MissionId: Guid.NewGuid(),
+            LeaseId: Guid.NewGuid(),
             TemplateId: "net-firewall-check",
             TargetModel: "gemini-2.0-flash",
             SystemPrompt: "Analyze firewall rules.",
@@ -452,7 +452,7 @@ public class QualityIslandTests
         var progressHandler = new Progress<string>(token => streamedTokens.Add(token));
 
         var request = new QualityIslandRequest(
-            MissionId: Guid.NewGuid(),
+            LeaseId: Guid.NewGuid(),
             TemplateId: "sys-health",
             TargetModel: "flash-model",
             SystemPrompt: "Check health",

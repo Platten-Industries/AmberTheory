@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace MissionController.Core.Crew;
+namespace AmberTheory.Core.Crew;
 
 /// <summary>
 /// Parser and validator for dynamic declarative Governed Multi-Agent Crew definitions (JSON format).

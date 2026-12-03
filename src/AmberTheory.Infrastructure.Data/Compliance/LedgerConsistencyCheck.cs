@@ -1,7 +1,7 @@
 using System;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Data.Compliance;
+namespace AmberTheory.Infrastructure.Data.Compliance;
 
 /// <summary>Checks two signed snapshots without the ledger or any other mission's rows.</summary>
 public static class LedgerConsistencyCheck

@@ -1,7 +1,7 @@
-using MissionController.Core;
+using AmberTheory.Core;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Recommended actions were the one part of a verdict nothing read before it reached a human or a

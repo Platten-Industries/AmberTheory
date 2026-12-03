@@ -1,9 +1,9 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
-using MissionController.Infrastructure.Windows.Native;
+using AmberTheory.Infrastructure.Windows.Native;
 
-namespace MissionController.Infrastructure.Windows.Security;
+namespace AmberTheory.Infrastructure.Windows.Security;
 
 /// <summary>
 /// AmberTheory's single AppContainer identity, and the reason a sensor tool can be told "no network" as a
@@ -19,7 +19,7 @@ namespace MissionController.Infrastructure.Windows.Security;
 /// command outside it succeeds.
 ///
 /// What this deliberately does NOT do is choose a destination. An AppContainer is binary - network
-/// or no network - so a template whose sensor genuinely needs one host (<see cref="MissionController
+/// or no network - so a template whose sensor genuinely needs one host (<see cref="AmberTheory
 /// .Core.Enums.EgressScope.ToolProcess"/>) is launched WITHOUT this containment and its declared FQDN
 /// stays a governance claim on Windows until a broker or WFP filter lands. Being explicit about that
 /// boundary is the point: the containment is real for the ~40 templates that need nothing, and

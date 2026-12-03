@@ -5,9 +5,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Network.Triggers;
+namespace AmberTheory.Infrastructure.Network.Triggers;
 
 public sealed class OAuthCallbackCoordinator
 {

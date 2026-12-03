@@ -1,5 +1,5 @@
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
 namespace AmberTheoryMcp;
 

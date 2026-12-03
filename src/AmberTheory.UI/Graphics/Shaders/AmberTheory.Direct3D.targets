@@ -1,25 +1,25 @@
 <Project>
   <PropertyGroup>
-    <EnableMissionControllerDirect3DShaderBuild Condition="'$(EnableMissionControllerDirect3DShaderBuild)' == ''">false</EnableMissionControllerDirect3DShaderBuild>
-    <MissionControllerDirect3DFxcPath Condition="'$(MissionControllerDirect3DFxcPath)' == ''"></MissionControllerDirect3DFxcPath>
-    <MissionControllerDirect3DDxcPath Condition="'$(MissionControllerDirect3DDxcPath)' == ''"></MissionControllerDirect3DDxcPath>
-    <MissionControllerDirect3DShaderSource>$(MSBuildThisFileDirectory)MissionControllerComposite.hlsl</MissionControllerDirect3DShaderSource>
-    <MissionControllerDirect3DShaderScript>$(MSBuildThisFileDirectory)Compile-Direct3DShaders.ps1</MissionControllerDirect3DShaderScript>
-    <MissionControllerDirect3DShaderOutputDirectory>$(IntermediateOutputPath)Direct3DShaders</MissionControllerDirect3DShaderOutputDirectory>
-    <MissionControllerDirect3DShaderRuntimeDirectory>Graphics\Shaders</MissionControllerDirect3DShaderRuntimeDirectory>
+    <EnableAmberTheoryDirect3DShaderBuild Condition="'$(EnableAmberTheoryDirect3DShaderBuild)' == ''">false</EnableAmberTheoryDirect3DShaderBuild>
+    <AmberTheoryDirect3DFxcPath Condition="'$(AmberTheoryDirect3DFxcPath)' == ''"></AmberTheoryDirect3DFxcPath>
+    <AmberTheoryDirect3DDxcPath Condition="'$(AmberTheoryDirect3DDxcPath)' == ''"></AmberTheoryDirect3DDxcPath>
+    <AmberTheoryDirect3DShaderSource>$(MSBuildThisFileDirectory)AmberTheoryComposite.hlsl</AmberTheoryDirect3DShaderSource>
+    <AmberTheoryDirect3DShaderScript>$(MSBuildThisFileDirectory)Compile-Direct3DShaders.ps1</AmberTheoryDirect3DShaderScript>
+    <AmberTheoryDirect3DShaderOutputDirectory>$(IntermediateOutputPath)Direct3DShaders</AmberTheoryDirect3DShaderOutputDirectory>
+    <AmberTheoryDirect3DShaderRuntimeDirectory>Graphics\Shaders</AmberTheoryDirect3DShaderRuntimeDirectory>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(EnableMissionControllerDirect3DShaderBuild)' == 'true'">
-    <None Update="$(MissionControllerDirect3DShaderSource)" />
-    <Content Include="$(MissionControllerDirect3DShaderOutputDirectory)\MissionControllerComposite.VS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(MissionControllerDirect3DShaderRuntimeDirectory)\MissionControllerComposite.VS.cso" />
-    <Content Include="$(MissionControllerDirect3DShaderOutputDirectory)\MissionControllerComposite.PS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(MissionControllerDirect3DShaderRuntimeDirectory)\MissionControllerComposite.PS.cso" />
-    <Content Include="$(MissionControllerDirect3DShaderOutputDirectory)\MissionControllerComposite.CS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(MissionControllerDirect3DShaderRuntimeDirectory)\MissionControllerComposite.CS.cso" />
+  <ItemGroup Condition="'$(EnableAmberTheoryDirect3DShaderBuild)' == 'true'">
+    <None Update="$(AmberTheoryDirect3DShaderSource)" />
+    <Content Include="$(AmberTheoryDirect3DShaderOutputDirectory)\AmberTheoryComposite.VS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(AmberTheoryDirect3DShaderRuntimeDirectory)\AmberTheoryComposite.VS.cso" />
+    <Content Include="$(AmberTheoryDirect3DShaderOutputDirectory)\AmberTheoryComposite.PS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(AmberTheoryDirect3DShaderRuntimeDirectory)\AmberTheoryComposite.PS.cso" />
+    <Content Include="$(AmberTheoryDirect3DShaderOutputDirectory)\AmberTheoryComposite.CS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(AmberTheoryDirect3DShaderRuntimeDirectory)\AmberTheoryComposite.CS.cso" />
   </ItemGroup>
 
   <Target
-    Name="CompileMissionControllerDirect3DShaders"
+    Name="CompileAmberTheoryDirect3DShaders"
     BeforeTargets="PrepareForBuild"
-    Condition="'$(EnableMissionControllerDirect3DShaderBuild)' == 'true'">
-    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MissionControllerDirect3DShaderScript)&quot; -Source &quot;$(MissionControllerDirect3DShaderSource)&quot; -OutputDirectory &quot;$(MissionControllerDirect3DShaderOutputDirectory)&quot; -FxcPath &quot;$(MissionControllerDirect3DFxcPath)&quot; -DxcPath &quot;$(MissionControllerDirect3DDxcPath)&quot;" />
+    Condition="'$(EnableAmberTheoryDirect3DShaderBuild)' == 'true'">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(AmberTheoryDirect3DShaderScript)&quot; -Source &quot;$(AmberTheoryDirect3DShaderSource)&quot; -OutputDirectory &quot;$(AmberTheoryDirect3DShaderOutputDirectory)&quot; -FxcPath &quot;$(AmberTheoryDirect3DFxcPath)&quot; -DxcPath &quot;$(AmberTheoryDirect3DDxcPath)&quot;" />
   </Target>
 </Project>

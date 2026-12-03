@@ -196,7 +196,7 @@ $stageBody['client'] = {
     Check 'build-client-dist.ps1 exited 0 (suite green, signed, self-test passed)' ($code -eq 0) "exit $code"
     # The application is one level down, in App. Named one level up, with the check skipped when the
     # file was absent, this stage passed on 2026-11-20 without ever reading a signature.
-    $exe = Join-Path $RunDirectory 'client\Client\App\MissionController.UI.exe'
+    $exe = Join-Path $RunDirectory 'client\Client\App\AmberTheory.UI.exe'
     $signed = (Test-Path -LiteralPath $exe -PathType Leaf) -and (Get-AuthenticodeSignature -LiteralPath $exe).Status -eq 'Valid'
     Check 'console present and signed Valid' $signed $exe
 }

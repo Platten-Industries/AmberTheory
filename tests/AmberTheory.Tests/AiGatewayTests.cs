@@ -7,12 +7,12 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Network.Ai;
-using MissionController.Infrastructure.Network.Egress;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Network.Ai;
+using AmberTheory.Infrastructure.Network.Egress;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Regression tests for the credential->gateway handoff. The original shipped bug was exactly

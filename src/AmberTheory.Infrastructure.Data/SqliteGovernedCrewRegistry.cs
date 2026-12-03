@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Crew;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core.Crew;
+using AmberTheory.Infrastructure.Data.Catalog;
 
-namespace MissionController.Infrastructure.Data;
+namespace AmberTheory.Infrastructure.Data;
 
 public sealed class SqliteGovernedCrewRegistry : IGovernedCrewRegistry
 {

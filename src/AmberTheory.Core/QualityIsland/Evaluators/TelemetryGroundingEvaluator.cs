@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland.Contracts;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland.Contracts;
 
-namespace MissionController.Core.QualityIsland.Evaluators;
+namespace AmberTheory.Core.QualityIsland.Evaluators;
 
 /// <summary>
 /// Evaluates factual grounding against raw sandboxed tool telemetry using <see cref="TelemetryGrounder"/>.

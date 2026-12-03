@@ -2,16 +2,16 @@ using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Templates;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Templates;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class AgentManifestCompilerTests
 {
@@ -47,7 +47,7 @@ public sealed class AgentManifestCompilerTests
                 Assert.Contains("[AGENT INSTRUCTIONS]", template.SystemPrompt);
 
                 var mission = Guid.NewGuid();
-                var selected = Assert.IsType<MissionSubstrate>(substrate.For(template, mission));
+                var selected = Assert.IsType<ExecutionSubstrate>(substrate.For(template, mission));
                 var directory = await selected.Jails.ProvisionJailAsync(mission);
                 using var job = selected.Jobs("manifest-test");
                 await selected.Launcher.LaunchSuspendedInJobAsync(template.Tool.ExecutablePath,
@@ -64,7 +64,7 @@ public sealed class AgentManifestCompilerTests
             }
 
             Assert.Empty(resolver.Hosts);
-            Assert.Equal(2, executor.Leases.Select(l => l.MissionId).Distinct().Count());
+            Assert.Equal(2, executor.Leases.Select(l => l.LeaseId).Distinct().Count());
             Assert.Equal(2, executor.Leases.Select(l => l.WorkingDirectory).Distinct().Count());
         });
     }
@@ -229,7 +229,7 @@ public sealed class AgentManifestCompilerTests
         });
     }
 
-    private static string PilotContract() => Path.Combine(MissionReplayHarness.RepositoryRoot(),
+    private static string PilotContract() => Path.Combine(LeaseReplayHarness.RepositoryRoot(),
         "native", "experiments", "alert-cancellation", "cancellation-pilot.contract.json");
 
     [Fact]

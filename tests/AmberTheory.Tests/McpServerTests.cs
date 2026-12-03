@@ -6,20 +6,20 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Brain;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Host;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Templates;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core;
+using AmberTheory.Core.Brain;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Templates;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class McpServerTests
 {
@@ -94,9 +94,9 @@ public class McpServerTests
         }
     }
 
-    private class MockMissionEngine : IMissionExecutionEngine
+    private class MockLeaseEngine : ILeaseExecutionEngine
     {
-        public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template,
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
@@ -105,10 +105,10 @@ public class McpServerTests
             // Mock yields synchronously; the await satisfies the async-iterator contract without CS1998.
             await Task.CompletedTask;
             var missionId = Guid.NewGuid();
-            yield return new MissionChunk(missionId, MissionChunkType.StatusChange, "Running diagnostic...", DateTime.UtcNow);
-            yield return new MissionChunk(missionId, MissionChunkType.Stdout, "Adapter Name: Ethernet0\nStatus: Up\nDNS: 1.1.1.1", DateTime.UtcNow);
-            yield return new MissionChunk(missionId, MissionChunkType.AiToken, "{\n  \"overallStatus\": \"Healthy\",\n  \"statusHeadline\": \"Network adapter operating normally\",\n  \"keyFindings\": [\"DNS responsive\"],\n  \"recommendedActions\": [\"None required\"]\n}", DateTime.UtcNow);
-            yield return new MissionChunk(missionId, MissionChunkType.Completed, "Mission Complete", DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.StatusChange, "Running diagnostic...", DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.Stdout, "Adapter Name: Ethernet0\nStatus: Up\nDNS: 1.1.1.1", DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.AiToken, "{\n  \"overallStatus\": \"Healthy\",\n  \"statusHeadline\": \"Network adapter operating normally\",\n  \"keyFindings\": [\"DNS responsive\"],\n  \"recommendedActions\": [\"None required\"]\n}", DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.Completed, "Mission Complete", DateTime.UtcNow);
         }
     }
 
@@ -119,7 +119,7 @@ public class McpServerTests
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
             int maxSteps = 3,
-            IProgress<MissionChunk>? progress = null,
+            IProgress<LeaseChunk>? progress = null,
             CancellationToken cancellationToken = default)
         {
             var invId = Guid.NewGuid();
@@ -282,7 +282,7 @@ public class McpServerTests
         Assert.Equal("mcp-tool-run_command", ledger.Logs[0].templateId);
         Assert.Equal(McpServerHandler.AdmissionAction, ledger.Logs[0].action);
         Assert.Equal("EXECUTED_LEASABLE_COMMAND", ledger.Logs[1].action);
-        Assert.Equal(MissionRunFacts.LedgerAction, ledger.Logs[2].action);
+        Assert.Equal(LeaseRunFacts.LedgerAction, ledger.Logs[2].action);
     }
 
     [Fact]
@@ -457,7 +457,7 @@ public class McpServerTests
         var ledger = new MockAuditLedger();
         var sampleTemplate = GovernedTemplateCatalog.All[0];
         var registry = new MockTemplateRegistry(new[] { sampleTemplate });
-        var engine = new MockMissionEngine();
+        var engine = new MockLeaseEngine();
 
         var handler = new McpServerHandler(
             executor,
@@ -558,7 +558,7 @@ public class McpServerTests
             string userGoal,
             string operatorIdentity,
             int maxReasoningSteps = 3,
-            IProgress<MissionChunk>? progress = null,
+            IProgress<LeaseChunk>? progress = null,
             CancellationToken cancellationToken = default)
         {
             var result = new BrainExecutionResult(

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// One lease's kernel refusals, as the host holds them: the first <see cref="Capacity"/> kept, the

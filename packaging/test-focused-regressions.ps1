@@ -36,7 +36,7 @@ try {
 'PASS loopback TCP prerequisite only; not a test result.' | Set-Content -LiteralPath (Join-Path $results 'preflight.txt') -Encoding UTF8
 if ($PreflightOnly) { Write-Output 'PASS loopback prerequisite. No tests requested.'; return }
 
-$project=Join-Path $repoRoot 'tests\MissionController.Tests\MissionController.Tests.csproj'
+$project=Join-Path $repoRoot 'tests\AmberTheory.Tests\AmberTheory.Tests.csproj'
 # Windows PowerShell 5.1 wraps every stderr line of a redirected native command in an error record,
 # which 'Stop' makes terminating before the exit code is read. The exit code is the verdict here.
 $ErrorActionPreference='Continue'

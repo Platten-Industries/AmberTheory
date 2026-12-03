@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MissionController.Core;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class DiagnosticFindingsExtractorTests
 {

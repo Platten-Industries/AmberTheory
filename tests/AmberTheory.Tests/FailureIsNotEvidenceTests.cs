@@ -4,17 +4,17 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.QualityIsland;
-using MissionController.Core.QualityIsland.Contracts;
-using MissionController.Core.Workflow;
-using MissionController.Infrastructure.Windows.Remediation;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.QualityIsland;
+using AmberTheory.Core.QualityIsland.Contracts;
+using AmberTheory.Core.Workflow;
+using AmberTheory.Infrastructure.Windows.Remediation;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Wave 2 of the audit remediation: a run that did not do the work must not read as one that did.
@@ -138,7 +138,7 @@ public class FailureIsNotEvidenceTests
             Trigger: new WorkflowTriggerConfig(WorkflowTriggerType.Manual),
             Nodes: new List<WorkflowNode>
             {
-                WorkflowMissionDoubles.MissionNode("probe", "Probe", "test-probe")
+                WorkflowLeaseDoubles.MissionNode("probe", "Probe", "test-probe")
             },
             Edges: new List<WorkflowEdge>());
 
@@ -154,7 +154,7 @@ public class FailureIsNotEvidenceTests
         // The control: the identical graph succeeds the moment a substrate is present, so the
         // refusal above is about the missing engine and not about the graph.
         var wired = new WorkflowExecutionEngine(
-            missionEngine: new RecordingMissionEngine("real output"),
+            missionEngine: new RecordingLeaseEngine("real output"),
             templateRegistry: new StubTemplateRegistry("test-probe"));
         var ran = await wired.ExecuteAsync(graph, new Dictionary<string, string>(), "operator");
 
@@ -168,7 +168,7 @@ public class FailureIsNotEvidenceTests
         // The refusals above must not cost the working path. Same graph shape, services present.
         var engine = new WorkflowExecutionEngine(
             modelClient: new SilentModelClient(),
-            missionEngine: new RecordingMissionEngine("hello"),
+            missionEngine: new RecordingLeaseEngine("hello"),
             templateRegistry: new StubTemplateRegistry("test-probe"));
 
         var graph = new WorkflowGraph(
@@ -178,7 +178,7 @@ public class FailureIsNotEvidenceTests
             Trigger: new WorkflowTriggerConfig(WorkflowTriggerType.Manual),
             Nodes: new List<WorkflowNode>
             {
-                WorkflowMissionDoubles.MissionNode("probe", "Probe", "test-probe"),
+                WorkflowLeaseDoubles.MissionNode("probe", "Probe", "test-probe"),
                 new("analyse", "Triage", WorkflowNodeType.AgentReasoning,
                     new Dictionary<string, string> { { "Prompt", "Summarise." } })
             },
@@ -202,7 +202,7 @@ public class FailureIsNotEvidenceTests
         // makes its own oracle reject it, which is the verdict the result must now carry - the path
         // used to compute this evaluation and then hardcode IsSuccess: true over the top of it.
         var mismatched = await engine.ExecuteIslandAsync(new QualityIslandRequest(
-            MissionId: Guid.NewGuid(),
+            LeaseId: Guid.NewGuid(),
             TemplateId: "tpl-offline",
             TargetModel: "offline",
             SystemPrompt: "Diagnose.",
@@ -216,7 +216,7 @@ public class FailureIsNotEvidenceTests
         // A matching contract with captured telemetry still passes. UserPayload alone is not
         // the grounding haystack: production keeps the model's wrapper out of evidence checks.
         var matched = await engine.ExecuteIslandAsync(new QualityIslandRequest(
-            MissionId: Guid.NewGuid(),
+            LeaseId: Guid.NewGuid(),
             TemplateId: "tpl-offline",
             TargetModel: "offline",
             SystemPrompt: "Diagnose.",
@@ -305,14 +305,14 @@ public class FailureIsNotEvidenceTests
     {
         public readonly List<string> Indexed = new();
 
-        public Task IndexMissionDocumentAsync(Guid missionId, string templateId, string content,
+        public Task IndexLeaseDocumentAsync(Guid missionId, string templateId, string content,
             CancellationToken cancellationToken = default)
         {
             lock (Indexed) Indexed.Add(content);
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarMissionsAsync(string query, int topK = 5,
+        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarLeasesAsync(string query, int topK = 5,
             double minScore = 0.1, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<SemanticSearchResult>>(Array.Empty<SemanticSearchResult>());
     }
@@ -332,7 +332,7 @@ public class FailureIsNotEvidenceTests
         public Task<QualityIslandResult> ExecuteIslandAsync(
             QualityIslandRequest request,
             IProgress<string>? tokenProgress = null,
-            IProgress<MissionChunk>? chunkProgress = null,
+            IProgress<LeaseChunk>? chunkProgress = null,
             CancellationToken cancellationToken = default)
         {
             var artifact = new CandidateArtifact(
@@ -344,7 +344,7 @@ public class FailureIsNotEvidenceTests
                 LatencyMs: 1);
 
             return Task.FromResult(new QualityIslandResult(
-                request.MissionId,
+                request.LeaseId,
                 request.TemplateId,
                 IsSuccess: _accepted,
                 OutputContent: "analysis",
@@ -361,7 +361,7 @@ public class FailureIsNotEvidenceTests
         }
     }
 
-    private sealed class FakeJobSandboxForMission : IJobSandbox
+    private sealed class FakeJobSandboxForLease : IJobSandbox
     {
         public string JobName => "mission-job";
         public void ConfigureExtendedLimits(long maxMemoryBytes, int maxCpuPercent) { }
@@ -383,10 +383,10 @@ public class FailureIsNotEvidenceTests
         "Analyze output",
         new Dictionary<string, string>());
 
-    private static async Task<List<MissionChunk>> RunMissionAsync(MissionExecutionEngine engine)
+    private static async Task<List<LeaseChunk>> RunMissionAsync(LeaseExecutionEngine engine)
     {
-        var chunks = new List<MissionChunk>();
-        await foreach (var chunk in engine.ExecuteMissionAsync(
+        var chunks = new List<LeaseChunk>();
+        await foreach (var chunk in engine.ExecuteLeaseAsync(
             MissionTemplate(), new Dictionary<string, string>(), "operator"))
         {
             chunks.Add(chunk);
@@ -399,12 +399,12 @@ public class FailureIsNotEvidenceTests
     {
         var ledger = new NullLedger();
         var memory = new RecordingMemoryIndex();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(),
             new ScriptedSensor(exitCode: 3, stdout: "partial telemetry"),
             new SilentModelClient(),
             ledger,
-            _ => new FakeJobSandboxForMission(),
+            _ => new FakeJobSandboxForLease(),
             semanticMemoryIndex: memory,
             qualityIsland: new VerdictIsland(accepted: true));
 
@@ -412,8 +412,8 @@ public class FailureIsNotEvidenceTests
 
         // The exit code was logged and then ignored, so a dead sensor's stderr went to the model as
         // telemetry and came back as a completed diagnosis.
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.Completed);
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.AiToken);
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.Completed);
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.AiToken);
         Assert.Contains("TOOL_EXECUTION_FAILED", ledger.Actions);
         Assert.Contains("MISSION_FAILED", ledger.Actions);
         Assert.Empty(memory.Indexed);
@@ -423,18 +423,18 @@ public class FailureIsNotEvidenceTests
     public async Task ASensorKilledAtItsTimeout_FailsTheMission()
     {
         var ledger = new NullLedger();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(),
             new ScriptedSensor(exitCode: 0, timedOut: true, stdout: "truncated telemetry"),
             new SilentModelClient(),
             ledger,
-            _ => new FakeJobSandboxForMission(),
+            _ => new FakeJobSandboxForLease(),
             qualityIsland: new VerdictIsland(accepted: true));
 
         var chunks = await RunMissionAsync(engine);
 
         // Exit code 0 from a process the job object killed is not a clean run.
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.Completed);
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.Completed);
         Assert.Contains("TOOL_EXECUTION_FAILED", ledger.Actions);
     }
 
@@ -443,12 +443,12 @@ public class FailureIsNotEvidenceTests
     {
         var ledger = new NullLedger();
         var memory = new RecordingMemoryIndex();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(),
             new ScriptedSensor(exitCode: 0, stdout: "telemetry"),
             new SilentModelClient(),
             ledger,
-            _ => new FakeJobSandboxForMission(),
+            _ => new FakeJobSandboxForLease(),
             semanticMemoryIndex: memory,
             qualityIsland: new VerdictIsland(accepted: false));
 
@@ -459,25 +459,25 @@ public class FailureIsNotEvidenceTests
         Assert.Empty(memory.Indexed);
         Assert.Contains("AI_ANALYSIS_REJECTED", ledger.Actions);
         Assert.Contains("MISSION_FAILED", ledger.Actions);
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.Completed);
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.Completed);
     }
 
     [Fact]
     public async Task AnAcceptedMission_StillCompletesAndIndexes()
     {
         var memory = new RecordingMemoryIndex();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(),
             new ScriptedSensor(exitCode: 0, stdout: "telemetry"),
             new SilentModelClient(),
             new NullLedger(),
-            _ => new FakeJobSandboxForMission(),
+            _ => new FakeJobSandboxForLease(),
             semanticMemoryIndex: memory,
             qualityIsland: new VerdictIsland(accepted: true));
 
         var chunks = await RunMissionAsync(engine);
 
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Completed);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Completed);
         Assert.Single(memory.Indexed);
     }
 
@@ -498,12 +498,12 @@ public class FailureIsNotEvidenceTests
     [Fact]
     public async Task ASecretInSensorOutput_IsRedactedBeforeItLeavesTheEngine()
     {
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(),
             new ScriptedSensor(exitCode: 0, stdout: "token=SEED-SECRET", stderr: "also SEED-SECRET here"),
             new SilentModelClient(),
             new NullLedger(),
-            _ => new FakeJobSandboxForMission(),
+            _ => new FakeJobSandboxForLease(),
             dlpSanitizer: new MarkerSanitizer(),
             qualityIsland: new VerdictIsland(accepted: true));
 

@@ -1,7 +1,7 @@
 using System.Text.Json;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 public partial class WslLeasedExecutor
 {
@@ -22,7 +22,7 @@ public partial class WslLeasedExecutor
         string policy = lease.ExecutionPolicy is null ? "none"
             : BoundLeaseReceipt.Hash(JsonSerializer.Serialize(lease.ExecutionPolicy, BoundLeaseReceipt.Json));
         await session.SendAsync(JsonSerializer.Serialize(new { type = "RECEIPT_LOOKUP",
-            missionId = lease.MissionId.ToString(), executionContext = context, executionPolicySha256 = policy }), budget.Token);
+            missionId = lease.LeaseId.ToString(), executionContext = context, executionPolicySha256 = policy }), budget.Token);
         using var response = JsonDocument.Parse(await session.ReadLineAsync(budget.Token)
             ?? throw new IOException("Receipt connection ended before its response."));
         var root = response.RootElement;

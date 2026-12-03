@@ -4,13 +4,13 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Brain;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Brain;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class AgentBrainTests
 {
@@ -83,7 +83,7 @@ public class AgentBrainTests
     [Fact]
     public async Task AgentBrainEngine_ExecutesAutonomousMultiStepReasoning_AndSynthesizesRootCause()
     {
-        var mockEngine = new MockMissionExecutionEngine(
+        var mockEngine = new MockLeaseExecutionEngine(
             toolOutput: "Reply from 1.1.1.1: bytes=32 time=250ms TTL=54\nPackets: Sent = 4, Received = 2, Lost = 2 (50% loss)",
             aiAnalysis: "```json\n{\"status\":\"Critical\",\"headline\":\"Severe 50% Packet Loss Detected on Network Interface\",\"findings\":[\"50% packet loss to 1.1.1.1\",\"Latency elevated at 250ms\"],\"recommendedActions\":[\"Flush DNS cache\"]}\n```");
 
@@ -98,8 +98,8 @@ public class AgentBrainTests
             decomposer: decomposer,
             auditLedger: mockLedger);
 
-        var progressChunks = new List<MissionChunk>();
-        var progress = new Progress<MissionChunk>(chunk => progressChunks.Add(chunk));
+        var progressChunks = new List<LeaseChunk>();
+        var progress = new Progress<LeaseChunk>(chunk => progressChunks.Add(chunk));
 
         var result = await brain.ProcessGoalAsync(
             userGoal: "Diagnose why our cloud connection is lagging with massive packet loss",
@@ -122,7 +122,7 @@ public class AgentBrainTests
     [Fact]
     public async Task AgentBrainEngine_HandlesCleanHealth_WithExecutiveAllClear()
     {
-        var mockEngine = new MockMissionExecutionEngine(
+        var mockEngine = new MockLeaseExecutionEngine(
             toolOutput: "Reply from 1.1.1.1: bytes=32 time=12ms TTL=58\nPackets: Sent = 4, Received = 4, Lost = 0 (0% loss)",
             aiAnalysis: "```json\n{\"status\":\"Healthy\",\"headline\":\"Network Latency Normal and Zero Packet Loss\",\"findings\":[\"0% packet loss\",\"12ms latency\"],\"recommendedActions\":[]}\n```");
 
@@ -188,7 +188,7 @@ public class AgentBrainTests
     [Fact]
     public async Task AgentBrainEngine_EmptyTemplateRegistry_DoesNotThrow_ReturnsUnresolved()
     {
-        var mockEngine = new MockMissionExecutionEngine("output", "analysis");
+        var mockEngine = new MockLeaseExecutionEngine("output", "analysis");
         var emptyRegistry = new MockTemplateRegistry(Array.Empty<SingleToolTemplate>());
         var mockLedger = new MockBrainAuditLedger();
         var mockModelClient = new MockBrainModelClient();
@@ -218,7 +218,7 @@ public class AgentBrainTests
     {
         // Step 1 (Net): detects high packet loss and latency
         // Step 2 (SecOps): dynamically re-planned as follow-up step
-        var mockEngine = new DynamicMockMissionExecutionEngine(template =>
+        var mockEngine = new DynamicMockLeaseExecutionEngine(template =>
         {
             if (template.TemplateId == "net-dns-audit")
             {
@@ -259,7 +259,7 @@ public class AgentBrainTests
     [Fact]
     public async Task AgentBrainEngine_IndexesCompletedSession_IntoSemanticMemory()
     {
-        var mockEngine = new MockMissionExecutionEngine(
+        var mockEngine = new MockLeaseExecutionEngine(
             toolOutput: "Reply from 1.1.1.1: bytes=32 time=15ms TTL=54",
             aiAnalysis: "```json\n{\"status\":\"Healthy\",\"headline\":\"Network Nominal\",\"findings\":[\"15ms latency\"],\"recommendedActions\":[]}\n```");
 
@@ -293,7 +293,7 @@ public class AgentBrainTests
     [Fact]
     public void AgentBrainEngine_Constructor_ThrowsOnNullAuditLedger()
     {
-        var mockEngine = new MockMissionExecutionEngine("out", "ai");
+        var mockEngine = new MockLeaseExecutionEngine("out", "ai");
         var mockRegistry = new MockTemplateRegistry(new[] { NetTemplate });
 
         Assert.Throws<ArgumentNullException>("auditLedger", () =>
@@ -309,31 +309,31 @@ public class AgentBrainTests
 
     private sealed class MockBrainSemanticMemoryIndex : ISemanticMemoryIndex
     {
-        public List<(Guid MissionId, string TemplateId, string Content)> IndexedDocuments { get; } = new();
+        public List<(Guid LeaseId, string TemplateId, string Content)> IndexedDocuments { get; } = new();
         public List<SemanticSearchResult> SimulatedResults { get; } = new();
 
-        public Task IndexMissionDocumentAsync(Guid missionId, string templateId, string content, CancellationToken cancellationToken = default)
+        public Task IndexLeaseDocumentAsync(Guid missionId, string templateId, string content, CancellationToken cancellationToken = default)
         {
             IndexedDocuments.Add((missionId, templateId, content));
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarMissionsAsync(string query, int topK = 5, double minScore = 0.1, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<SemanticSearchResult>> SearchSimilarLeasesAsync(string query, int topK = 5, double minScore = 0.1, CancellationToken cancellationToken = default)
         {
             return Task.FromResult<IReadOnlyList<SemanticSearchResult>>(SimulatedResults);
         }
     }
 
-    private sealed class DynamicMockMissionExecutionEngine : IMissionExecutionEngine
+    private sealed class DynamicMockLeaseExecutionEngine : ILeaseExecutionEngine
     {
         private readonly Func<SingleToolTemplate, (string ToolOutput, string AiAnalysis)> _handler;
 
-        public DynamicMockMissionExecutionEngine(Func<SingleToolTemplate, (string ToolOutput, string AiAnalysis)> handler)
+        public DynamicMockLeaseExecutionEngine(Func<SingleToolTemplate, (string ToolOutput, string AiAnalysis)> handler)
         {
             _handler = handler;
         }
 
-        public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template,
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
@@ -341,10 +341,10 @@ public class AgentBrainTests
         {
             var id = Guid.NewGuid();
             var (toolOutput, aiAnalysis) = _handler(template);
-            yield return new MissionChunk(id, MissionChunkType.StatusChange, $"Starting {template.Name}", DateTime.UtcNow);
-            yield return new MissionChunk(id, MissionChunkType.Stdout, toolOutput, DateTime.UtcNow);
-            yield return new MissionChunk(id, MissionChunkType.AiToken, aiAnalysis, DateTime.UtcNow);
-            yield return new MissionChunk(id, MissionChunkType.Completed, "Done", DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.StatusChange, $"Starting {template.Name}", DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.Stdout, toolOutput, DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.AiToken, aiAnalysis, DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.Completed, "Done", DateTime.UtcNow);
             await Task.Yield();
         }
     }
@@ -365,28 +365,28 @@ public class AgentBrainTests
         }
     }
 
-    private sealed class MockMissionExecutionEngine : IMissionExecutionEngine
+    private sealed class MockLeaseExecutionEngine : ILeaseExecutionEngine
     {
         private readonly string _toolOutput;
         private readonly string _aiAnalysis;
 
-        public MockMissionExecutionEngine(string toolOutput, string aiAnalysis)
+        public MockLeaseExecutionEngine(string toolOutput, string aiAnalysis)
         {
             _toolOutput = toolOutput;
             _aiAnalysis = aiAnalysis;
         }
 
-        public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template,
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             var id = Guid.NewGuid();
-            yield return new MissionChunk(id, MissionChunkType.StatusChange, $"Starting {template.Name}", DateTime.UtcNow);
-            yield return new MissionChunk(id, MissionChunkType.Stdout, _toolOutput, DateTime.UtcNow);
-            yield return new MissionChunk(id, MissionChunkType.AiToken, _aiAnalysis, DateTime.UtcNow);
-            yield return new MissionChunk(id, MissionChunkType.Completed, "Done", DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.StatusChange, $"Starting {template.Name}", DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.Stdout, _toolOutput, DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.AiToken, _aiAnalysis, DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.Completed, "Done", DateTime.UtcNow);
             await Task.Yield();
         }
     }

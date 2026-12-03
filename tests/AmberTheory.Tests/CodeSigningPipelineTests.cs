@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// packaging/code-signing.ps1 decides which publisher a release names. Its refusals are the guarantee:
@@ -109,7 +109,7 @@ public sealed class CodeSigningPipelineTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

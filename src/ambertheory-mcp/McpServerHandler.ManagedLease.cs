@@ -1,6 +1,6 @@
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Host;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Host;
 
 namespace AmberTheoryMcp;
 
@@ -42,16 +42,16 @@ public partial class McpServerHandler
         // nothing followed it.
         if (LinuxLeaseAbsent is { } absent)
         {
-            await _auditLedger.AppendLogAsync(request.Lease.MissionId, "managed-linux-lease", "MANAGED_LEASE_REFUSED", absent, actor, CancellationToken.None);
+            await _auditLedger.AppendLogAsync(request.Lease.LeaseId, "managed-linux-lease", "MANAGED_LEASE_REFUSED", absent, actor, CancellationToken.None);
             return CreateErrorResponse(message.Id, -32003, absent);
         }
 
-        var violations = new MissionController.Core.BoundedViolationLog();
+        var violations = new AmberTheory.Core.BoundedViolationLog();
         ProcessExecutionResult process = await _leasedExecutor.ExecuteLeasedAsync(request.Lease, request.Command,
             request.Arguments, violations: violations, ct: ct);
         // The service records its measured outcome under the same mission ID that the desktop seals.
         // No stdout, argv or credential-bearing response is copied into this admission ledger.
-        await _auditLedger.AppendLogAsync(request.Lease.MissionId, "managed-linux-lease", "MANAGED_LEASE_COMPLETED",
+        await _auditLedger.AppendLogAsync(request.Lease.LeaseId, "managed-linux-lease", "MANAGED_LEASE_COMPLETED",
             $"ExitCode={process.ExitCode}; TimedOut={process.TimedOut}; Enforcing={process.Lease?.Enforcing}; "
             + $"ViolationsCounted={process.Lease?.ViolationsCounted}; ViolationsComplete={process.Lease?.ViolationsComplete}",
             actor, CancellationToken.None);

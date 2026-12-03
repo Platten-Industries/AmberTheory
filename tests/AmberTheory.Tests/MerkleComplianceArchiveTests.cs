@@ -5,12 +5,12 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Compliance;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Compliance;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class MerkleComplianceArchiveTests
 {

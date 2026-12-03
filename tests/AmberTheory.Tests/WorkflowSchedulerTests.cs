@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Models;
-using MissionController.Core.Workflow;
-using MissionController.Infrastructure.Network.Triggers;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Workflow;
+using AmberTheory.Infrastructure.Network.Triggers;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The scheduler used to wrap every tick in <c>catch { }</c>. A scheduled workflow that had been
@@ -44,7 +44,7 @@ public sealed class WorkflowSchedulerTests
             return Behaviour!();
         }
 
-        public IAsyncEnumerable<MissionChunk> ExecuteStreamingAsync(
+        public IAsyncEnumerable<LeaseChunk> ExecuteStreamingAsync(
             WorkflowGraph graph, IReadOnlyDictionary<string, string> triggerPayload, string operatorIdentity,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }

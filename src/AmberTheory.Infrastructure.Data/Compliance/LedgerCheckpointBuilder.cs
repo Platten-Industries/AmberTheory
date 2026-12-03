@@ -5,10 +5,10 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Compliance;
+namespace AmberTheory.Infrastructure.Data.Compliance;
 
 /// <summary>
 /// Builds and signs a statement about the whole chain, and the inclusion proofs that tie a bundle's

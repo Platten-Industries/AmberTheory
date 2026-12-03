@@ -4,13 +4,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Failure-path guarantees for the mission engine. A mission that dies must (1) never leak its
@@ -118,7 +118,7 @@ public class EngineResilienceTests
         "Analyze output",
         new Dictionary<string, string>());
 
-    private static MissionExecutionEngine BuildEngine(
+    private static LeaseExecutionEngine BuildEngine(
         FakeJailManager jail, IProcessLauncher launcher, InMemoryAuditLedger ledger) =>
         new(jail, launcher, new SimulatedModelClient(), ledger, _ => new FakeJobSandbox());
 
@@ -131,15 +131,15 @@ public class EngineResilienceTests
         var ledger = new InMemoryAuditLedger();
         var engine = BuildEngine(jail, new ThrowingProcessLauncher(), ledger);
 
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
         // Must complete WITHOUT an exception escaping the stream.
-        await foreach (var chunk in engine.ExecuteMissionAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
+        await foreach (var chunk in engine.ExecuteLeaseAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
             chunks.Add(chunk);
 
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Stderr && c.Content.Contains("MISSION FAILED"));
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.StatusChange && c.Content.Contains("Mission aborted"));
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.Completed);
-        Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.AiToken);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Stderr && c.Content.Contains("MISSION FAILED"));
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.StatusChange && c.Content.Contains("Mission aborted"));
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.Completed);
+        Assert.DoesNotContain(chunks, c => c.ChunkType == LeaseChunkType.AiToken);
         Assert.Contains("MISSION_FAILED", ledger.Actions);
         Assert.Equal(1, jail.DrainCalls);
     }
@@ -150,7 +150,7 @@ public class EngineResilienceTests
         var jail = new FakeJailManager();
         var engine = BuildEngine(jail, new HappyProcessLauncher(), new InMemoryAuditLedger());
 
-        await foreach (var chunk in engine.ExecuteMissionAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
+        await foreach (var chunk in engine.ExecuteLeaseAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
         {
             // Bail as soon as the jail exists - simulates the operator closing the mission view.
             if (chunk.Content.Contains("Jail established"))
@@ -167,13 +167,13 @@ public class EngineResilienceTests
         var jail = new FakeJailManager();
         var engine = BuildEngine(jail, new HappyProcessLauncher(), new InMemoryAuditLedger());
 
-        var chunks = new List<MissionChunk>();
-        await foreach (var chunk in engine.ExecuteMissionAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
+        var chunks = new List<LeaseChunk>();
+        await foreach (var chunk in engine.ExecuteLeaseAsync(BuildTemplate(), new Dictionary<string, string>(), "op"))
             chunks.Add(chunk);
 
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Completed);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Completed);
         // No live key in the simulated client => the honesty banner must be present.
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.SimulatedNotice);
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.SimulatedNotice);
         Assert.Equal(1, jail.DrainCalls);
     }
 }

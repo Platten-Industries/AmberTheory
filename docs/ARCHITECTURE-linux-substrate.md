@@ -1,5 +1,5 @@
 <!-- Companion to ARCHITECTURE.md. Covers native/ambertheory-agent (the daemon and its BPF program),
-     native/splat-canary (the standalone proof) and MissionController.Infrastructure.Linux (the
+     native/splat-canary (the standalone proof) and AmberTheory.Infrastructure.Linux (the
      Windows-side bridge). Read out of the tree at 0027e57 on 2026-09-10; the daemon section
      re-read at 965366b on 2026-09-20, when SCHEMA.md and RUNBOOK.md were added. What a lease enforces,
      refuses and does not police is deliberately NOT restated here - SUPPORTED_POLICY.md owns that
@@ -196,10 +196,10 @@ own mount namespace.
 
 ## The bridge, on Windows
 
-[`MissionController.Infrastructure.Linux`](../src/MissionController.Infrastructure.Linux) is
+[`AmberTheory.Infrastructure.Linux`](../src/AmberTheory.Infrastructure.Linux) is
 referenced by `ambertheory-mcp` and the tests. The console does not reference it.
 
-- **[`WslLeasedExecutor`](../src/MissionController.Infrastructure.Linux/WslLeasedExecutor.cs)**
+- **[`WslLeasedExecutor`](../src/AmberTheory.Infrastructure.Linux/WslLeasedExecutor.cs)**
   (`ILeasedExecutor`). Connects to the port, and only when the connection is refused runs
   `systemctl start ambertheory-agent` as root through `wsl.exe` — the unit `ambertheory-mcp provision` installs —
   then waits up to 30 seconds for it to listen; a service that is not installed is refused by name,
@@ -208,14 +208,14 @@ referenced by `ambertheory-mcp` and the tests. The console does not reference it
   `wsl.exe -u root -e /bin/cat /etc/ambertheory/agent.token`, under a 15-second budget of its own, and
   caches it; the lease's clock starts only when the request is sent.
   Opens a protocol 3 session through
-  [`WslAgentSession`](../src/MissionController.Infrastructure.Linux/WslAgentSession.cs): whatever
+  [`WslAgentSession`](../src/AmberTheory.Infrastructure.Linux/WslAgentSession.cs): whatever
   answers must prove it holds the token, within 10 seconds, before anything but a nonce is sent to it.
   The envelope travels in UTF-8 **without** a byte-order mark — a BOM once made every request
   invalid JSON — carrying the lease as *paths*, because an inode number read on Windows means
   nothing in the guest. Reports resource metrics as `JobResourceMetrics.Unavailable`, because the
   `EXIT` frame carries no cgroup accounting and inventing figures is how arithmetic on constants
   once reached the ledger as measurements.
-- **[`TemplatePolicyCompiler`](../src/MissionController.Infrastructure.Linux/TemplatePolicyCompiler.cs)**
+- **[`TemplatePolicyCompiler`](../src/AmberTheory.Infrastructure.Linux/TemplatePolicyCompiler.cs)**
   (`ITemplatePolicyCompiler`). Compiles a governed template into a `LeaseSpec`: an exec allow-list
   from a small Windows-to-Linux tool map plus the shells, a default protected set, a network lease
   **only** for `ToolProcess`-scoped egress, resolved to IPv4 /32s at compile time, clamps from the
@@ -223,8 +223,8 @@ referenced by `ambertheory-mcp` and the tests. The console does not reference it
   every governed mission whose template names the Linux lease, through `LinuxLeaseSubstrate`
   below; for such a template the allow-list is the one guest path the tool names, no shell added.
   `run_command` still authors its own lease inline.
-- **[`LinuxLeaseSubstrate`](../src/MissionController.Infrastructure.Linux/LinuxLeaseSubstrate.cs)**
-  (`IMissionSubstrateSelector`). The route by which AmberTheory's own specialists reach the lease. The
+- **[`LinuxLeaseSubstrate`](../src/AmberTheory.Infrastructure.Linux/LinuxLeaseSubstrate.cs)**
+  (`IExecutionSubstrateSelector`). The route by which AmberTheory's own specialists reach the lease. The
   mission engine asks it for every template; one whose tool names `ToolSubstrate.LinuxLease` gets a
   jail, a job and a launcher that are one lease: the workspace the daemon makes for the mission, the
   cgroup it clamps, and one `EXECUTE_TOOL` compiled from the template. What the daemon reports in its
@@ -232,7 +232,7 @@ referenced by `ambertheory-mcp` and the tests. The console does not reference it
   the jail, the workspace and its removal, the workload's uid - becomes the mission's applied controls
   and kernel-held limits, read back rather than requested. Composed by the console and `ambertheory-mcp`
   alike, so the same engine runs a mission on either substrate.
-- **[`WslSubstrateHealthChecker`](../src/MissionController.Infrastructure.Linux/WslSubstrateHealthChecker.cs)**.
+- **[`WslSubstrateHealthChecker`](../src/AmberTheory.Infrastructure.Linux/WslSubstrateHealthChecker.cs)**.
   A `.wslconfig` heuristic plus `HEALTH_CHECK`, asked inside a protocol 3 session, so an answer is believed only from something that proved it holds the token. Its `Enforcing` field is the one to trust.
 
 ## Who authors a lease today
@@ -260,7 +260,7 @@ the `LeaseSpec` inline, in `McpServerHandler.ExecuteRunCommandAsync`
 | The ceiling on all of the above | **The operator, in the guest** — `/etc/ambertheory/policy.json`, written by `ambertheory-mcp provision --apply [--egress ...]` and read by the daemon at startup. Whatever the request and the MCP host agreed, the daemon refuses anything outside it, so a token that leaked buys at most what the file allows |
 
 The network half used to be written by the agent that asked for it: its addresses as sent, loopback
-when it named none, 80 and 443 for all of them. [`McpEgressPolicy`](../src/MissionController.Host/McpEgressPolicy.cs)
+when it named none, 80 and 443 for all of them. [`McpEgressPolicy`](../src/AmberTheory.Host/McpEgressPolicy.cs)
 is the check that replaced that. It runs in the MCP host, so a refusal from it is AmberTheory's policy and
 is labelled `[AMBERTHEORY POLICY]`, never reported as a kernel denial, and ledgered as
 `EGRESS_REQUEST_REFUSED`.
@@ -271,8 +271,8 @@ Loopback TCP, reached from Windows through WSL2 localhost forwarding. Every conn
 protocol 3's handshake, and every request — `HEALTH_CHECK` included, because it answers with
 `enforcing`, the kernel version and the live lease count — proves the shared secret without sending
 it, and every answer proves itself back for its place on the connection (since 2026-09-23). Both callers read that secret through
-[`WslAgentToken`](../src/MissionController.Infrastructure.Linux/WslAgentToken.cs), once per host,
-and speak through [`WslAgentSession`](../src/MissionController.Infrastructure.Linux/WslAgentSession.cs).
+[`WslAgentToken`](../src/AmberTheory.Infrastructure.Linux/WslAgentToken.cs), once per host,
+and speak through [`WslAgentSession`](../src/AmberTheory.Infrastructure.Linux/WslAgentSession.cs).
 An unprivileged process **inside the guest** cannot read the token, and taking the port while the
 daemon is down no longer yields it: on 2026-09-13 a listener run as `nobody` received what Windows
 sent, which under protocol 2 was the token itself, and such a listener is now sent one nonce and

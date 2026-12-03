@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.QualityIsland.Contracts;
+using AmberTheory.Core.QualityIsland.Contracts;
 
-namespace MissionController.Core.QualityIsland.Oracles;
+namespace AmberTheory.Core.QualityIsland.Oracles;
 
 /// <summary>
 /// Chains multiple deterministic oracles and computes the aggregate programmatic validity score (X-Axis: [0.0, 1.0]).

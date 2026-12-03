@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// Returns a fixed identity. Intended for tests and for hosts that resolve their principal once at

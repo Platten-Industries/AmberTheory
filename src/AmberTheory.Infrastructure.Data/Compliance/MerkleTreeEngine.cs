@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Compliance;
+namespace AmberTheory.Infrastructure.Data.Compliance;
 
 public sealed class MerkleTreeEngine : IMerkleProofEngine
 {

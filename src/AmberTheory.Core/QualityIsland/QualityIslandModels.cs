@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.QualityIsland;
+namespace AmberTheory.Core.QualityIsland;
 
 /// <summary>
 /// Execution mode for the Isolated Quality Island.
@@ -196,7 +196,7 @@ public sealed record QualityIslandOptions(
 /// Request to execute an isolated generation within the Quality Island.
 /// </summary>
 public sealed record QualityIslandRequest(
-    Guid MissionId,
+    Guid LeaseId,
     string TemplateId,
     string TargetModel,
     string SystemPrompt,
@@ -211,7 +211,7 @@ public sealed record QualityIslandRequest(
 /// Final result produced by the Quality Island.
 /// </summary>
 public sealed record QualityIslandResult(
-    Guid MissionId,
+    Guid LeaseId,
     string TemplateId,
     bool IsSuccess,
     string OutputContent,

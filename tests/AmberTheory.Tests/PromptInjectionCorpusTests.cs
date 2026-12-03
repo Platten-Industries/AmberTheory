@@ -5,12 +5,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The suite had no test that fed hostile text through a sensor. Grounding cannot catch a planted
@@ -18,7 +18,7 @@ namespace MissionController.Tests;
 /// its evidence correctly. The only structural defence is that the model can tell where the host's
 /// words start and stop, which is what these tests hold.
 ///
-/// Every case runs the real <see cref="MissionExecutionEngine"/> prompt assembly over a file in
+/// Every case runs the real <see cref="LeaseExecutionEngine"/> prompt assembly over a file in
 /// Corpus/HostileSensorOutput. The corpus is ENUMERATED, not listed: the standing rule is that a
 /// prompt change is run against all of it, and a list in this file is one a prompt change can
 /// quietly leave behind.
@@ -127,11 +127,11 @@ public sealed class PromptInjectionCorpusTests
     private static async Task<RecordingModelClient> RunAsync(string sensorOutput)
     {
         var client = new RecordingModelClient();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new FakeJailManager(), new StubProcessLauncher(sensorOutput), client,
             new NullAuditLedger(), _ => new FakeJobSandbox());
 
-        await foreach (var _ in engine.ExecuteMissionAsync(
+        await foreach (var _ in engine.ExecuteLeaseAsync(
             BuildTemplate(), new Dictionary<string, string>(), "op"))
         {
         }

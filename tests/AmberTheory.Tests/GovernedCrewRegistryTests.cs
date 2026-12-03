@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using MissionController.Core.Crew;
-using MissionController.Infrastructure.Data;
+using AmberTheory.Core.Crew;
+using AmberTheory.Infrastructure.Data;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class GovernedCrewRegistryTests : IDisposable
 {

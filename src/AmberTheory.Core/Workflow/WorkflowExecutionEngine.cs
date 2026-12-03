@@ -6,11 +6,11 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Workflow;
+namespace AmberTheory.Core.Workflow;
 
 public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
 {
@@ -47,7 +47,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
     /// pass or ledger row that a mission gets. That was a second execution tier wearing the word
     /// "governed", and the workflow layer existed to protect exactly the thing it was bypassing.
     /// </summary>
-    private readonly IMissionExecutionEngine? _missionEngine;
+    private readonly ILeaseExecutionEngine? _missionEngine;
 
     private readonly ITemplateRegistry? _templateRegistry;
 
@@ -69,7 +69,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
         IModelStreamClient? modelClient = null,
         ISemanticMemoryIndex? semanticMemoryIndex = null,
         bool allowSimulatedExecution = false,
-        IMissionExecutionEngine? missionEngine = null,
+        ILeaseExecutionEngine? missionEngine = null,
         ITemplateRegistry? templateRegistry = null)
     {
         _dlpSanitizer = dlpSanitizer;
@@ -146,7 +146,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
             FailureReason: failureReason);
     }
 
-    public IAsyncEnumerable<MissionChunk> ExecuteStreamingAsync(
+    public IAsyncEnumerable<LeaseChunk> ExecuteStreamingAsync(
         WorkflowGraph graph,
         IReadOnlyDictionary<string, string> triggerPayload,
         string operatorIdentity,
@@ -161,7 +161,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
     /// the audit ledger are one identity. Minting a second id here left a run whose result could
     /// not be joined to its own ledger records.
     /// </summary>
-    private async IAsyncEnumerable<MissionChunk> ExecuteStreamingInternalAsync(
+    private async IAsyncEnumerable<LeaseChunk> ExecuteStreamingInternalAsync(
         WorkflowGraph graph,
         IReadOnlyDictionary<string, string> triggerPayload,
         string operatorIdentity,
@@ -189,9 +189,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                 cancellationToken);
         }
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             executionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"Starting governed workflow '{graph.Name}' (ID: {graph.WorkflowId}) via {graph.Trigger.Type} trigger.",
             DateTime.UtcNow);
 
@@ -214,17 +214,17 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                      activeBranch.Contains($"{e.SourceNodeId}:{e.ConditionBranch}"))))
             {
                 skippedNodes.Add(node.NodeId);
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     executionId,
-                    MissionChunkType.StatusChange,
+                    LeaseChunkType.StatusChange,
                     $"Skipping node '{node.Name}' ({node.NodeId}) — conditional branch inactive.",
                     DateTime.UtcNow);
                 continue;
             }
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 executionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"Executing node: '{node.Name}' [{node.NodeType}]",
                 DateTime.UtcNow);
             // The pump. Advancing the node's stream and handing its chunks on are deliberately
@@ -301,9 +301,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                     cancellationToken);
             }
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 executionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"Node '{node.Name}' failed: {failure.Message} The plan declares " +
                 $"{ContinueOnFailureKey}, so the run carries on.",
                 DateTime.UtcNow);
@@ -326,9 +326,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
         // A run that carried past a failed node did not complete successfully, and says so. The
         // count is the difference between a workflow that worked and one that was allowed to keep
         // going, which is exactly the distinction an operator reading the last line needs.
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             executionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             continuedFailures == 0
                 ? $"Workflow '{graph.Name}' completed successfully. Ledger record sealed."
                 : $"Workflow '{graph.Name}' completed with {continuedFailures} failed node(s) the plan declared survivable. Ledger record sealed.",
@@ -343,7 +343,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
     /// <see cref="ContinueOnFailureKey"/> mean something at the engine floor rather than only in
     /// <see cref="ProjectExecutionEngine"/>.
     /// </summary>
-    private async IAsyncEnumerable<MissionChunk> StreamNodeAsync(
+    private async IAsyncEnumerable<LeaseChunk> StreamNodeAsync(
         WorkflowNode node,
         WorkflowGraph graph,
         IReadOnlyDictionary<string, string> triggerPayload,
@@ -376,7 +376,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                     node, nodeOutputs, fieldScope, operatorIdentity, cancellationToken))
                 {
                     yield return chunk;
-                    if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+                    if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
                     {
                         nodeResult += chunk.Content;
                     }
@@ -400,7 +400,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                 await foreach (var chunk in ExecuteAgentNodeAsync(node, nodeOutputs, executionId, cancellationToken))
                 {
                     yield return chunk;
-                    if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+                    if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
                     {
                         nodeResult += chunk.Content;
                     }
@@ -419,14 +419,14 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                 var (branchOutcome, evalLog) = EvaluateConditionNode(node, nodeOutputs);
                 nodeResult = branchOutcome;
                 activeBranch.Add($"{node.NodeId}:{branchOutcome}");
-                yield return new MissionChunk(executionId, MissionChunkType.StatusChange, evalLog, DateTime.UtcNow);
+                yield return new LeaseChunk(executionId, LeaseChunkType.StatusChange, evalLog, DateTime.UtcNow);
                 break;
 
             case WorkflowNodeType.ReActAgent:
                 await foreach (var chunk in ExecuteReActAgentNodeAsync(node, nodeOutputs, executionId, cancellationToken))
                 {
                     yield return chunk;
-                    if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+                    if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
                     {
                         nodeResult += chunk.Content;
                     }
@@ -456,9 +456,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
             var dlp = _dlpSanitizer.Sanitize(nodeResult);
             if (dlp.RedactedCount > 0)
             {
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     executionId,
-                    MissionChunkType.StatusChange,
+                    LeaseChunkType.StatusChange,
                     $"[DLP] Scrubbed {dlp.RedactedCount} sensitive item(s) from node '{node.Name}' before downstream propagation.",
                     DateTime.UtcNow);
             }
@@ -482,9 +482,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                 cancellationToken);
         }
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             executionId,
-            MissionChunkType.Stdout,
+            LeaseChunkType.Stdout,
             $"Node '{node.Name}' completed: {TrimForDisplay(nodeResult)}",
             DateTime.UtcNow);
     }
@@ -503,7 +503,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
     /// Runs one governed template as a complete mission and forwards its stream into the workflow's.
     ///
     /// The mission's terminal state IS the node's terminal state, and it needs no extra plumbing to
-    /// say so: the mission engine yields a <see cref="MissionChunkType.Completed"/> chunk only when
+    /// say so: the mission engine yields a <see cref="LeaseChunkType.Completed"/> chunk only when
     /// the tool honoured its exit contract AND the analysis passed the quality gate. A mission that
     /// failed simply stops, so the absence of that chunk is the failure signal - the same signal an
     /// operator reads in the UI.
@@ -513,7 +513,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
     /// refuses a value it cannot place, the DLP pass, the ledger row - belongs to the mission and is
     /// inherited rather than reimplemented.
     /// </summary>
-    private async IAsyncEnumerable<MissionChunk> ExecuteGovernedMissionNodeAsync(
+    private async IAsyncEnumerable<LeaseChunk> ExecuteGovernedMissionNodeAsync(
         WorkflowNode node,
         IReadOnlyDictionary<string, string> nodeOutputs,
         IReadOnlyDictionary<string, string> fieldScope,
@@ -570,9 +570,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
         // mission lost the very evidence that explained why, and so did a run that carried past it.
         var evidence = new StringBuilder();
 
-        await foreach (var chunk in _missionEngine.ExecuteMissionAsync(template, parameters, operatorIdentity, ct))
+        await foreach (var chunk in _missionEngine.ExecuteLeaseAsync(template, parameters, operatorIdentity, ct))
         {
-            if (chunk.ChunkType == MissionChunkType.Completed)
+            if (chunk.ChunkType == LeaseChunkType.Completed)
             {
                 completed = true;
                 // Swallowed on purpose: one node finishing is not the workflow finishing, and a
@@ -580,7 +580,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                 continue;
             }
 
-            if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+            if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
             {
                 evidence.Append(chunk.Content);
             }
@@ -721,7 +721,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
         return ($"[SIMULATED_SANDBOX:{activeRuntime}] Executed script: {command}", 0, false);
     }
 
-    private async IAsyncEnumerable<MissionChunk> ExecuteReActAgentNodeAsync(
+    private async IAsyncEnumerable<LeaseChunk> ExecuteReActAgentNodeAsync(
         WorkflowNode node,
         IReadOnlyDictionary<string, string> nodeOutputs,
         Guid executionId,
@@ -740,9 +740,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
         var allowedTools = toolsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var visitedTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             executionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"[ReAct Agent: {node.Name}] Initializing governed loop. Budget: {maxSteps} steps. Allowed tools: [{string.Join(", ", allowedTools)}].",
             DateTime.UtcNow);
 
@@ -753,9 +753,9 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
             var availableTools = allowedTools.Where(t => !visitedTools.Contains(t)).ToList();
             if (availableTools.Count == 0)
             {
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     executionId,
-                    MissionChunkType.StatusChange,
+                    LeaseChunkType.StatusChange,
                     $"[ReAct Agent: {node.Name}] All candidate tools evaluated. Exiting loop early.",
                     DateTime.UtcNow);
                 break;
@@ -765,7 +765,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
             visitedTools.Add(selectedTool);
 
             string stepThought = $"Thought {step}: Querying diagnostic tool '{selectedTool}' under sandbox boundaries.";
-            yield return new MissionChunk(executionId, MissionChunkType.AiToken, stepThought + "\n", DateTime.UtcNow);
+            yield return new LeaseChunk(executionId, LeaseChunkType.AiToken, stepThought + "\n", DateTime.UtcNow);
 
             // Confined execution of the tool. The probe echoes a fixed line rather than reading any
             // real telemetry - this loop is a placeholder for GovernedInvestigationLoop, which does
@@ -790,17 +790,17 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                 scrubbedOutput = dlp.SanitizedContent;
             }
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 executionId,
-                MissionChunkType.Stdout,
+                LeaseChunkType.Stdout,
                 $"[ReAct Observation: {selectedTool}] {scrubbedOutput.Trim()}",
                 DateTime.UtcNow);
 
             if (node.Configuration.TryGetValue("StopCondition", out var stopCond) && scrubbedOutput.Contains(stopCond, StringComparison.OrdinalIgnoreCase))
             {
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     executionId,
-                    MissionChunkType.StatusChange,
+                    LeaseChunkType.StatusChange,
                     $"[ReAct Agent: {node.Name}] Early termination condition met: '{stopCond}'.",
                     DateTime.UtcNow);
                 break;
@@ -808,7 +808,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
         }
 
         string finalVerdict = $"[ReAct Agent Final Synthesis] Goal '{goal}' evaluated across {visitedTools.Count} tool iteration(s). Confined zero-trust boundary maintained.";
-        yield return new MissionChunk(executionId, MissionChunkType.AiToken, finalVerdict, DateTime.UtcNow);
+        yield return new LeaseChunk(executionId, LeaseChunkType.AiToken, finalVerdict, DateTime.UtcNow);
     }
 
     private async Task<string> ExecuteMemoryStoreNodeAsync(
@@ -837,7 +837,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
 
         if (_semanticMemoryIndex != null)
         {
-            await _semanticMemoryIndex.IndexMissionDocumentAsync(executionId, key, content, ct);
+            await _semanticMemoryIndex.IndexLeaseDocumentAsync(executionId, key, content, ct);
             return $"[MEMORY_STORED] Key: '{key}' | Document Length: {content.Length} chars | Vector: 128-dim cosine hashed.";
         }
 
@@ -867,7 +867,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
 
         if (_semanticMemoryIndex != null)
         {
-            var results = await _semanticMemoryIndex.SearchSimilarMissionsAsync(query, topK, minScore, ct);
+            var results = await _semanticMemoryIndex.SearchSimilarLeasesAsync(query, topK, minScore, ct);
             var sb = new StringBuilder();
             // This node's output is substituted into later nodes, model prompts included, so it
             // carries the same header and the same fence rule as every other recall site: what a
@@ -975,7 +975,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
                     return m.Value;
                 });
 
-    private async IAsyncEnumerable<MissionChunk> ExecuteAgentNodeAsync(
+    private async IAsyncEnumerable<LeaseChunk> ExecuteAgentNodeAsync(
         WorkflowNode node,
         IReadOnlyDictionary<string, string> nodeOutputs,
         Guid executionId,
@@ -1005,7 +1005,7 @@ public sealed class WorkflowExecutionEngine : IWorkflowExecutionEngine
         var model = node.TargetModel ?? "claude-sonnet-5";
         await foreach (var token in _modelClient.StreamAnalysisAsync(model, "You are a governed workflow specialist.", fullPrompt, ct))
         {
-            yield return new MissionChunk(executionId, MissionChunkType.AiToken, token, DateTime.UtcNow);
+            yield return new LeaseChunk(executionId, LeaseChunkType.AiToken, token, DateTime.UtcNow);
         }
     }
 

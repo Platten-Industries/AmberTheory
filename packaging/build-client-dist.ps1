@@ -100,7 +100,7 @@ if ($SkipTests) {
     Write-Host '[2/8] tests: SKIPPED by request' -ForegroundColor Yellow
 } else {
     Write-Host "[2/8] tests: building and running the suite ($Configuration)" -ForegroundColor Cyan
-    & $dotnet test "$root\tests\MissionController.Tests\MissionController.Tests.csproj" -c $Configuration --nologo -v q
+    & $dotnet test "$root\tests\AmberTheory.Tests\AmberTheory.Tests.csproj" -c $Configuration --nologo -v q
     if ($LASTEXITCODE -ne 0) { Fail "the test suite failed (exit $LASTEXITCODE); no package is produced from a red tree" }
 }
 
@@ -108,8 +108,8 @@ if ($SkipTests) {
 # Publish. -o writes straight into the stage; no bin\ mirroring step to get subtly wrong.
 # DebugType=none keeps symbols out of the published set; the check below proves it.
 # ------------------------------------------------------------------------------------------------
-Write-Host "[3/8] publishing MissionController.UI ($Configuration, $Runtime, self-contained, unpackaged)" -ForegroundColor Cyan
-& $dotnet publish "$root\src\MissionController.UI\MissionController.UI.csproj" `
+Write-Host "[3/8] publishing AmberTheory.UI ($Configuration, $Runtime, self-contained, unpackaged)" -ForegroundColor Cyan
+& $dotnet publish "$root\src\AmberTheory.UI\AmberTheory.UI.csproj" `
     -c $Configuration `
     -r $Runtime `
     --self-contained true `
@@ -127,7 +127,7 @@ if ($LASTEXITCODE -ne 0) { Fail "publish failed with exit code $LASTEXITCODE" }
 # Verify the publish is what the package claims: a console that needs nothing installed.
 # ------------------------------------------------------------------------------------------------
 Write-Host '[4/8] checking the publish is self-contained and stripped' -ForegroundColor Cyan
-$exe = Join-Path $appDir 'MissionController.UI.exe'
+$exe = Join-Path $appDir 'AmberTheory.UI.exe'
 if (-not (Test-Path $exe)) { Fail "publish reported success but produced no $exe" }
 
 $markers = @{
@@ -137,7 +137,7 @@ $markers = @{
     'Microsoft.WinUI.dll'                      = 'WinUI 3'
     'e_sqlite3.dll'                            = 'native SQLite for the audit ledger'
     'Microsoft.Graphics.Canvas.dll'            = 'Win2D'
-    'MissionController.UI.pri'                 = 'XAML resource index'
+    'AmberTheory.UI.pri'                 = 'XAML resource index'
 }
 foreach ($name in $markers.Keys) {
     if (-not (Test-Path (Join-Path $appDir $name))) {
@@ -274,9 +274,9 @@ Write-Host '[7/8] writing VERSION.txt and SHA256SUMS.txt' -ForegroundColor Cyan
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 # Package versions from the publish's own manifests: the DLL version resources say "2.0" for the
 # App SDK bootstrapper and a build number for coreclr, neither of which is what a reader wants.
-$depsJson = Get-Content (Join-Path $appDir 'MissionController.UI.deps.json') -Raw | ConvertFrom-Json
+$depsJson = Get-Content (Join-Path $appDir 'AmberTheory.UI.deps.json') -Raw | ConvertFrom-Json
 $appSdk = ($depsJson.libraries.PSObject.Properties.Name | Where-Object { $_ -like 'Microsoft.WindowsAppSDK/*' } | Select-Object -First 1) -replace '^.*/', ''
-$runtimeConfig = Get-Content (Join-Path $appDir 'MissionController.UI.runtimeconfig.json') -Raw | ConvertFrom-Json
+$runtimeConfig = Get-Content (Join-Path $appDir 'AmberTheory.UI.runtimeconfig.json') -Raw | ConvertFrom-Json
 $netRuntime = ($runtimeConfig.runtimeOptions.includedFrameworks | Where-Object { $_.name -eq 'Microsoft.NETCore.App' } | Select-Object -First 1).version
 if (-not $appSdk -or -not $netRuntime) { Fail 'the publish manifests do not name the bundled runtime versions' }
 $fileCount = (Get-ChildItem $appDir -Recurse -File).Count
@@ -344,7 +344,7 @@ if ($InstallToApp) {
     # A running console holds its own files open, and a mission in flight is writing to the ledger.
     # Refused rather than stopped: killing the app mid-mission to save a prompt is the wrong trade,
     # and a half-copied App directory is the failure this whole script exists to prevent.
-    $running = Get-Process -Name 'MissionController.UI' -ErrorAction SilentlyContinue
+    $running = Get-Process -Name 'AmberTheory.UI' -ErrorAction SilentlyContinue
     if ($running) {
         Fail ("AmberTheory is running (process $($running.Id -join ', ')), so $appDir cannot be replaced while " +
               'its files are open. Close the console - let any mission finish first - and run this again. ' +
@@ -381,5 +381,5 @@ if ($InstallToApp) {
     # to keep in step by hand.
     Remove-Item $stage -Recurse -Force
     Write-Host "installed: $appDir  ($($installed.Count) files verified by hash; the staging copy has been removed)"
-    Write-Host "launch   : $appDir\MissionController.UI.exe"
+    Write-Host "launch   : $appDir\AmberTheory.UI.exe"
 }

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
 namespace AmberTheoryMcp;
 

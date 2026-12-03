@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Xml.Linq;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Turns <c>docs/AmberTheory-Field-Guide.html</c> into <c>docs/TUTORIAL.md</c>.

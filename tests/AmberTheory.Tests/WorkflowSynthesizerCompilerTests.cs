@@ -4,13 +4,13 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.Workflow;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Workflow;
+using AmberTheory.Infrastructure.Data.Catalog;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The synthesiser compiles a sentence into a governed plan, or it refuses. Everything here is about

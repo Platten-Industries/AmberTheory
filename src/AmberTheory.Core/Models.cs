@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
+using AmberTheory.Core.Enums;
 
-namespace MissionController.Core.Models;
+namespace AmberTheory.Core.Models;
 
 public record EgressRule(
     string AllowedFqdn,
@@ -89,7 +89,7 @@ public record TemplateOutputContract(
     // findings: written into the schema the model is shown, and required by the quality island. A
     // template asking for its own second object competed with the engine's "nothing after it" rule
     // and lost (trends-brief-composer, 2026-10-20). Omitted when null so every template without any
-    // keeps the hash its recordings were made against (MissionRunFacts.HashTemplate).
+    // keeps the hash its recordings were made against (LeaseRunFacts.HashTemplate).
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<TemplateResponseField>? ResponseFields = null);
 
@@ -377,9 +377,9 @@ public record ProjectTemplate(
     }
 }
 
-public record MissionChunk(
-    Guid MissionId,
-    MissionChunkType ChunkType,
+public record LeaseChunk(
+    Guid LeaseId,
+    LeaseChunkType ChunkType,
     string Content,
     DateTime TimestampUtc,
     string? AssociatedHash = null,
@@ -389,7 +389,7 @@ public record MissionChunk(
 public record AuditLogEntry(
     long Id,
     DateTime TimestampUtc,
-    Guid MissionId,
+    [property: JsonPropertyName("MissionId")] Guid LeaseId,
     string TemplateId,
     string Action,
     string Details,
@@ -487,7 +487,7 @@ public record SiemConfiguration(
     bool UseTls = true,
     string? WorkspaceId = null,
     string? SharedKey = null,
-    string LogType = "MissionControllerAudit",
+    string LogType = "AmberTheoryAudit",
     int Facility = 16,
     int DefaultSeverity = 6)
 {

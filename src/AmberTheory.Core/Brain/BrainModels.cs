@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Brain;
+namespace AmberTheory.Core.Brain;
 
 public enum HypothesisStatus
 {

@@ -2,14 +2,14 @@ using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text.Json;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Linux;
-using MissionController.Host;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Host;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class ManagedBridgeTests
 {
@@ -43,7 +43,7 @@ public sealed class ManagedBridgeTests
             Assert.DoesNotContain("private-path", response.Error!.Message);
             Assert.Equal(0, host.Executor.Calls);
             // The caller learns which failure it was and where; the service's administrator learns the rest.
-            Assert.Contains("(IOException at MissionController.Tests.ManagedBridgeTests+Ledger.AppendLogAsync)", response.Error.Message);
+            Assert.Contains("(IOException at AmberTheory.Tests.ManagedBridgeTests+Ledger.AppendLogAsync)", response.Error.Message);
             Assert.Contains("System.IO.IOException: private-path", File.ReadAllText(log));
 
             // A log that cannot be written says so, rather than leaving the failure without a trace.
@@ -198,11 +198,11 @@ public sealed class ManagedBridgeTests
 
     private static ManagedLeaseRequest DesktopLease()
     {
-        var template = MissionController.Infrastructure.Data.Catalog.GovernedTemplateCatalog.All
+        var template = AmberTheory.Infrastructure.Data.Catalog.GovernedTemplateCatalog.All
             .Single(t => t.TemplateId == "linux-guest-identity");
         Guid mission = Guid.NewGuid();
         LeaseSpec lease = new TemplatePolicyCompiler().CompileTemplatePolicy(template, mission,
-            $"{LinuxLeaseSubstrate.DefaultMissionsRoot}/{mission:N}");
+            $"{LinuxLeaseSubstrate.DefaultGuestWorkspacesRoot}/{mission:N}");
         return new ManagedLeaseRequest(lease, template.Tool.ExecutablePath, new[] { "/etc/os-release" });
     }
 
@@ -224,7 +224,7 @@ public sealed class ManagedBridgeTests
         Assert.Equal("hi", result.Process.StandardOutput);
         Assert.Null(result.Process.Lease); // No daemon measurement must remain unknown, never fabricated.
         Assert.Equal(1, host.Executor.Calls);
-        Assert.Equal(request.Lease.MissionId, host.Ledger.Entries.Last().MissionId);
+        Assert.Equal(request.Lease.LeaseId, host.Ledger.Entries.Last().LeaseId);
         Assert.All(host.Ledger.Entries, entry => Assert.Equal(Caller.ToLedgerIdentity(), entry.OperatorIdentity));
         Assert.Equal("MANAGED_CALL_ADMITTED", host.Ledger.Entries[0].Action);
     }
@@ -292,7 +292,7 @@ public sealed class ManagedBridgeTests
             return Task.CompletedTask;
         }
         public Task<IReadOnlyList<AuditLogEntry>> GetAuditLogsAsync(Guid? missionId = null, int limit = 100, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<AuditLogEntry>>(Entries.Where(x => missionId is null || x.MissionId == missionId).Reverse().Take(limit).ToArray());
+            Task.FromResult<IReadOnlyList<AuditLogEntry>>(Entries.Where(x => missionId is null || x.LeaseId == missionId).Reverse().Take(limit).ToArray());
         public Task<bool> VerifyLedgerIntegrityAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
     private sealed class Executor(Ledger ledger) : ILeasedExecutor

@@ -6,13 +6,13 @@ using System.Security;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Windows.Copilot;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Windows.Copilot;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class CopilotSafetySubstrateTests
 {
@@ -206,7 +206,7 @@ public class CopilotSafetySubstrateTests
             _defaultPolicy);
         Assert.False(refused.IsSuccess);
         Assert.True(refused.PolicyBlocked);
-        Assert.Equal(MissionController.Core.BoundedViolationLog.DefaultCapacity + 1, refused.Violations.Count);
+        Assert.Equal(AmberTheory.Core.BoundedViolationLog.DefaultCapacity + 1, refused.Violations.Count);
         Assert.Equal("KERNEL_BPF_LSM_NOT_LISTED", refused.Violations[^1].ViolationType);
         Assert.Contains("5 further refusal(s)", refused.Violations[^1].Description);
     }

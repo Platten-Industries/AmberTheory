@@ -14,13 +14,13 @@
 
   <ItemGroup>
     <!-- The wsl.exe probe's budget is reachable from the suite so its timeout path runs in milliseconds. -->
-    <InternalsVisibleTo Include="MissionController.Tests" />
+    <InternalsVisibleTo Include="AmberTheory.Tests" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MissionController.Core\MissionController.Core.csproj" />
-    <ProjectReference Include="..\MissionController.Infrastructure.Data\MissionController.Infrastructure.Data.csproj" />
-    <ProjectReference Include="..\MissionController.Infrastructure.Linux\MissionController.Infrastructure.Linux.csproj" />
+    <ProjectReference Include="..\AmberTheory.Core\AmberTheory.Core.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Data\AmberTheory.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Linux\AmberTheory.Infrastructure.Linux.csproj" />
   </ItemGroup>
 
   <!--

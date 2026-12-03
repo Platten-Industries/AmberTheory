@@ -6,11 +6,11 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Network.Siem;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Network.Siem;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class SiemTransportInvariantTests
 {

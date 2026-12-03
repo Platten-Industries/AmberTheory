@@ -13,8 +13,8 @@ A lease crosses three boundaries, and each has a different kind of contract:
 | Boundary | Carried as | Held to the code by |
 | --- | --- | --- |
 | **A.** Kernel ↔ daemon | C structs in BPF map keys and a ring buffer record | `#[repr(C)]` mirrors in [`lease.rs`](../native/ambertheory-agent/src/lease.rs) and [`violation.rs`](../native/ambertheory-agent/src/violation.rs), with `const` size assertions that fail the build |
-| **B.** Daemon ↔ bridge | Newline-delimited JSON over loopback TCP, protocol 3 | HMAC test vectors asserted on both sides: [`auth.rs`](../native/ambertheory-agent/src/auth.rs) and [`WslAgentSessionTests`](../tests/MissionController.Tests/WslAgentSessionTests.cs) |
-| **C.** Bridge ↔ control plane | C# records in `MissionController.Core` | [`WslLeasedExecutorWireTests`](../tests/MissionController.Tests/WslLeasedExecutorWireTests.cs), which drive the bridge against a stand-in daemon |
+| **B.** Daemon ↔ bridge | Newline-delimited JSON over loopback TCP, protocol 3 | HMAC test vectors asserted on both sides: [`auth.rs`](../native/ambertheory-agent/src/auth.rs) and [`WslAgentSessionTests`](../tests/AmberTheory.Tests/WslAgentSessionTests.cs) |
+| **C.** Bridge ↔ control plane | C# records in `AmberTheory.Core` | [`WslLeasedExecutorWireTests`](../tests/AmberTheory.Tests/WslLeasedExecutorWireTests.cs), which drive the bridge against a stand-in daemon |
 
 Only what a test or a build assertion holds is written here as a guarantee. Everything else is a
 description of the code as it stands, and the last section lists what the protocol does **not**
@@ -272,12 +272,12 @@ and `doctor` prints it. A transport that carries peer identity is still separate
 
 ## C. Bridge ↔ control plane: the C# records
 
-Defined in [`Interfaces.cs`](../src/MissionController.Core/Interfaces.cs); mapped to the envelope
-by [`WslLeasedExecutor`](../src/MissionController.Infrastructure.Linux/WslLeasedExecutor.cs).
+Defined in [`Interfaces.cs`](../src/AmberTheory.Core/Interfaces.cs); mapped to the envelope
+by [`WslLeasedExecutor`](../src/AmberTheory.Infrastructure.Linux/WslLeasedExecutor.cs).
 
 | `LeaseSpec` | Envelope field | Note |
 | --- | --- | --- |
-| `MissionId` (Guid) | `missionId` | `D` format |
+| `LeaseId` (Guid) | `missionId` | `D` format |
 | `WorkingDirectory` | `workingDirectory` | |
 | `AllowNetwork` | `allowNetwork` | |
 | `AllowedEgressIps` | `allowedEgressIps` | |

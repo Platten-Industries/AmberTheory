@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// Last-resort crash sink for failures that kill the process before any UI exists.

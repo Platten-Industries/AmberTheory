@@ -8,11 +8,11 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Network.Edr;
+namespace AmberTheory.Infrastructure.Network.Edr;
 
 [SupportedOSPlatform("windows")]
 public sealed class EdrIngestionBridge : IEdrIngestionBridge

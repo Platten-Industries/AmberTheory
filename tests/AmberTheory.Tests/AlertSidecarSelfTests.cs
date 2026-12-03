@@ -1,7 +1,7 @@
 extern alias sidecar;
 using sidecar::AmberTheory.AlertSidecar;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The alert sidecar's own checks, run by the suite rather than only by

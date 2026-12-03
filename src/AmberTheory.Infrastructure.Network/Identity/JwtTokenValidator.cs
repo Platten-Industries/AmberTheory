@@ -7,10 +7,10 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Network.Identity;
+namespace AmberTheory.Infrastructure.Network.Identity;
 
 public sealed class JwtTokenValidator : ITokenValidator
 {

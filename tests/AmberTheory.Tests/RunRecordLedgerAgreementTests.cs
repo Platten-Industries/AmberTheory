@@ -7,14 +7,14 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Whether a bundle agrees with the ledger it claims to have come out of.
@@ -50,9 +50,9 @@ public class RunRecordLedgerAgreementTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
-    private static MissionRunFacts Facts(Guid missionId) => new()
+    private static LeaseRunFacts Facts(Guid missionId) => new()
     {
-        MissionId = missionId,
+        LeaseId = missionId,
         TemplateId = "net-dns-audit",
         TemplateSha256 = "sha256:" + new string('b', 64),
         Principal = "windows:Operator Atlas [S-1-5-21-7] via console",
@@ -69,7 +69,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     /// A mission with rows worth leaving out. KERNEL_VIOLATION is the row an exporter with something
     /// to hide would drop, which is why the short-bundle cases below drop exactly that one.
     /// </summary>
-    private async Task<(SqliteChainedAuditLedger Ledger, Guid MissionId)> LedgerWithMissionAsync()
+    private async Task<(SqliteChainedAuditLedger Ledger, Guid LeaseId)> LedgerWithLeaseAsync()
     {
         string dbPath = Path.Combine(_dir, $"{Guid.NewGuid():N}.db");
         _dbs.Add(dbPath);
@@ -81,7 +81,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
         await ledger.AppendLogAsync(missionId, facts.TemplateId, "MISSION_INITIATED", "Template: DNS audit", facts.Principal);
         await ledger.AppendLogAsync(missionId, facts.TemplateId, "KERNEL_VIOLATION", "-EPERM connect 8.8.8.8:53", facts.Principal);
         await ledger.AppendLogAsync(missionId, facts.TemplateId, "TOOL_EXECUTION_COMPLETED", "ExitCode: 0", facts.Principal);
-        await ledger.AppendLogAsync(missionId, facts.TemplateId, MissionRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
+        await ledger.AppendLogAsync(missionId, facts.TemplateId, LeaseRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
         return (ledger, missionId);
     }
 
@@ -92,10 +92,10 @@ public class RunRecordLedgerAgreementTests : IDisposable
         return RunRecordKeyFile.Load(keyPath);
     }
 
-    private static MissionRunRecordAssembler AssemblerFor(IAuditLedger ledger, IRunRecordSigner? signer)
+    private static LeaseRunRecordAssembler AssemblerFor(IAuditLedger ledger, IRunRecordSigner? signer)
     {
         var merkle = new MerkleTreeEngine();
-        return new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
+        return new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
     }
 
     private static RunRecordLedgerVerifier VerifierFor(IAuditLedger ledger, IRunRecordSigner? hostSigner = null) =>
@@ -117,7 +117,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task AGoodBundle_AgreesWithTheLedgerItCameFrom()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
         using var signer = NewSigner(_dir);
 
         string bundle = await AssemblerFor(ledger, signer).AssembleAndExportBundleAsync(missionId, _dir);
@@ -127,7 +127,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
         // them mean anything.
         AssertPassedExcept(result);
         Assert.True(result.Agrees, result.Verdict);
-        Assert.Equal(missionId, result.MissionId);
+        Assert.Equal(missionId, result.LeaseId);
         Assert.Contains("this host's own run record key", Check(result, "bundle-signature").Detail);
         Assert.Contains("All 4 of the mission's rows", Check(result, "bundle-holds-every-row").Detail);
     }
@@ -135,7 +135,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task TheBundleCarriesAnAnchorNamingEveryRowTheLedgerHeld()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
 
         string bundle = await AssemblerFor(ledger, null).AssembleAndExportBundleAsync(missionId, _dir);
 
@@ -152,8 +152,8 @@ public class RunRecordLedgerAgreementTests : IDisposable
             new JsonSerializerOptions());
 
         Assert.NotNull(anchor);
-        Assert.Equal(4, anchor!.MissionEntries.Count);
-        Assert.Contains(anchor.MissionEntries, e => e.Action == "KERNEL_VIOLATION");
+        Assert.Equal(4, anchor!.LeaseEntries.Count);
+        Assert.Contains(anchor.LeaseEntries, e => e.Action == "KERNEL_VIOLATION");
         Assert.True(anchor.LedgerVerifiedAtExport);
         Assert.Equal(4, anchor.HeadEntryId);
         Assert.Equal(SqliteChainedAuditLedger.UnkeyedVersion, anchor.ChainHashVersion);
@@ -167,7 +167,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task AShortBundle_IsCaught_EvenThoughEverythingInsideItAgrees()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
         using var signer = NewSigner(_dir);
 
         var merkle = new MerkleTreeEngine();
@@ -187,7 +187,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
         };
 
         string bundle = await new ComplianceArchiveExporter(merkle, signer)
-            .ExportMissionRunRecordPackageAsync(shortRecord, kept, _dir, CancellationToken.None,
+            .ExportLeaseRunRecordPackageAsync(shortRecord, kept, _dir, CancellationToken.None,
                 await ledger.ReadAnchorAsync(missionId));
 
         var result = await VerifierFor(ledger, signer).VerifyAsync(bundle);
@@ -205,7 +205,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task AShortBundleWithAShortAnchor_IsCaughtTwice()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
         using var signer = NewSigner(_dir);
 
         var merkle = new MerkleTreeEngine();
@@ -218,11 +218,11 @@ public class RunRecordLedgerAgreementTests : IDisposable
         // shortening a bundle would do next.
         var trimmed = honest! with
         {
-            MissionEntries = honest.MissionEntries.Where(e => e.Action != "KERNEL_VIOLATION").ToList()
+            LeaseEntries = honest.LeaseEntries.Where(e => e.Action != "KERNEL_VIOLATION").ToList()
         };
 
         string bundle = await new ComplianceArchiveExporter(merkle, signer)
-            .ExportMissionRunRecordPackageAsync(
+            .ExportLeaseRunRecordPackageAsync(
                 record with { Integrity = record.Integrity with { MerkleRootHash = merkle.BuildTree(kept).RootHash, TotalAuditEntries = kept.Count } },
                 kept, _dir, CancellationToken.None, trimmed);
 
@@ -235,8 +235,8 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task ABundleFromAnotherLedger_IsNotCheckedAgainstThisOne()
     {
-        var (source, missionId) = await LedgerWithMissionAsync();
-        var (other, _) = await LedgerWithMissionAsync();
+        var (source, missionId) = await LedgerWithLeaseAsync();
+        var (other, _) = await LedgerWithLeaseAsync();
 
         string bundle = await AssemblerFor(source, null).AssembleAndExportBundleAsync(missionId, _dir);
         var result = await VerifierFor(other).VerifyAsync(bundle);
@@ -253,13 +253,13 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task AnUnanchoredBundle_SaysSo_RatherThanPassing()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
         var merkle = new MerkleTreeEngine();
 
         var entries = await ledger.GetAuditLogsAsync(missionId, 100);
         var record = await AssemblerFor(ledger, null).AssembleRunRecordAsync(missionId);
         string bundle = await new ComplianceArchiveExporter(merkle)
-            .ExportMissionRunRecordPackageAsync(record, entries, _dir, CancellationToken.None, anchor: null);
+            .ExportLeaseRunRecordPackageAsync(record, entries, _dir, CancellationToken.None, anchor: null);
 
         var result = await VerifierFor(ledger).VerifyAsync(bundle);
 
@@ -272,7 +272,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task ABundleEditedAfterSigning_FailsOnTheSignature()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
         using var signer = NewSigner(_dir);
 
         string bundle = await AssemblerFor(ledger, signer).AssembleAndExportBundleAsync(missionId, _dir);
@@ -303,7 +303,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task ABundleSignedByAnotherKey_IsNotThisHosts_WhateverKeyIdItDeclares()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
         using var host = NewSigner(_dir);
         using var forger = NewSigner(_dir);
 
@@ -342,7 +342,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task AnUnsignedBundle_IsNotTreatedAsSigned()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
 
         string bundle = await AssemblerFor(ledger, null).AssembleAndExportBundleAsync(missionId, _dir);
         var result = await VerifierFor(ledger).VerifyAsync(bundle);
@@ -359,7 +359,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
     [Fact]
     public async Task ARowAppendedAfterTheExport_ShowsUpAsADisagreementNotAsTampering()
     {
-        var (ledger, missionId) = await LedgerWithMissionAsync();
+        var (ledger, missionId) = await LedgerWithLeaseAsync();
         using var signer = NewSigner(_dir);
 
         string bundle = await AssemblerFor(ledger, signer).AssembleAndExportBundleAsync(missionId, _dir);

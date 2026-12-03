@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Runtime.Versioning;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 [SupportedOSPlatform("windows")]
 public sealed record ManagedBridgeConfiguration(

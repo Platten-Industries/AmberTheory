@@ -2,9 +2,9 @@ using System;
 using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
+using AmberTheory.Core;
 
-namespace MissionController.Infrastructure.Windows.Security;
+namespace AmberTheory.Infrastructure.Windows.Security;
 
 /// <summary>
 /// Resolves the operator from the Windows logon session the process is running under.

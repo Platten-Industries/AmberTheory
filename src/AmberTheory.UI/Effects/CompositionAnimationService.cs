@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI.Composition;
 using Windows.UI.ViewManagement;
 
-namespace MissionController.UI.Effects;
+namespace AmberTheory.UI.Effects;
 
 /// <summary>
 /// Describes a compositor-owned transition. Null values leave the matching

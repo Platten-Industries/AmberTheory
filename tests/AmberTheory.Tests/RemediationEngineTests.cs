@@ -5,21 +5,21 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Templates;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Remediation;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Templates;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Remediation;
+using AmberTheory.Infrastructure.Windows.Security;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class RemediationEngineTests
 {

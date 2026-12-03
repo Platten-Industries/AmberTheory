@@ -1,6 +1,6 @@
 using System;
 
-namespace MissionController.Core.Models;
+namespace AmberTheory.Core.Models;
 
 /// <summary>
 /// Layer 10 - Retention policy.

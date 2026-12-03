@@ -8,19 +8,19 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Identity;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The wedge, end to end: an outside agent calls the MCP tool, and what it did is assemblable as a
@@ -108,10 +108,10 @@ public class McpRunRecordTests : IDisposable
         }
     }
 
-    private static MissionRunRecordAssembler AssemblerFor(IAuditLedger ledger)
+    private static LeaseRunRecordAssembler AssemblerFor(IAuditLedger ledger)
     {
         var merkle = new MerkleTreeEngine();
-        return new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle));
+        return new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle));
     }
 
     private static McpJsonRpcMessage ToolCall(object arguments, string tool) => new()
@@ -133,7 +133,7 @@ public class McpRunRecordTests : IDisposable
     /// The pointer the caller is handed. Parsing it rather than reading the ledger is the point: an
     /// agent that cannot find the mission id in what it was told cannot ask for the bundle either.
     /// </summary>
-    private static Guid MissionIdIn(string toolText)
+    private static Guid LeaseIdIn(string toolText)
     {
         var match = Regex.Match(toolText, @"\[AMBERTHEORY RUN RECORD\] mission ([0-9a-fA-F-]{36})");
         Assert.True(match.Success, $"The tool result names no run record:\n{toolText}");
@@ -168,7 +168,7 @@ public class McpRunRecordTests : IDisposable
 
         var response = await handler.ProcessMessageAsync(ToolCall(arguments,
             requestShape == "run_code" ? "run_code" : "run_command"));
-        var missionId = MissionIdIn(TextOf(response));
+        var missionId = LeaseIdIn(TextOf(response));
         if (requestShape == "refused")
         {
             Assert.Null(executor.LastLease);
@@ -189,7 +189,7 @@ public class McpRunRecordTests : IDisposable
             Assert.DoesNotContain(password, entry.Details);
             Assert.DoesNotContain(keyMaterial, entry.Details);
         });
-        var facts = JsonSerializer.Deserialize<MissionRunFacts>(entries.Single(e => e.Action == MissionRunFacts.LedgerAction).Details)!;
+        var facts = JsonSerializer.Deserialize<LeaseRunFacts>(entries.Single(e => e.Action == LeaseRunFacts.LedgerAction).Details)!;
         Assert.Contains("[SECRET_REF:", facts.CommandLine);
         Assert.Contains("[REDACTED_SECRET]", facts.CommandLine);
         Assert.True(facts.RedactionCount >= 2);
@@ -204,7 +204,7 @@ public class McpRunRecordTests : IDisposable
         File.WriteAllText(keyPath, RunRecordKeyFile.NewKeyPem(out _));
         using var signer = RunRecordKeyFile.Load(keyPath);
         var merkle = new MerkleTreeEngine();
-        var assembler = new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
+        var assembler = new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
         string bundle = await assembler.AssembleAndExportBundleAsync(missionId, _exportDirectory);
 
         // Checking just the record misses the duplicate facts inside audit_chain and merkle_proofs.
@@ -264,12 +264,12 @@ public class McpRunRecordTests : IDisposable
         Assert.Equal(new[] { secret }, executor.LastArgv);
         Assert.DoesNotContain(secret, response.Result!.Value.GetRawText());
         Assert.Contains("KERNEL VIOLATION CONTAINMENT REPORT", TextOf(response));
-        var missionId = MissionIdIn(TextOf(response));
+        var missionId = LeaseIdIn(TextOf(response));
         var entries = await ledger.GetAuditLogsAsync(null, 100);
         Assert.Contains(entries, e => e.Action == "EXTERNAL_TRACE_CORRELATED");
         Assert.All(entries, entry => Assert.DoesNotContain(secret, entry.Details));
         var record = await AssemblerFor(ledger).AssembleRunRecordAsync(missionId);
-        Assert.Equal(MissionRunFacts.HashLease(executor.LastLease), record.RequestIdentity.PolicyVersionOrHash);
+        Assert.Equal(LeaseRunFacts.HashLease(executor.LastLease), record.RequestIdentity.PolicyVersionOrHash);
         Assert.Contains("Credential", record.Outcome.RedactedCategories);
         if (sensitiveReceipt)
         {
@@ -313,7 +313,7 @@ public class McpRunRecordTests : IDisposable
         Assert.Equal(new[] { secret }, executor.LastArgv);
         Assert.DoesNotContain(secret, TextOf(response));
         Assert.Contains("[REDACTED_SANITIZATION_FAILURE]", TextOf(response));
-        var missionId = MissionIdIn(TextOf(response));
+        var missionId = LeaseIdIn(TextOf(response));
         var entries = await ledger.GetAuditLogsAsync(missionId, 100);
         Assert.All(entries, entry => Assert.DoesNotContain(secret, entry.Details));
         var record = await AssemblerFor(ledger).AssembleRunRecordAsync(missionId);
@@ -339,18 +339,18 @@ public class McpRunRecordTests : IDisposable
         }, "run_command"));
 
         string text = TextOf(response);
-        var missionId = MissionIdIn(text);
+        var missionId = LeaseIdIn(text);
 
         var record = await AssemblerFor(ledger).AssembleRunRecordAsync(missionId);
 
-        Assert.Equal(missionId, record.RequestIdentity.MissionId);
+        Assert.Equal(missionId, record.RequestIdentity.LeaseId);
         Assert.Equal(actor.ToLedgerIdentity(), record.RequestIdentity.Principal);
         Assert.All(await ledger.GetAuditLogsAsync(missionId, 100), entry => Assert.Equal(actor.ToLedgerIdentity(), entry.OperatorIdentity));
 
         // The policy in force was the lease, named by its content. A record whose policy field says
         // "run_command" names the tool, not the envelope, and two calls with different egress would
         // be indistinguishable in the evidence.
-        Assert.Equal(MissionRunFacts.HashLease(executor.LastLease!), record.RequestIdentity.PolicyVersionOrHash);
+        Assert.Equal(LeaseRunFacts.HashLease(executor.LastLease!), record.RequestIdentity.PolicyVersionOrHash);
 
         Assert.Equal("/bin/uname", record.EffectivePermission.ExecutablePath);
         Assert.Equal("-r", record.EffectivePermission.CommandLine);
@@ -399,7 +399,7 @@ public class McpRunRecordTests : IDisposable
         var doc = JsonDocument.Parse(response.Result!.Value.GetRawText());
         Assert.True(doc.RootElement.GetProperty("isError").GetBoolean());
 
-        var record = await AssemblerFor(ledger).AssembleRunRecordAsync(MissionIdIn(TextOf(response)));
+        var record = await AssemblerFor(ledger).AssembleRunRecordAsync(LeaseIdIn(TextOf(response)));
 
         // isError and ExitContractMet are the same claim told to two audiences. They drifted apart
         // once already on the mission path, and a record that disagrees with the answer the agent
@@ -427,7 +427,7 @@ public class McpRunRecordTests : IDisposable
 
         Assert.Null(executor.LastLease);
 
-        var record = await AssemblerFor(ledger).AssembleRunRecordAsync(MissionIdIn(TextOf(response)));
+        var record = await AssemblerFor(ledger).AssembleRunRecordAsync(LeaseIdIn(TextOf(response)));
 
         Assert.Equal("Refused", record.Outcome.ExecutionState);
         Assert.StartsWith("Refused:", record.EnforcementState.AdmissionVerdict);
@@ -452,9 +452,9 @@ public class McpRunRecordTests : IDisposable
             code = "print(1, 2)"
         }, "run_code"));
 
-        var missionId = MissionIdIn(TextOf(response));
+        var missionId = LeaseIdIn(TextOf(response));
         var entries = await ledger.GetAuditLogsAsync(missionId, 100);
-        var facts = entries.Single(e => e.Action == MissionRunFacts.LedgerAction);
+        var facts = entries.Single(e => e.Action == LeaseRunFacts.LedgerAction);
 
         Assert.Equal("mcp-tool-run_code", facts.TemplateId);
         Assert.All(entries, e => Assert.Equal("mcp-tool-run_code", e.TemplateId));

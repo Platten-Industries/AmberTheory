@@ -1,16 +1,16 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
-using MissionController.Host;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Host;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class AgentManifestBindingTests : IDisposable
 {
@@ -50,7 +50,7 @@ public sealed class AgentManifestBindingTests : IDisposable
             Assert.False(result.Result!.Value.GetProperty("isError").GetBoolean());
             Assert.Contains(approval.Sha256, result.Result.Value.GetRawText());
         }
-        Assert.Equal(2, _executor.Leases.Select(l => l.MissionId).Distinct().Count());
+        Assert.Equal(2, _executor.Leases.Select(l => l.LeaseId).Distinct().Count());
         Assert.Equal(new[] { "/bin/df", "/bin/cat" }, _executor.Commands);
         Assert.All(_executor.Leases, lease =>
         {
@@ -58,7 +58,7 @@ public sealed class AgentManifestBindingTests : IDisposable
             Assert.True(lease.EphemeralWorkspace);
             Assert.False(lease.AllowNetwork);
             Assert.Empty(lease.AllowedEgressIps);
-            Assert.StartsWith(LinuxLeaseSubstrate.DefaultMissionsRoot, lease.WorkingDirectory);
+            Assert.StartsWith(LinuxLeaseSubstrate.DefaultGuestWorkspacesRoot, lease.WorkingDirectory);
         });
     }
 

@@ -1,10 +1,10 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Windows.Remediation;
+namespace AmberTheory.Infrastructure.Windows.Remediation;
 
 public sealed class SandboxedRemediationEngine : IRemediationEngine
 {

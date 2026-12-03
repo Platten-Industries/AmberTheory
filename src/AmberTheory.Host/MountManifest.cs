@@ -4,7 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>
 /// One change a mount made to a host, and what was there before it.

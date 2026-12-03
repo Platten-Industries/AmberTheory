@@ -3,12 +3,12 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Security.AccessControl;
 using System.Threading.Tasks;
-using MissionController.Core;
+using AmberTheory.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
 public partial class JailDirectoryInfoItem : ObservableObject
 {

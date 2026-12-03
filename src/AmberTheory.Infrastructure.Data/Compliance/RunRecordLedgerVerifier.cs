@@ -9,10 +9,10 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Compliance;
+namespace AmberTheory.Infrastructure.Data.Compliance;
 
 /// <summary>One named question asked of a bundle. Null is "could not be asked", which is never a pass.</summary>
 public sealed record LedgerAgreementCheck(string Name, bool? Passed, string Detail);
@@ -27,7 +27,7 @@ public sealed record LedgerAgreementCheck(string Name, bool? Passed, string Deta
 /// </param>
 public sealed record LedgerAgreementResult(
     string BundlePath,
-    Guid? MissionId,
+    Guid? LeaseId,
     bool Agrees,
     IReadOnlyList<LedgerAgreementCheck> Checks)
 {
@@ -115,30 +115,30 @@ public sealed class RunRecordLedgerVerifier
             return Result(bundlePath, null, checks);
         }
 
-        MissionRunRecord? record = null;
+        LeaseRunRecord? record = null;
         IReadOnlyList<AuditLogEntry>? entries = null;
         LedgerAnchor? anchor = null;
         try
         {
-            record = Read<MissionRunRecord>(files, "mission_run_record.json");
+            record = Read<LeaseRunRecord>(files, "mission_run_record.json");
             entries = Read<List<AuditLogEntry>>(files, "audit_chain.json");
             anchor = files.ContainsKey("ledger_anchor.json") ? Read<LedgerAnchor>(files, "ledger_anchor.json") : null;
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException)
         {
             checks.Add(new("bundle-readable", false, $"'{bundlePath}' is missing or cannot parse a bundle file: {ex.Message}"));
-            return Result(bundlePath, record?.MissionId, checks);
+            return Result(bundlePath, record?.LeaseId, checks);
         }
 
         if (record is null || entries is null)
         {
             checks.Add(new("bundle-readable", false, "The bundle's record or audit chain is empty."));
-            return Result(bundlePath, record?.MissionId, checks);
+            return Result(bundlePath, record?.LeaseId, checks);
         }
 
-        checks.Add(new("bundle-readable", true, $"{files.Count} files, {entries.Count} audit entries, mission {record.MissionId:D}."));
+        checks.Add(new("bundle-readable", true, $"{files.Count} files, {entries.Count} audit entries, mission {record.LeaseId:D}."));
 
-        checks.Add(CheckSignature(files, record.MissionId));
+        checks.Add(CheckSignature(files, record.LeaseId));
         checks.Add(CheckMerkleRoot(record, entries));
 
         // From here on, the host. Everything above would have passed inside the bundle too.
@@ -148,10 +148,10 @@ public sealed class RunRecordLedgerVerifier
                 ? "The host's ledger recomputes end to end."
                 : "The host's LEDGER does not verify. Nothing can be established against it, including this bundle - the disagreement may be the ledger's, not the bundle's."));
 
-        var live = await _ledger.ReadAnchorAsync(record.MissionId, ct);
+        var live = await _ledger.ReadAnchorAsync(record.LeaseId, ct);
         checks.AddRange(CompareWithLedger(anchor, live, entries));
 
-        return Result(bundlePath, record.MissionId, checks);
+        return Result(bundlePath, record.LeaseId, checks);
     }
 
     private static LedgerAgreementResult Result(string path, Guid? missionId, List<LedgerAgreementCheck> checks) =>
@@ -212,16 +212,16 @@ public sealed class RunRecordLedgerVerifier
                 $"The chain was at row {anchor.HeadEntryId} at export and is at row {live.HeadEntryId} now.");
         }
 
-        var liveById = live.MissionEntries.ToDictionary(e => e.Id);
+        var liveById = live.LeaseEntries.ToDictionary(e => e.Id);
         var bundleById = bundleEntries.ToDictionary(e => e.Id);
 
-        var missingFromBundle = live.MissionEntries.Where(e => !bundleById.ContainsKey(e.Id)).ToList();
+        var missingFromBundle = live.LeaseEntries.Where(e => !bundleById.ContainsKey(e.Id)).ToList();
         var notInLedger = bundleEntries.Where(e => !liveById.ContainsKey(e.Id)).ToList();
         var changed = bundleEntries
             .Where(e => liveById.TryGetValue(e.Id, out var l) && !string.Equals(l.EntryHash, e.EntryHash, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        if (live.MissionEntries.Count == 0)
+        if (live.LeaseEntries.Count == 0)
         {
             // Nothing to be missing from the bundle, because the ledger has nothing. Saying "all 0
             // rows are present" here would read as a pass on the one case where the host has never
@@ -234,14 +234,14 @@ public sealed class RunRecordLedgerVerifier
             // The one this whole class exists for. Everything inside the bundle passes; the mission
             // simply had more to it than the bundle shows.
             yield return new("bundle-holds-every-row", false,
-                $"The ledger holds {live.MissionEntries.Count} rows for this mission and the bundle carries {bundleEntries.Count}. " +
+                $"The ledger holds {live.LeaseEntries.Count} rows for this mission and the bundle carries {bundleEntries.Count}. " +
                 $"Missing: {string.Join(", ", missingFromBundle.Take(10).Select(e => $"row {e.Id} ({e.Action})"))}" +
                 (missingFromBundle.Count > 10 ? $" and {missingFromBundle.Count - 10} more." : "."));
         }
         else
         {
             yield return new("bundle-holds-every-row", true,
-                $"All {live.MissionEntries.Count} of the mission's rows are in the bundle.");
+                $"All {live.LeaseEntries.Count} of the mission's rows are in the bundle.");
         }
 
         if (notInLedger.Count > 0)
@@ -270,13 +270,13 @@ public sealed class RunRecordLedgerVerifier
         // The anchor is inside the signature, so a short bundle cannot be repaired by trimming it.
         // Checking it against the live ledger as well catches the other order: a bundle exported with
         // an anchor that already understated the mission.
-        bool anchorMatchesLive = anchor.MissionEntries.Count == live.MissionEntries.Count
-            && anchor.MissionEntries.All(a => liveById.TryGetValue(a.Id, out var l)
+        bool anchorMatchesLive = anchor.LeaseEntries.Count == live.LeaseEntries.Count
+            && anchor.LeaseEntries.All(a => liveById.TryGetValue(a.Id, out var l)
                 && string.Equals(l.EntryHash, a.EntryHash, StringComparison.OrdinalIgnoreCase));
         yield return new("anchor-matches-ledger", anchorMatchesLive,
             anchorMatchesLive
-                ? $"The anchor lists the same {anchor.MissionEntries.Count} rows the ledger holds."
-                : $"The anchor lists {anchor.MissionEntries.Count} rows for this mission; the ledger holds {live.MissionEntries.Count}. " +
+                ? $"The anchor lists the same {anchor.LeaseEntries.Count} rows the ledger holds."
+                : $"The anchor lists {anchor.LeaseEntries.Count} rows for this mission; the ledger holds {live.LeaseEntries.Count}. " +
                   "Either the ledger changed since the export, or the anchor never described it.");
     }
 
@@ -402,7 +402,7 @@ public sealed class RunRecordLedgerVerifier
                 : $"The signature verifies, but under key {signedBy}; this host signs with {hostKey}. The bundle was not produced by this host's current key.");
     }
 
-    private LedgerAgreementCheck CheckMerkleRoot(MissionRunRecord record, IReadOnlyList<AuditLogEntry> entries)
+    private LedgerAgreementCheck CheckMerkleRoot(LeaseRunRecord record, IReadOnlyList<AuditLogEntry> entries)
     {
         if (record.Integrity.MerkleRootHash is not { } claimed)
         {

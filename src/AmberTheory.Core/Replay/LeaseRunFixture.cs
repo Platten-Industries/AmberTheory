@@ -9,10 +9,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland;
 
-namespace MissionController.Core.Replay;
+namespace AmberTheory.Core.Replay;
 
 /// <summary>
 /// One mission's post-tool path, recorded so it can be replayed without a model.
@@ -29,12 +29,13 @@ namespace MissionController.Core.Replay;
 /// scrub, and the model's answer after the island's own scrub. The raw output is not recorded, for
 /// the same reason it is not sent anywhere.
 /// </summary>
-public sealed class MissionFixture
+public sealed class LeaseRunFixture
 {
     public const int CurrentSchema = 1;
 
     public int Schema { get; set; } = CurrentSchema;
-    public Guid MissionId { get; set; }
+    [JsonPropertyName("MissionId")]
+    public Guid LeaseId { get; set; }
     public string RecordedAtUtc { get; set; } = string.Empty;
 
     /// <summary>Which host wrote this: the console, ambertheory-mcp, the live canary, or an export from a database.</summary>
@@ -47,7 +48,7 @@ public sealed class MissionFixture
     public string TemplateName { get; set; } = string.Empty;
 
     /// <summary>
-    /// <see cref="MissionRunFacts.HashTemplate"/> of the template as it ran. A replay against a template
+    /// <see cref="LeaseRunFacts.HashTemplate"/> of the template as it ran. A replay against a template
     /// that has since changed still runs - the model's answer is still real - but says so.
     /// </summary>
     public string TemplateSha256 { get; set; } = string.Empty;
@@ -84,9 +85,9 @@ public sealed class MissionFixture
 
     public string Serialize() => JsonSerializer.Serialize(this, Options);
 
-    public static MissionFixture Deserialize(string json)
+    public static LeaseRunFixture Deserialize(string json)
     {
-        var fixture = JsonSerializer.Deserialize<MissionFixture>(json, Options)
+        var fixture = JsonSerializer.Deserialize<LeaseRunFixture>(json, Options)
             ?? throw new InvalidDataException("the fixture is not a JSON object");
         if (fixture.Schema != CurrentSchema)
         {
@@ -96,11 +97,11 @@ public sealed class MissionFixture
         return fixture;
     }
 
-    public static MissionFixture Load(string path) => Deserialize(File.ReadAllText(path));
+    public static LeaseRunFixture Load(string path) => Deserialize(File.ReadAllText(path));
 
     /// <summary>
     /// The user prompt the model is sent: the sanitized stdout, then the sanitized stderr on its own line
-    /// when there is any. The same shape <c>MissionExecutionEngine</c> builds, so a replay can check the
+    /// when there is any. The same shape <c>LeaseExecutionEngine</c> builds, so a replay can check the
     /// model would see the bytes it saw.
     /// </summary>
     public string SanitizedPayload() => string.IsNullOrEmpty(Sensor.Stderr)
@@ -115,10 +116,10 @@ public sealed class MissionFixture
     /// the memory index and the teardown. Called by the engine; every argument is what the engine already
     /// holds, so nothing is reconstructed.
     /// </summary>
-    public static MissionFixture Capture(
+    public static LeaseRunFixture Capture(
         SingleToolTemplate template,
         IReadOnlyDictionary<string, string> scrubbedParameters,
-        MissionRunFacts facts,
+        LeaseRunFacts facts,
         string sanitizedStdout,
         string sanitizedStderr,
         int exitCode,
@@ -127,9 +128,9 @@ public sealed class MissionFixture
         QualityIslandResult island,
         ExecutiveDiagnosisResult verdict)
     {
-        var fixture = new MissionFixture
+        var fixture = new LeaseRunFixture
         {
-            MissionId = facts.MissionId,
+            LeaseId = facts.LeaseId,
             RecordedAtUtc = DateTime.UtcNow.ToString("O"),
             TemplateId = template.TemplateId,
             TemplateName = template.Name,
@@ -244,7 +245,7 @@ public sealed class FixtureVerdict
         ExecutionState = island.IsSuccess ? "Completed" : "AnalysisRejected",
         RejectionReason = island.IsSuccess ? null : island.Telemetry.InitialFailureReason,
         EscalationTriggered = island.Telemetry.EscalationTriggered,
-        OutputSha256 = MissionFixture.Sha256Hex(island.OutputContent),
+        OutputSha256 = LeaseRunFixture.Sha256Hex(island.OutputContent),
         Status = verdict.OverallStatus.ToString(),
         Headline = verdict.StatusHeadline,
         Findings = verdict.KeyFindings.ToList(),
@@ -324,9 +325,9 @@ public sealed class FixtureVerdict
 }
 
 /// <summary>Where a mission's fixture goes once the engine has captured it.</summary>
-public interface IMissionRecorder
+public interface ILeaseRunRecorder
 {
-    Task RecordAsync(MissionFixture fixture, CancellationToken cancellationToken = default);
+    Task RecordAsync(LeaseRunFixture fixture, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -335,13 +336,14 @@ public interface IMissionRecorder
 /// promoted into the suite's fixture directory by hand, because it carries the operator's own
 /// telemetry.
 /// </summary>
-public sealed class MissionFixtureDirectoryRecorder : IMissionRecorder
+public sealed class LeaseRunFixtureDirectoryRecorder : ILeaseRunRecorder
 {
-    public const string EnvironmentVariable = "AMBERTHEORY_RECORD_MISSIONS_DIR";
+    public const string EnvironmentVariable = "AMBERTHEORY_RECORD_LEASES_DIR";
+    public const string LegacyEnvironmentVariable = "AMBERTHEORY_RECORD_MISSIONS_DIR";
 
     private readonly string _recordedBy;
 
-    public MissionFixtureDirectoryRecorder(string directoryPath, string recordedBy)
+    public LeaseRunFixtureDirectoryRecorder(string directoryPath, string recordedBy)
     {
         DirectoryPath = directoryPath;
         _recordedBy = recordedBy;
@@ -353,17 +355,18 @@ public sealed class MissionFixtureDirectoryRecorder : IMissionRecorder
     public string? LastWrittenPath { get; private set; }
 
     /// <summary>A recorder for the directory the environment names, or null when it names none.</summary>
-    public static MissionFixtureDirectoryRecorder? FromEnvironment(string recordedBy)
+    public static LeaseRunFixtureDirectoryRecorder? FromEnvironment(string recordedBy)
     {
-        string? directory = Environment.GetEnvironmentVariable(EnvironmentVariable);
-        return string.IsNullOrWhiteSpace(directory) ? null : new MissionFixtureDirectoryRecorder(directory, recordedBy);
+        string? directory = Environment.GetEnvironmentVariable(EnvironmentVariable)
+            ?? Environment.GetEnvironmentVariable(LegacyEnvironmentVariable);
+        return string.IsNullOrWhiteSpace(directory) ? null : new LeaseRunFixtureDirectoryRecorder(directory, recordedBy);
     }
 
     /// <summary>Template, the moment, and enough of the mission id to tell two runs of one template apart.</summary>
-    public static string FileNameFor(MissionFixture fixture) =>
-        $"{fixture.TemplateId}--{DateTime.UtcNow:yyyyMMdd-HHmmss}--{fixture.MissionId.ToString("N")[..8]}.json";
+    public static string FileNameFor(LeaseRunFixture fixture) =>
+        $"{fixture.TemplateId}--{DateTime.UtcNow:yyyyMMdd-HHmmss}--{fixture.LeaseId.ToString("N")[..8]}.json";
 
-    public async Task RecordAsync(MissionFixture fixture, CancellationToken cancellationToken = default)
+    public async Task RecordAsync(LeaseRunFixture fixture, CancellationToken cancellationToken = default)
     {
         fixture.RecordedBy = _recordedBy;
         Directory.CreateDirectory(DirectoryPath);

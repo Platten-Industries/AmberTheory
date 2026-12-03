@@ -2,11 +2,11 @@ using System;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Linux;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Tests for the <see cref="SecretIssuanceService"/> parameter validation and contract.

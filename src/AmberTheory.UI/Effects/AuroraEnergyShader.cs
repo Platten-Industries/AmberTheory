@@ -11,7 +11,7 @@ using Microsoft.UI.Xaml.Input;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace MissionController.UI.Effects;
+namespace AmberTheory.UI.Effects;
 
 /// <summary>
 /// Travelling electric charge for the single most important button on a screen.
@@ -23,7 +23,7 @@ namespace MissionController.UI.Effects;
 ///
 /// Built on the Composition visual layer, with Win2D used only to build path geometry. The
 /// Effects\Win2D HLSL pipeline is deliberately not used: it needs fxc.exe to produce bytecode, is
-/// opt-in behind EnableMissionControllerWin2DShaderBuild, and silently renders nothing when that
+/// opt-in behind EnableAmberTheoryWin2DShaderBuild, and silently renders nothing when that
 /// bytecode is absent. Geometry and composition animations need no build-time toolchain.
 /// </summary>
 public static class AuroraEnergyShader
@@ -39,14 +39,14 @@ public static class AuroraEnergyShader
         "CrestColor",
         typeof(Color),
         typeof(AuroraEnergyShader),
-        new PropertyMetadata(Color.FromArgb(255, 190, 248, 255)));
+        new PropertyMetadata(Color.FromArgb(255, 255, 240, 180)));
 
-    /// <summary>Body of the charge - the saturated blue that gives the band its depth.</summary>
+    /// <summary>Body of the charge - the warm amber that gives the band its depth.</summary>
     public static readonly DependencyProperty DeepColorProperty = DependencyProperty.RegisterAttached(
         "DeepColor",
         typeof(Color),
         typeof(AuroraEnergyShader),
-        new PropertyMetadata(Color.FromArgb(255, 0, 132, 255)));
+        new PropertyMetadata(Color.FromArgb(255, 255, 160, 0)));
 
     /// <summary>Seconds for one full traversal of the button.</summary>
     public static readonly DependencyProperty SweepSecondsProperty = DependencyProperty.RegisterAttached(
@@ -219,7 +219,7 @@ public static class AuroraEnergyShader
                 }
                 catch (Exception boltEx)
                 {
-                    MissionController.Core.FatalErrorLog.Write("AuroraEnergyShader.CreateBolts", boltEx);
+                    AmberTheory.Core.FatalErrorLog.Write("AuroraEnergyShader.CreateBolts", boltEx);
                 }
 
                 _root.Children.InsertAtTop(_band);
@@ -256,7 +256,7 @@ public static class AuroraEnergyShader
                 // Decoration must never take a screen down with it - but it must also not fail
                 // silently, which is how this went unnoticed the first time. Debug.WriteLine is
                 // invisible outside a debugger, so the reason goes to disk as well.
-                MissionController.Core.FatalErrorLog.Write("AuroraEnergyShader.BuildScene", ex);
+                AmberTheory.Core.FatalErrorLog.Write("AuroraEnergyShader.BuildScene", ex);
                 ReleaseScene();
             }
         }

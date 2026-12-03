@@ -6,10 +6,10 @@ using System.Text;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
 public partial class ProjectStageDraftItem : ObservableObject
 {
@@ -163,7 +163,7 @@ public partial class ProjectStudioViewModel : ObservableObject
             // model client too - until 2026-09-25 the synthesiser took one and never called it, and
             // matched keywords instead, so a request it did not recognise produced a plan about
             // something else entirely and said "Successfully synthesized".
-            var synthesizer = new MissionController.Core.Workflow.WorkflowSynthesizerEngine(
+            var synthesizer = new AmberTheory.Core.Workflow.WorkflowSynthesizerEngine(
                 _modelClient, AgentTemplates.ToList());
             var project = await synthesizer.SynthesizeProjectAsync(NaturalLanguagePrompt);
 

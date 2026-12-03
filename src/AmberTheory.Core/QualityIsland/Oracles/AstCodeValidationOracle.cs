@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.QualityIsland.Contracts;
+using AmberTheory.Core.QualityIsland.Contracts;
 
-namespace MissionController.Core.QualityIsland.Oracles;
+namespace AmberTheory.Core.QualityIsland.Oracles;
 
 /// <summary>
 /// Deterministic Oracle that performs AST and static security analysis on generated scripts/commands.

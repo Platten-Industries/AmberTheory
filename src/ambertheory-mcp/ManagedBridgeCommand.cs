@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.ServiceProcess;
 using System.Text;
-using MissionController.Core;
-using MissionController.Host;
+using AmberTheory.Core;
+using AmberTheory.Host;
 
 namespace AmberTheoryMcp;
 
@@ -39,11 +39,11 @@ internal static class ManagedBridgeCommand
             {
                 if (!config.HasLinuxLease) throw new InvalidOperationException("A Windows-only managed instance has no guest to bootstrap.");
                 var guest = new ManagedGuest(config.Distribution);
-                var token = new MissionController.Infrastructure.Linux.WslAgentToken(guest.ReadTokenAsync);
+                var token = new AmberTheory.Infrastructure.Linux.WslAgentToken(guest.ReadTokenAsync);
                 return await SubstrateProvisioner.RunAsync(new ProvisionOptions(true,
                         string.IsNullOrEmpty(config.Egress) ? McpEgressPolicy.None : McpEgressPolicy.Parse(config.Egress)), Console.Out,
                     wsl: (arguments, ct) => SubstrateDoctor.RunWslAsync(new[] { "-d", config.Distribution }.Concat(arguments).ToArray(), ct),
-                    health: new MissionController.Infrastructure.Linux.WslSubstrateHealthChecker("127.0.0.1", config.Port, token),
+                    health: new AmberTheory.Infrastructure.Linux.WslSubstrateHealthChecker("127.0.0.1", config.Port, token),
                     daemonPort: config.Port);
             }
             ServiceBase.Run(new BridgeService(config));

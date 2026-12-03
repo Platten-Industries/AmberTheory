@@ -1,7 +1,7 @@
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Linux;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class SharedGuestHoldTests
 {

@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Input;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace MissionController.UI.Effects;
+namespace AmberTheory.UI.Effects;
 
 /// <summary>
 /// Attached XAML property providing a reactive, pointer-tracking luminescent border glow
@@ -26,7 +26,7 @@ public static class BorderGlowShader
         "GlowColor",
         typeof(Color),
         typeof(BorderGlowShader),
-        new PropertyMetadata(Color.FromArgb(255, 0, 229, 255))); // Electric cyan default
+        new PropertyMetadata(Color.FromArgb(255, 255, 183, 0))); // Warm amber gold default
 
     public static readonly DependencyProperty PulseIntensityProperty = DependencyProperty.RegisterAttached(
         "PulseIntensity",

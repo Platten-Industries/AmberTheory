@@ -10,7 +10,7 @@
     <Win2DShader Include="$(MSBuildThisFileDirectory)*.hlsl" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(EnableMissionControllerWin2DShaderBuild)' == 'true'">
+  <ItemGroup Condition="'$(EnableAmberTheoryWin2DShaderBuild)' == 'true'">
     <!-- Item TRANSFORM, not %() batching: batching does not expand inside a top-level ItemGroup, so
          the previous form was passed through literally and the build failed trying to copy a file
          named "%(Win2DShader.Filename).bin". The transform also carries these into publish output,
@@ -19,9 +19,9 @@
   </ItemGroup>
 
   <Target
-    Name="CompileMissionControllerWin2DShader"
+    Name="CompileAmberTheoryWin2DShader"
     BeforeTargets="PrepareForBuild"
-    Condition="'$(EnableMissionControllerWin2DShaderBuild)' == 'true'"
+    Condition="'$(EnableAmberTheoryWin2DShaderBuild)' == 'true'"
     Inputs="@(Win2DShader)"
     Outputs="@(Win2DShader->'$(IntermediateOutputPath)Win2DShaders\%(Filename).bin')">
     <MakeDir Directories="$(IntermediateOutputPath)Win2DShaders" />

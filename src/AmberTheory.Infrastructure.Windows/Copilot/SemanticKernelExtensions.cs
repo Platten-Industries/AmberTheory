@@ -1,12 +1,12 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
 
-namespace MissionController.Infrastructure.Windows.Copilot;
+namespace AmberTheory.Infrastructure.Windows.Copilot;
 
 /// <summary>
 /// Dependency injection and configuration extensions for Microsoft Semantic Kernel and Copilot hosts.

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The orchestration engine spent its whole life unregistered: constructed by its own tests, by
@@ -23,13 +23,13 @@ public class CompositionRootTests
     private static string UiProjectDirectory()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }
 
         Assert.NotNull(dir);
-        return Path.Combine(dir!.FullName, "src", "MissionController.UI");
+        return Path.Combine(dir!.FullName, "src", "AmberTheory.UI");
     }
 
     private static string CompositionRootText()
@@ -111,7 +111,7 @@ public class CompositionRootTests
         // would look exactly like working software until someone ran something.
         string source = CompositionRootText();
 
-        Assert.Contains("missionEngine: sp.GetRequiredService<IMissionExecutionEngine>()", source);
+        Assert.Contains("missionEngine: sp.GetRequiredService<ILeaseExecutionEngine>()", source);
         Assert.Contains("templateRegistry: sp.GetRequiredService<ITemplateRegistry>()", source);
     }
 }

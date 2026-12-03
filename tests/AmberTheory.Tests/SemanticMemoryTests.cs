@@ -2,11 +2,11 @@
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Vector;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Vector;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class SemanticMemoryTests
 {
@@ -40,31 +40,31 @@ public class SemanticMemoryTests
             var mission2 = Guid.NewGuid();
             var mission3 = Guid.NewGuid();
 
-            await index.IndexMissionDocumentAsync(
+            await index.IndexLeaseDocumentAsync(
                 mission1,
                 "secops-logon-bruteforce",
                 "Multiple Event 4625 failed logon attempts detected from source IP 192.168.1.100 targeting Administrator account.");
 
-            await index.IndexMissionDocumentAsync(
+            await index.IndexLeaseDocumentAsync(
                 mission2,
                 "net-dns-audit",
                 "High latency packet loss detected on gateway ping 8.8.8.8 and unknown listening port 4444.");
 
-            await index.IndexMissionDocumentAsync(
+            await index.IndexLeaseDocumentAsync(
                 mission3,
                 "sysops-disk-space",
                 "Drive C: has only 5% free space remaining. Temporary cache purge recommended.");
 
             // Query 1: Search for brute force authentication failures
-            var results1 = await index.SearchSimilarMissionsAsync("failed logon attempts brute force", topK: 3);
+            var results1 = await index.SearchSimilarLeasesAsync("failed logon attempts brute force", topK: 3);
             Assert.NotEmpty(results1);
-            Assert.Equal(mission1, results1[0].MissionId);
+            Assert.Equal(mission1, results1[0].LeaseId);
             Assert.True(results1[0].SimilarityScore > 0.4);
 
             // Query 2: Search for network latency and packet loss
-            var results2 = await index.SearchSimilarMissionsAsync("packet loss and network latency", topK: 3);
+            var results2 = await index.SearchSimilarLeasesAsync("packet loss and network latency", topK: 3);
             Assert.NotEmpty(results2);
-            Assert.Equal(mission2, results2[0].MissionId);
+            Assert.Equal(mission2, results2[0].LeaseId);
             Assert.True(results2[0].SimilarityScore > 0.4);
         }
         finally

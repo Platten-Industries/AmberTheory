@@ -4,12 +4,12 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
 
-namespace MissionController.Infrastructure.Data.Templates;
+namespace AmberTheory.Infrastructure.Data.Templates;
 
 public sealed class SqliteTemplateRegistry : ITemplateRegistry
 {

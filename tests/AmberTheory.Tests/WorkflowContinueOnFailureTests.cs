@@ -4,14 +4,14 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.Workflow;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Workflow;
+using AmberTheory.Infrastructure.Data.Catalog;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// A failed node stops the workflow unless the plan said otherwise. Both halves matter, and the
@@ -60,7 +60,7 @@ public class WorkflowContinueOnFailureTests
     }
 
     private static WorkflowExecutionEngine Engine() => new(
-        missionEngine: new PartlyFailingMissionEngine(),
+        missionEngine: new PartlyFailingLeaseEngine(),
         templateRegistry: new TwoTemplateRegistry());
 
     [Fact]
@@ -113,7 +113,7 @@ public class WorkflowContinueOnFailureTests
     [Fact]
     public async Task ChunksEmittedBeforeTheFailure_AreStreamedNotSwallowed()
     {
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
         await foreach (var chunk in Engine().ExecuteStreamingAsync(
             Graph(continueOnFailure: true), new Dictionary<string, string>(), "operator"))
         {
@@ -129,12 +129,12 @@ public class WorkflowContinueOnFailureTests
 
     /// <summary>
     /// Completes missions for one template and fails them for the other, by the rule the engine
-    /// actually reads: a mission that never yields <see cref="MissionChunkType.Completed"/> failed.
+    /// actually reads: a mission that never yields <see cref="LeaseChunkType.Completed"/> failed.
     /// The failing one streams first, so the failure arrives mid-stream rather than before it.
     /// </summary>
-    private sealed class PartlyFailingMissionEngine : IMissionExecutionEngine
+    private sealed class PartlyFailingLeaseEngine : ILeaseExecutionEngine
     {
-        public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template,
             IReadOnlyDictionary<string, string> parameters,
             string operatorIdentity,
@@ -145,12 +145,12 @@ public class WorkflowContinueOnFailureTests
 
             if (string.Equals(template.TemplateId, Works.TemplateId, StringComparison.OrdinalIgnoreCase))
             {
-                yield return new MissionChunk(id, MissionChunkType.Stdout, "the network is up", DateTime.UtcNow);
-                yield return new MissionChunk(id, MissionChunkType.Completed, "done", DateTime.UtcNow);
+                yield return new LeaseChunk(id, LeaseChunkType.Stdout, "the network is up", DateTime.UtcNow);
+                yield return new LeaseChunk(id, LeaseChunkType.Completed, "done", DateTime.UtcNow);
                 yield break;
             }
 
-            yield return new MissionChunk(id, MissionChunkType.Stdout, "partial disk reading", DateTime.UtcNow);
+            yield return new LeaseChunk(id, LeaseChunkType.Stdout, "partial disk reading", DateTime.UtcNow);
             // No Completed chunk: the tool failed its exit contract or the gate rejected the analysis.
         }
     }

@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// AmberTheory was called SPLAT until 2026-11-29. The rename is finished only while no tracked file
@@ -22,7 +22,7 @@ namespace MissionController.Tests;
 /// </summary>
 public sealed class TheOldNameIsGoneTests
 {
-    private const string ThisFile = "tests/MissionController.Tests/TheOldNameIsGoneTests.cs";
+    private const string ThisFile = "tests/AmberTheory.Tests/TheOldNameIsGoneTests.cs";
 
     // Whole files whose bytes are records, as git lists their paths. One pattern per line: the script parses these.
     private static readonly string[] Records =
@@ -32,7 +32,7 @@ public sealed class TheOldNameIsGoneTests
         @"^docs/audits/",
         @"^native/splat-canary/",
         @"^native/ambertheory-agent/(A2A_)?STRESS\.md$",
-        @"^tests/MissionController\.Tests/Fixtures/Missions/[^/]+\.json$",
+        @"^tests/AmberTheory\.Tests/Fixtures/LeaseRuns/[^/]+\.json$",
         // records:end
     ];
 
@@ -65,6 +65,10 @@ public sealed class TheOldNameIsGoneTests
     private static readonly Regex Formerly = new(@"[Ff]ormerly SPLAT\b|github\.com/Platten-Industries/SPLAT\b", RegexOptions.CultureInvariant);
 
     private static readonly Regex OldName = new("splat", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Regex LegacyHostName = new(
+        @"missioncontroller|mission\s+controller",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     [Fact]
     public void NoTrackedFileOutsideTheRecords_StillSaysTheOldName()
@@ -131,6 +135,37 @@ public sealed class TheOldNameIsGoneTests
             + "is a record of what ran - add it to Records:\n" + string.Join("\n", offenders.Take(60)));
     }
 
+    [Fact]
+    public void NoTrackedFileOutsideTheRecords_StillSaysMissionController()
+    {
+        string root = RepositoryRoot();
+        string[] tracked = TrackedFiles(root);
+        Regex[] records = Records.Select(r => new Regex(r, RegexOptions.CultureInvariant)).ToArray();
+
+        var offenders = new List<string>();
+        foreach (string path in tracked.Where(p => p != ThisFile && !records.Any(r => r.IsMatch(p))))
+        {
+            if (LegacyHostName.IsMatch(path))
+            {
+                offenders.Add($"{path}: its path");
+            }
+
+            string text = Encoding.Latin1.GetString(File.ReadAllBytes(Path.Combine(root, path)));
+            foreach (Match match in LegacyHostName.Matches(text))
+            {
+                int line = 1 + text.AsSpan(0, match.Index).Count('\n');
+                int start = Math.Max(0, match.Index - 40);
+                string excerpt = text.Substring(start, Math.Min(text.Length - start, match.Length + 80))
+                    .Replace("\r", "").Replace("\n", " ");
+                offenders.Add($"{path}:{line}: {excerpt}");
+            }
+        }
+
+        Assert.True(offenders.Count == 0,
+            $"{offenders.Count} place(s) outside the records still say MissionController:\n"
+            + string.Join("\n", offenders.Take(60)));
+    }
+
     private static bool Allowed(string text, Match match, HashSet<string> kept, Regex[] linesKept)
     {
         // "OSPlatform", "WidgetsPlatform": a word ending in s or S before one that starts "Plat".
@@ -183,7 +218,7 @@ public sealed class TheOldNameIsGoneTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

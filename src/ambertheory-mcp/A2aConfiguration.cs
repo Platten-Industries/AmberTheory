@@ -3,8 +3,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using MissionController.Core;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core;
+using AmberTheory.Infrastructure.Data.Catalog;
 
 namespace AmberTheoryMcp;
 

@@ -1,11 +1,11 @@
 using System.Net;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class LeasedWebProbeTests
 {
@@ -20,7 +20,7 @@ public sealed class LeasedWebProbeTests
             var resolver = new Resolver();
             Guid mission = Guid.NewGuid();
             var selector = new LinuxLeaseSubstrate(executor, new TemplatePolicyCompiler(resolver));
-            var substrate = Assert.IsType<MissionSubstrate>(selector.For(template, mission));
+            var substrate = Assert.IsType<ExecutionSubstrate>(selector.For(template, mission));
             string directory = await substrate.Jails.ProvisionJailAsync(mission);
             using var job = substrate.Jobs("test");
             await substrate.Launcher.LaunchSuspendedInJobAsync(template.Tool.ExecutablePath,

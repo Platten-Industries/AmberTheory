@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 public record AstValidationResult(
     bool IsSafe,

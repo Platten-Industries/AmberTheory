@@ -1,7 +1,7 @@
 using System.Text.Json;
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Catalog;
+namespace AmberTheory.Infrastructure.Data.Catalog;
 
 internal static class LeasedWebProbe
 {

@@ -6,12 +6,12 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class PublishedA2aFactAttribute : FactAttribute
 {
@@ -73,8 +73,8 @@ public sealed partial class A2aPublishedProofTests
             observations["buildManifestSha256"] = FileHash(Path.Combine(Path.GetDirectoryName(exe)!, "MCP-BUILD-MANIFEST.json"));
             observations["artifactLicenseLabel"] = manifest.GetProperty("license").GetString()!;
             observations["compiledSourceInputs"] = compiled;
-            observations["probeSha256"] = FileHash(Path.Combine(root, "tests", "MissionController.Tests", "A2aPublishedProofTests.cs"));
-            observations["httpsFixtureSha256"] = FileHash(Path.Combine(root, "tests", "MissionController.Tests", "A2aBridgeTests.cs"));
+            observations["probeSha256"] = FileHash(Path.Combine(root, "tests", "AmberTheory.Tests", "A2aPublishedProofTests.cs"));
+            observations["httpsFixtureSha256"] = FileHash(Path.Combine(root, "tests", "AmberTheory.Tests", "A2aBridgeTests.cs"));
             string initialPid = (await Guest("systemctl", "show", "ambertheory-agent", "--property=MainPID", "--value")).Trim();
             Check("resident_daemon_running", int.TryParse(initialPid, out int pid) && pid > 0);
             Check("resident_binary_matches_package", (await Guest("sha256sum", $"/proc/{pid}/exe")).StartsWith(daemonHash, StringComparison.Ordinal));
@@ -286,7 +286,7 @@ public sealed partial class A2aPublishedProofTests
     private static string RepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "MissionController.sln"))) directory = directory.Parent;
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "AmberTheory.sln"))) directory = directory.Parent;
         return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
     private sealed class Child : IAsyncDisposable

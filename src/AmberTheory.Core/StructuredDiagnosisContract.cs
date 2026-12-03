@@ -1,6 +1,6 @@
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// The outbound half of structured diagnosis. <see cref="JsonFindingsExtractor"/> can already READ a
@@ -8,7 +8,7 @@ namespace MissionController.Core;
 /// returned free prose and every mission silently degraded into regex bullet-scraping. This is the
 /// contract that closes that loop.
 ///
-/// Held as one constant, appended by <see cref="MissionExecutionEngine"/> for every provider, so the
+/// Held as one constant, appended by <see cref="LeaseExecutionEngine"/> for every provider, so the
 /// wire format and the parser can never drift apart per-vendor: Claude and Gemini are handed
 /// identical instructions and the extractor has exactly one shape to expect.
 /// </summary>

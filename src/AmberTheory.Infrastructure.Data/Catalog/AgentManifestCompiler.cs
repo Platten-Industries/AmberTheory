@@ -1,10 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Catalog;
+namespace AmberTheory.Infrastructure.Data.Catalog;
 
 public sealed record AgentToolBinding(string Name, string TemplateId, bool AllowNetwork = false,
     ExecutionPolicy? ExecutionPolicy = null);

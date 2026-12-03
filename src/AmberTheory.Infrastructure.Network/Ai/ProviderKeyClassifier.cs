@@ -1,6 +1,6 @@
 using System;
 
-namespace MissionController.Infrastructure.Network.Ai;
+namespace AmberTheory.Infrastructure.Network.Ai;
 
 /// <summary>
 /// Maps a pasted API key to the vault slot its provider client actually reads. This closes the

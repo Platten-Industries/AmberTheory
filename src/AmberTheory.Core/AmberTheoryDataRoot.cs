@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>How the data root was chosen. Printed by <c>doctor</c>, so an operator can see it.</summary>
 public enum AmberTheoryDataRootKind
@@ -29,7 +29,7 @@ public sealed record AmberTheoryDataLocation(string Root, AmberTheoryDataRootKin
 /// Before this existed the two hosts computed their own paths: eleven expressions of
 /// <c>SpecialFolder.LocalApplicationData</c> across Core, Data, Windows, the console and
 /// <c>ambertheory-mcp</c>, splitting the product's own data over two sibling roots with two different brand
-/// names - <c>AmberTheory\</c> for the ledger and the workspace, <c>MissionController\</c> for the database,
+/// names - <c>AmberTheory\</c> for the ledger and the workspace, <c>AmberTheory\</c> for the database,
 /// the vault and the jails - and computing the jail root twice, in the manager that makes jails and
 /// again in the view model that lists them. Two copies of one path is a bug with a delay on it.
 ///
@@ -124,7 +124,7 @@ public static class AmberTheoryDataRoot
     /// Moves an older installation's data under the new root, once, and only for an installed copy.
     ///
     /// Until 2026-09-25 the database, the vault and the jails lived under
-    /// <c>%LOCALAPPDATA%\MissionController</c> while the ledger and the MCP workspace lived under
+    /// <c>%LOCALAPPDATA%\AmberTheory</c> while the ledger and the MCP workspace lived under
     /// <c>%LOCALAPPDATA%\AmberTheory</c>. Unifying the root without moving those would hand an existing
     /// operator an empty history and a vault with no key in it, and they would have to be told why.
     /// Silence is the failure mode here, so this returns what it moved and the hosts print it.
@@ -145,9 +145,10 @@ public static class AmberTheoryDataRoot
             return moved;
         }
 
-        legacyRoot ??= Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MissionController");
+        if (string.IsNullOrWhiteSpace(legacyRoot))
+        {
+            return moved;
+        }
 
         foreach (string directory in new[] { "Data", "Vault" })
         {
@@ -225,7 +226,7 @@ public static class AmberTheoryDataRoot
 /// The fixed layout under a root. Constructed against an arbitrary root so the suite can prove the
 /// shape without touching the machine's real one.
 ///
-/// The two databases are not a mistake being preserved: the console's <c>missioncontroller.db</c> and
+/// The two databases are not a mistake being preserved: the console's <c>ambertheory.db</c> and
 /// <c>ambertheory-mcp</c>'s <c>audit_ledger.db</c> are two real chains with different histories, and merging
 /// them is a migration with its own decision to make, not a rename. Putting them under one root at
 /// least makes the split visible in one folder instead of two roots apart.
@@ -237,7 +238,7 @@ public sealed class AmberTheoryDataLayout
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
 
         Root = root;
-        Database = Path.Combine(root, "Data", "missioncontroller.db");
+        Database = Path.Combine(root, "Data", "ambertheory.db");
         LedgerDatabase = Path.Combine(root, "audit_ledger.db");
         Vault = Path.Combine(root, "Vault");
         Jails = Path.Combine(root, "Jails");
@@ -246,7 +247,7 @@ public sealed class AmberTheoryDataLayout
         McpWorkspace = Path.Combine(root, "mcp-workspace");
         CopilotWorkspace = Path.Combine(root, "copilot-workspace");
         ComplianceExports = Path.Combine(root, "ComplianceExports");
-        MissionRunRecords = Path.Combine(root, "MissionRunRecords");
+        LeaseRunRecords = Path.Combine(root, "LeaseRunRecords");
         MountManifest = Path.Combine(root, "mount-manifest.json");
     }
 
@@ -272,7 +273,7 @@ public sealed class AmberTheoryDataLayout
 
     public string ComplianceExports { get; }
 
-    public string MissionRunRecords { get; }
+    public string LeaseRunRecords { get; }
 
     /// <summary>
     /// Every change a mount made to this host, written by `ambertheory-mcp provision --apply` and played

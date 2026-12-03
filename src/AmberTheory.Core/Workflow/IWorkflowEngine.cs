@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Workflow;
+namespace AmberTheory.Core.Workflow;
 
 public interface IWorkflowExecutionEngine
 {
@@ -15,7 +15,7 @@ public interface IWorkflowExecutionEngine
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default);
 
-    IAsyncEnumerable<MissionChunk> ExecuteStreamingAsync(
+    IAsyncEnumerable<LeaseChunk> ExecuteStreamingAsync(
         WorkflowGraph graph,
         IReadOnlyDictionary<string, string> triggerPayload,
         string operatorIdentity,

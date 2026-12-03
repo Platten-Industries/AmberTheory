@@ -1,7 +1,7 @@
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Catalog;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// A template's tool output is the evidence its findings are grounded against: the grounder attests a

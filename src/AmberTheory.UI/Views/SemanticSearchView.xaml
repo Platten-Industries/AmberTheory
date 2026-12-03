@@ -1,10 +1,10 @@
 ﻿<Page
-    x:Class="MissionController.UI.Views.SemanticSearchView"
+    x:Class="AmberTheory.UI.Views.SemanticSearchView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:core="using:MissionController.Core.Interfaces"
+    xmlns:core="using:AmberTheory.Core.Interfaces"
     Style="{StaticResource AmberTheoryPageStyle}"
     mc:Ignorable="d">
 
@@ -79,7 +79,7 @@
                                         <Border Background="{ThemeResource AmberTheoryAccentSubtleBrush}" CornerRadius="4" Padding="6,2">
                                             <TextBlock Text="{x:Bind TemplateId}" FontSize="10" FontWeight="Bold" Foreground="{ThemeResource AmberTheoryVioletBrush}" />
                                         </Border>
-                                        <TextBlock Text="{x:Bind MissionId}" FontSize="11" FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind LeaseId}" FontSize="11" FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                                     </StackPanel>
 
                                     <Border Grid.Column="1" Background="{ThemeResource AmberTheoryAccentSubtleBrush}" CornerRadius="4" Padding="6,2">

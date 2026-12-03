@@ -2,11 +2,11 @@
 using System.IO;
 using System.Security.AccessControl;
 using System.Threading.Tasks;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class HardeningSubsystemTests
 {

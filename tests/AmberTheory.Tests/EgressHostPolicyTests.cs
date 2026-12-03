@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Host;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The Windows half of hostname egress: the operator's --egress-host list, what a caller may ask of
@@ -114,7 +114,7 @@ public sealed class EgressHostPolicyTests
     public void TheClaudeCodeProfileDeniesTheBuiltInShellAndWebTools()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "MissionController.sln"))) root = root.Parent;
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "AmberTheory.sln"))) root = root.Parent;
         Assert.NotNull(root);
         string profiles = Path.Combine(root!.FullName, "packaging", "agent-app-profiles");
 
@@ -160,7 +160,7 @@ public sealed class EgressHostPolicyTests
         string effective = new('c', 64);
 
         string signedHosts = scenario == "carried-nothing" ? "" : "files.pythonhosted.org:443,pypi.org:443";
-        string canonical = $"ambertheory-lease-outcome/2|mission={lease.MissionId}|cgroup=77|enforcing=true|uid=200000|exit=0"
+        string canonical = $"ambertheory-lease-outcome/2|mission={lease.LeaseId}|cgroup=77|enforcing=true|uid=200000|exit=0"
             + "|counted=0|reported=0|dropped=0|workspace=|workspaceRemoved=n/a|executionPolicySha256=none"
             + $"|executionContext={context}|effectivePolicySha256={effective}|workloadDrained=true|cancellationAccepted=false"
             + scenario switch

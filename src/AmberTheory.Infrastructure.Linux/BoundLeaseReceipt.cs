@@ -3,9 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 internal static class BoundLeaseReceipt
 {
@@ -24,7 +24,7 @@ internal static class BoundLeaseReceipt
         var fields = Parse(text);
         string policy = lease.ExecutionPolicy is null ? "none" : Hash(JsonSerializer.Serialize(lease.ExecutionPolicy, Json));
         bool Equal(string key, string expected) => fields.TryGetValue(key, out var value) && value == expected;
-        if (!Equal("mission", lease.MissionId.ToString()) || !Equal("cgroup", outcome.CgroupId.ToString(CultureInfo.InvariantCulture))
+        if (!Equal("mission", lease.LeaseId.ToString()) || !Equal("cgroup", outcome.CgroupId.ToString(CultureInfo.InvariantCulture))
             || !Equal("exit", exitCode.ToString(CultureInfo.InvariantCulture)) || !Equal("enforcing", "true")
             || !Equal("uid", outcome.WorkloadUid?.ToString(CultureInfo.InvariantCulture) ?? "unknown")
             || !Equal("counted", outcome.ViolationsCounted?.ToString(CultureInfo.InvariantCulture) ?? "unknown")

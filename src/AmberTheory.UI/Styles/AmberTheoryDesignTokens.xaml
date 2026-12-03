@@ -3,8 +3,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        AmberTheory's visual language is intentionally restrained: dark navy surfaces
-        keep dense telemetry readable, while cyan/violet/green are reserved for
+        AmberTheory's visual language is intentionally restrained: dark charcoal-navy surfaces
+        keep dense telemetry readable, while warm amber/gold, violet, and green are reserved for
         action, intelligence, and healthy-control states. Keeping these values
         in theme dictionaries prevents individual screens from drifting.
     -->
@@ -19,18 +19,18 @@
             <SolidColorBrush x:Key="AmberTheoryTextPrimaryBrush" Color="#F4F7FB" />
             <SolidColorBrush x:Key="AmberTheoryTextSecondaryBrush" Color="#A9B7CA" />
             <SolidColorBrush x:Key="AmberTheoryTextTertiaryBrush" Color="#71839D" />
-            <SolidColorBrush x:Key="AmberTheoryAccentBrush" Color="#4CC2FF" />
-            <SolidColorBrush x:Key="AmberTheoryAccentStrongBrush" Color="#7AD8FF" />
-            <SolidColorBrush x:Key="AmberTheoryAccentSubtleBrush" Color="#194CC2FF" />
-            <SolidColorBrush x:Key="AmberTheoryAccentBorderBrush" Color="#8057C8F5" />
-            <SolidColorBrush x:Key="AmberTheoryOnAccentBrush" Color="#03131E" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBrush" Color="#FFB700" />
+            <SolidColorBrush x:Key="AmberTheoryAccentStrongBrush" Color="#FFD15C" />
+            <SolidColorBrush x:Key="AmberTheoryAccentSubtleBrush" Color="#19FFB700" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBorderBrush" Color="#80FFB700" />
+            <SolidColorBrush x:Key="AmberTheoryOnAccentBrush" Color="#1A1000" />
             <SolidColorBrush x:Key="AmberTheoryVioletBrush" Color="#D29BFF" />
             <SolidColorBrush x:Key="AmberTheorySuccessBrush" Color="#6CCB5F" />
             <SolidColorBrush x:Key="AmberTheoryWarningBrush" Color="#FFB020" />
             <SolidColorBrush x:Key="AmberTheoryDangerBrush" Color="#FF6B7A" />
             <SolidColorBrush x:Key="AmberTheoryCodeSurfaceBrush" Color="#09111E" />
-            <SolidColorBrush x:Key="AmberTheoryCodeTextBrush" Color="#C4E9FF" />
-            <SolidColorBrush x:Key="AmberTheoryFocusBrush" Color="#8057C8F5" />
+            <SolidColorBrush x:Key="AmberTheoryCodeTextBrush" Color="#FFE8B0" />
+            <SolidColorBrush x:Key="AmberTheoryFocusBrush" Color="#80FFB700" />
             <SolidColorBrush x:Key="AmberTheoryOverlayBrush" Color="#990B1220" />
         </ResourceDictionary>
 
@@ -44,18 +44,18 @@
             <SolidColorBrush x:Key="AmberTheoryTextPrimaryBrush" Color="#182337" />
             <SolidColorBrush x:Key="AmberTheoryTextSecondaryBrush" Color="#526174" />
             <SolidColorBrush x:Key="AmberTheoryTextTertiaryBrush" Color="#718096" />
-            <SolidColorBrush x:Key="AmberTheoryAccentBrush" Color="#087DAA" />
-            <SolidColorBrush x:Key="AmberTheoryAccentStrongBrush" Color="#006184" />
-            <SolidColorBrush x:Key="AmberTheoryAccentSubtleBrush" Color="#18087DAA" />
-            <SolidColorBrush x:Key="AmberTheoryAccentBorderBrush" Color="#80087DAA" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBrush" Color="#B86E00" />
+            <SolidColorBrush x:Key="AmberTheoryAccentStrongBrush" Color="#8F5300" />
+            <SolidColorBrush x:Key="AmberTheoryAccentSubtleBrush" Color="#18B86E00" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBorderBrush" Color="#80B86E00" />
             <SolidColorBrush x:Key="AmberTheoryOnAccentBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AmberTheoryVioletBrush" Color="#7142A5" />
             <SolidColorBrush x:Key="AmberTheorySuccessBrush" Color="#2A7D27" />
             <SolidColorBrush x:Key="AmberTheoryWarningBrush" Color="#9A5F00" />
             <SolidColorBrush x:Key="AmberTheoryDangerBrush" Color="#B3263B" />
             <SolidColorBrush x:Key="AmberTheoryCodeSurfaceBrush" Color="#E8EEF5" />
-            <SolidColorBrush x:Key="AmberTheoryCodeTextBrush" Color="#173149" />
-            <SolidColorBrush x:Key="AmberTheoryFocusBrush" Color="#80087DAA" />
+            <SolidColorBrush x:Key="AmberTheoryCodeTextBrush" Color="#3D2600" />
+            <SolidColorBrush x:Key="AmberTheoryFocusBrush" Color="#80B86E00" />
             <SolidColorBrush x:Key="AmberTheoryOverlayBrush" Color="#99F3F6FA" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>

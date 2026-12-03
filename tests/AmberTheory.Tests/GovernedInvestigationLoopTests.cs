@@ -2,13 +2,13 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The ReAct loop chains sandboxed executions against a live endpoint, so its governance limits are
@@ -20,7 +20,7 @@ public class GovernedInvestigationLoopTests
     // ---------------------------------------------------------------- fakes
 
     /// <summary>Replays a scripted mission per template without touching a real sandbox.</summary>
-    private sealed class ScriptedEngine : IMissionExecutionEngine
+    private sealed class ScriptedEngine : ILeaseExecutionEngine
     {
         public readonly List<string> ExecutedTemplateIds = new();
 
@@ -33,7 +33,7 @@ public class GovernedInvestigationLoopTests
         public readonly Dictionary<string, string> AnalysisByTemplateId = new();
         public bool FailNextMission;
 
-        public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+        public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
             SingleToolTemplate template, IReadOnlyDictionary<string, string> parameters, string operatorIdentity,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
@@ -42,22 +42,22 @@ public class GovernedInvestigationLoopTests
             await Task.Yield();
 
             var missionId = Guid.NewGuid();
-            yield return new MissionChunk(missionId, MissionChunkType.Stdout, "raw telemetry", DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.Stdout, "raw telemetry", DateTime.UtcNow);
 
             string analysis = AnalysisByTemplateId.TryGetValue(template.TemplateId, out var scripted)
                 ? scripted
                 : BuildVerdict("Critical", $"{template.Name} found a problem");
 
-            yield return new MissionChunk(missionId, MissionChunkType.AiToken, analysis, DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.AiToken, analysis, DateTime.UtcNow);
 
             if (FailNextMission)
             {
                 FailNextMission = false;
-                yield return new MissionChunk(missionId, MissionChunkType.Stderr, "MISSION FAILED", DateTime.UtcNow);
+                yield return new LeaseChunk(missionId, LeaseChunkType.Stderr, "MISSION FAILED", DateTime.UtcNow);
                 yield break; // no Completed chunk - the loop must treat this as a failed step
             }
 
-            yield return new MissionChunk(missionId, MissionChunkType.Completed, "done", DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.Completed, "done", DateTime.UtcNow);
         }
     }
 
@@ -327,10 +327,10 @@ public class GovernedInvestigationLoopTests
         var ledger = new RecordingAuditLedger();
         var loop = BuildLoop(engine, registry, client, ledger);
 
-        var chunks = new List<MissionChunk>();
+        var chunks = new List<LeaseChunk>();
         var result = await loop.InvestigateAsync(
             BuildTemplate("t1"), new Dictionary<string, string>(), "op", maxSteps: 3,
-            progress: new Progress<MissionChunk>(chunks.Add));
+            progress: new Progress<LeaseChunk>(chunks.Add));
 
         Assert.Equal(2, result.Steps.Count);
         Assert.Equal("Operator-selected starting diagnostic.", result.Steps[0].SelectionReason);

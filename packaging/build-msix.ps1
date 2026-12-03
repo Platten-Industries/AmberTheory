@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Compiles and packages Mission Controller into an Enterprise-Signed MSIX package.
+    Compiles and packages AmberTheory into an Enterprise-Signed MSIX package.
 .DESCRIPTION
     Builds the solution in Release mode for win-x64, ensures code signing certificate trust,
     and creates the signed .msix bundle in the dist/ output directory.
@@ -30,7 +30,7 @@ if (-not $DotNetExe) {
 }
 
 Write-Host "===============================================================================" -ForegroundColor Cyan
-Write-Host "  ENTERPRISE MSIX PACKAGING PIPELINE (MISSION CONTROLLER)" -ForegroundColor Cyan
+Write-Host "  ENTERPRISE MSIX PACKAGING PIPELINE (AMBERTHEORY)" -ForegroundColor Cyan
 Write-Host "===============================================================================" -ForegroundColor Cyan
 
 # 1. Prepare Output Directory
@@ -40,9 +40,9 @@ if (-not (Test-Path $OutputDir)) {
 
 # 2. Build & Publish Solution in Release Mode
 Write-Host "`n[1/4] Publishing application binaries in $Configuration mode ($Architecture)..." -ForegroundColor Yellow
-$PublishDir = "$ProjectRoot\src\MissionController.UI\bin\x64\$Configuration\net10.0-windows10.0.19041.0\$Architecture\publish"
+$PublishDir = "$ProjectRoot\src\AmberTheory.UI\bin\x64\$Configuration\net10.0-windows10.0.19041.0\$Architecture\publish"
 
-& $DotNetExe publish "$ProjectRoot\src\MissionController.UI\MissionController.UI.csproj" `
+& $DotNetExe publish "$ProjectRoot\src\AmberTheory.UI\AmberTheory.UI.csproj" `
     -c $Configuration `
     -r $Architecture `
     --self-contained true `
@@ -51,7 +51,7 @@ $PublishDir = "$ProjectRoot\src\MissionController.UI\bin\x64\$Configuration\net1
     /p:PublishSingleFile=false
 
 if ($LASTEXITCODE -ne 0) {
-    Write-Error "Failed to publish MissionController.UI."
+    Write-Error "Failed to publish AmberTheory.UI."
     exit 1
 }
 
@@ -69,13 +69,13 @@ if (-not $Signing -and -not $Cert) {
         -Type Custom `
         -Subject $CertSubject `
         -KeyUsage DigitalSignature `
-        -FriendlyName "Enterprise Mission Controller Code Signing" `
+        -FriendlyName "Enterprise AmberTheory Code Signing" `
         -CertStoreLocation "Cert:\CurrentUser\My" `
         -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
 }
 
 # Export public CER for silent Intune/SCCM trust
-$CerPath = "$OutputDir\Enterprise.MissionController.cer"
+$CerPath = "$OutputDir\Enterprise.AmberTheory.cer"
 if ($Cert) {
     Export-Certificate -Cert $Cert -FilePath $CerPath -Force | Out-Null
     Write-Host "Exported Enterprise Certificate to $CerPath" -ForegroundColor Green
@@ -94,7 +94,7 @@ if (Test-Path $PackageLayout) {
 New-Item -ItemType Directory -Path $PackageLayout -Force | Out-Null
 
 Copy-Item -Path "$PublishDir\*" -Destination $PackageLayout -Recurse -Force
-Copy-Item -Path "$ProjectRoot\src\MissionController.UI\Package.appxmanifest" -Destination "$PackageLayout\AppxManifest.xml" -Force
+Copy-Item -Path "$ProjectRoot\src\AmberTheory.UI\Package.appxmanifest" -Destination "$PackageLayout\AppxManifest.xml" -Force
 & "$ScriptRoot\write-distribution-license.ps1" -Destination $PackageLayout
 if ($Signing) {
     # MSIX refuses a package whose manifest Publisher is not its signer's subject (0x8007000B), and that
@@ -116,7 +116,7 @@ if (-not (Test-Path $AssetsDir)) {
 
 # 5. Pack MSIX using Windows SDK MakeAppx or produce deployment payload
 Write-Host "`n[4/4] Generating Signed Enterprise Package Bundle..." -ForegroundColor Yellow
-$MsixPath = "$OutputDir\Enterprise.MissionController.msix"
+$MsixPath = "$OutputDir\Enterprise.AmberTheory.msix"
 
 $MakeAppx = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Filter "makeappx.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
 $SignTool = if ($Signing) { $Signing.SignTool } else { (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Filter "signtool.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
@@ -183,7 +183,7 @@ if ($MakeAppx -and (Test-Path $MakeAppx)) {
     # Fallback to standard enterprise zip bundle for IntuneWin wrapper if SDK MakeAppx is omitted on
     # host. This path produces an UNSIGNED archive, and the banner says so rather than inheriting the
     # word "signing" from the MSIX path.
-    $ZipPath = "$OutputDir\Enterprise.MissionController.zip"
+    $ZipPath = "$OutputDir\Enterprise.AmberTheory.zip"
     Compress-Archive -Path "$PackageLayout\*" -DestinationPath $ZipPath -Force
     if (-not (Test-Path $ZipPath)) {
         Write-Error "Compress-Archive reported success but $ZipPath does not exist."

@@ -1,6 +1,6 @@
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Catalog;
+namespace AmberTheory.Infrastructure.Data.Catalog;
 
 /// <summary>
 /// The two workloads the cancellation proof leases (docs/FALCON-CANCELLATION-PILOT.md): a target the

@@ -5,13 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>
 /// What this host will and will not enforce, printed before anyone trusts it with an agent.

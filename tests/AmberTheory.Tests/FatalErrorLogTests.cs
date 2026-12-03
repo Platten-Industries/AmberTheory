@@ -1,9 +1,9 @@
 using System;
 using System.IO;
-using MissionController.Core;
+using AmberTheory.Core;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The crash sink is the only thing that speaks when the app dies before a window exists - it is

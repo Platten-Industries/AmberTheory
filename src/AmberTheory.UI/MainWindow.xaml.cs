@@ -12,13 +12,13 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using Microsoft.UI.Xaml.Shapes;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.UI.Views;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.UI.Views;
 using Windows.Graphics;
 
-namespace MissionController.UI;
+namespace AmberTheory.UI;
 
 public sealed partial class MainWindow : Window
 {
@@ -43,7 +43,7 @@ public sealed partial class MainWindow : Window
     {
         typeof(QuickDiagnosticianView),
         typeof(WelcomeOnboardingView),
-        typeof(LiveMissionMonitorView),
+        typeof(LiveLeaseMonitorView),
         typeof(TemplateCatalogView),
         typeof(ProjectStudioView),
         typeof(SecurityAuditView),
@@ -278,7 +278,7 @@ public sealed partial class MainWindow : Window
     {
         if (pageType == typeof(QuickDiagnosticianView)) return "QuickSolve";
         if (pageType == typeof(WelcomeOnboardingView)) return "Onboarding";
-        if (pageType == typeof(LiveMissionMonitorView)) return "Monitor";
+        if (pageType == typeof(LiveLeaseMonitorView)) return "Monitor";
         if (pageType == typeof(TemplateCatalogView)) return "Catalog";
         if (pageType == typeof(ProjectStudioView)) return "Projects";
         if (pageType == typeof(SecurityAuditView)) return "Audit";
@@ -304,7 +304,7 @@ public sealed partial class MainWindow : Window
             {
                 "QuickSolve" => typeof(QuickDiagnosticianView),
                 "Onboarding" => typeof(WelcomeOnboardingView),
-                "Monitor" => typeof(LiveMissionMonitorView),
+                "Monitor" => typeof(LiveLeaseMonitorView),
                 "Catalog" => typeof(TemplateCatalogView),
                 "Projects" => typeof(ProjectStudioView),
                 "Audit" => typeof(SecurityAuditView),

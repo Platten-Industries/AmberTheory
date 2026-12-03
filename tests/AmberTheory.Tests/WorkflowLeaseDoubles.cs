@@ -4,12 +4,12 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.Workflow;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Workflow;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The doubles the workflow tests use now that a step is a mission rather than a script.
@@ -20,7 +20,7 @@ namespace MissionController.Tests;
 /// DELEGATED, that the template came from the catalogue, and that a mission which never completes
 /// fails the run rather than passing an empty string downstream.
 /// </summary>
-internal static class WorkflowMissionDoubles
+internal static class WorkflowLeaseDoubles
 {
     /// <summary>A catalogue entry with the shape a mission needs and nothing it does not.</summary>
     public static SingleToolTemplate Template(string templateId, string? name = null) =>
@@ -66,7 +66,7 @@ internal sealed class StubTemplateRegistry : ITemplateRegistry
     private readonly Dictionary<string, SingleToolTemplate> _templates;
 
     public StubTemplateRegistry(params string[] templateIds)
-        : this(templateIds.Select(id => WorkflowMissionDoubles.Template(id)))
+        : this(templateIds.Select(id => WorkflowLeaseDoubles.Template(id)))
     {
     }
 
@@ -95,48 +95,48 @@ internal sealed class StubTemplateRegistry : ITemplateRegistry
 /// engine is precisely the defect the GovernedMission rewrite closed, so the tests assert on
 /// <see cref="Invocations"/> rather than only on the run's own report of itself.
 /// </summary>
-internal sealed class RecordingMissionEngine : IMissionExecutionEngine
+internal sealed class RecordingLeaseEngine : ILeaseExecutionEngine
 {
     public sealed record Invocation(
         string TemplateId,
         IReadOnlyDictionary<string, string> Parameters,
         string OperatorIdentity);
 
-    private readonly Func<string, IReadOnlyDictionary<string, string>, IReadOnlyList<MissionChunk>> _script;
+    private readonly Func<string, IReadOnlyDictionary<string, string>, IReadOnlyList<LeaseChunk>> _script;
 
     public List<Invocation> Invocations { get; } = new();
 
     /// <summary>Every mission emits <paramref name="stdout"/> and completes.</summary>
-    public RecordingMissionEngine(string stdout = "mission output")
+    public RecordingLeaseEngine(string stdout = "mission output")
         : this((templateId, _) => Emit(stdout, complete: true))
     {
     }
 
-    public RecordingMissionEngine(
-        Func<string, IReadOnlyDictionary<string, string>, IReadOnlyList<MissionChunk>> script)
+    public RecordingLeaseEngine(
+        Func<string, IReadOnlyDictionary<string, string>, IReadOnlyList<LeaseChunk>> script)
     {
         _script = script;
     }
 
     /// <summary>A mission that produces output and then dies without completing.</summary>
-    public static RecordingMissionEngine NeverCompletes(string stdout = "partial output") =>
+    public static RecordingLeaseEngine NeverCompletes(string stdout = "partial output") =>
         new((_, _) => Emit(stdout, complete: false));
 
-    public static IReadOnlyList<MissionChunk> Emit(string stdout, bool complete)
+    public static IReadOnlyList<LeaseChunk> Emit(string stdout, bool complete)
     {
         var missionId = Guid.NewGuid();
-        var chunks = new List<MissionChunk>
+        var chunks = new List<LeaseChunk>
         {
-            new(missionId, MissionChunkType.Stdout, stdout, DateTime.UtcNow),
+            new(missionId, LeaseChunkType.Stdout, stdout, DateTime.UtcNow),
         };
         if (complete)
         {
-            chunks.Add(new MissionChunk(missionId, MissionChunkType.Completed, "Mission complete.", DateTime.UtcNow));
+            chunks.Add(new LeaseChunk(missionId, LeaseChunkType.Completed, "Mission complete.", DateTime.UtcNow));
         }
         return chunks;
     }
 
-    public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+    public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
         SingleToolTemplate template,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,

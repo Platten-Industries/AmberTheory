@@ -6,12 +6,12 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Workflow;
-using MissionController.Infrastructure.Network.Triggers;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Workflow;
+using AmberTheory.Infrastructure.Network.Triggers;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The loopback trigger surface. Reaching 127.0.0.1 is not authority: on a shared workstation any

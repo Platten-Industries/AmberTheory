@@ -3,11 +3,11 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Audit;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Audit;
 
-namespace MissionController.Infrastructure.Data.Retention;
+namespace AmberTheory.Infrastructure.Data.Retention;
 
 /// <summary>
 /// Layer 10 - Retention &amp; Cryptographic Erasure.
@@ -173,16 +173,16 @@ public sealed class DataRetentionService
         const string predicate = "WHERE CreatedAtUtc < $cutoff AND {0} <> ''";
         string where = string.Format(CultureInfo.InvariantCulture, predicate, column);
         return apply
-            ? $"UPDATE Missions SET {column} = '' {where};"
-            : $"SELECT COUNT(*) FROM Missions {where};";
+            ? $"UPDATE LeaseRuns SET {column} = '' {where};"
+            : $"SELECT COUNT(*) FROM LeaseRuns {where};";
     }
 
     internal static string SemanticDeleteStatement(bool apply)
     {
         const string where = "WHERE TimestampUtc < $cutoff";
         return apply
-            ? $"DELETE FROM MissionSemanticIndex {where};"
-            : $"SELECT COUNT(*) FROM MissionSemanticIndex {where};";
+            ? $"DELETE FROM LeaseSemanticIndex {where};"
+            : $"SELECT COUNT(*) FROM LeaseSemanticIndex {where};";
     }
 
     private static async Task<int> DeleteSemanticRowsAsync(

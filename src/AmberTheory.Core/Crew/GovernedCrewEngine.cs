@@ -7,11 +7,11 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Crew;
+namespace AmberTheory.Core.Crew;
 
 /// <summary>
 /// Production-hardened Governed Multi-Agent Crew Orchestration Engine for AmberTheory.
@@ -21,7 +21,7 @@ namespace MissionController.Core.Crew;
 public sealed class GovernedCrewEngine : IGovernedCrewEngine
 {
     private const int MaxContextCharacters = 16000;
-    private readonly IMissionExecutionEngine _missionEngine;
+    private readonly ILeaseExecutionEngine _missionEngine;
     private readonly ITemplateRegistry _templateRegistry;
     private readonly IAuditLedger _auditLedger;
     private readonly IDataLossPreventionSanitizer? _dlpSanitizer;
@@ -30,7 +30,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
     private readonly IModelStreamClient? _modelClient;
 
     public GovernedCrewEngine(
-        IMissionExecutionEngine missionEngine,
+        ILeaseExecutionEngine missionEngine,
         ITemplateRegistry templateRegistry,
         IAuditLedger auditLedger,
         IDataLossPreventionSanitizer? dlpSanitizer = null,
@@ -47,7 +47,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
         _modelClient = modelClient;
     }
 
-    public IAsyncEnumerable<MissionChunk> ExecuteCrewAsync(
+    public IAsyncEnumerable<LeaseChunk> ExecuteCrewAsync(
         GovernedCrewDefinition crew,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
@@ -56,7 +56,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
         // per-task results survive the iterator instead of dying inside it.
         => ExecuteCrewCoreAsync(crew, parameters, operatorIdentity, new CrewRunAccumulator(), cancellationToken);
 
-    private async IAsyncEnumerable<MissionChunk> ExecuteCrewCoreAsync(
+    private async IAsyncEnumerable<LeaseChunk> ExecuteCrewCoreAsync(
         GovernedCrewDefinition crew,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
@@ -75,9 +75,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
             operatorIdentity,
             cancellationToken);
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             crewMissionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"👥 [Governed Crew Initialized] '{crew.Name}' (Process: {crew.ProcessType}, Agents: {crew.Agents.Count}, Tasks: {crew.Tasks.Count})",
             DateTime.UtcNow);
 
@@ -97,14 +97,14 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
         }
 
         stopwatch.Stop();
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             crewMissionId,
-            MissionChunkType.Completed,
+            LeaseChunkType.Completed,
             $"✅ [Governed Crew Completed] '{crew.Name}' finished in {stopwatch.ElapsedMilliseconds}ms.",
             DateTime.UtcNow);
     }
 
-    private async IAsyncEnumerable<MissionChunk> ExecuteSequentialAsync(
+    private async IAsyncEnumerable<LeaseChunk> ExecuteSequentialAsync(
         GovernedCrewDefinition crew,
         Guid crewMissionId,
         IReadOnlyDictionary<string, string> parameters,
@@ -121,9 +121,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
             var agent = crew.Agents.FirstOrDefault(a => string.Equals(a.AgentId, task.AssignedAgentId, StringComparison.OrdinalIgnoreCase))
                 ?? throw new InvalidOperationException($"Assigned agent '{task.AssignedAgentId}' not found in crew.");
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 crewMissionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"🎯 [Task {i + 1}/{crew.Tasks.Count}] '{task.TaskId}': Assigned to Agent '{agent.Role}' ({agent.AgentId})",
                 DateTime.UtcNow);
 
@@ -163,7 +163,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
 
             if (template != null)
             {
-                // Execute via AmberTheory IMissionExecutionEngine (Job Sandbox + Restricted Token + ACL Jail)
+                // Execute via AmberTheory ILeaseExecutionEngine (Job Sandbox + Restricted Token + ACL Jail)
                 var stageParams = new Dictionary<string, string>(parameters, StringComparer.OrdinalIgnoreCase)
                 {
                     ["TaskDescription"] = task.Description,
@@ -172,14 +172,14 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
                     ["UpstreamContext"] = sanitizedContext
                 };
 
-                await foreach (var chunk in _missionEngine.ExecuteMissionAsync(template, stageParams, operatorIdentity, cancellationToken))
+                await foreach (var chunk in _missionEngine.ExecuteLeaseAsync(template, stageParams, operatorIdentity, cancellationToken))
                 {
                     yield return chunk;
-                    if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+                    if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
                     {
                         taskEvidence.Append(chunk.Content);
                     }
-                    else if (chunk.ChunkType is MissionChunkType.Stderr)
+                    else if (chunk.ChunkType is LeaseChunkType.Stderr)
                     {
                         taskSuccess = false;
                     }
@@ -193,7 +193,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
                 await foreach (var token in _modelClient.StreamAnalysisAsync(agent.TargetModel, agent.BuildSystemPrompt(), prompt, cancellationToken))
                 {
                     taskEvidence.Append(token);
-                    yield return new MissionChunk(crewMissionId, MissionChunkType.AiToken, token, DateTime.UtcNow);
+                    yield return new LeaseChunk(crewMissionId, LeaseChunkType.AiToken, token, DateTime.UtcNow);
                 }
             }
             else
@@ -202,9 +202,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
                 // flow a forged completed-work entry into the non-repudiation ledger. Record the
                 // task as unexecutable instead.
                 taskSuccess = false;
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     crewMissionId,
-                    MissionChunkType.Stderr,
+                    LeaseChunkType.Stderr,
                     $"⛔ [Task Unexecutable] '{task.TaskId}' has no resolvable governed template and no model client is configured.",
                     DateTime.UtcNow);
             }
@@ -228,7 +228,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
             {
                 try
                 {
-                    await _semanticMemoryIndex.IndexMissionDocumentAsync(
+                    await _semanticMemoryIndex.IndexLeaseDocumentAsync(
                         crewMissionId,
                         template?.TemplateId ?? task.TaskId,
                         $"[Crew: {crew.Name} | Task: {task.TaskId} | Agent: {agent.Role}]\n{taskResult.SanitizedOutput}",
@@ -242,9 +242,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
 
             if (!taskSuccess && !task.ContinueOnFailure)
             {
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     crewMissionId,
-                    MissionChunkType.Stderr,
+                    LeaseChunkType.Stderr,
                     $"⛔ [Crew Execution Aborted] Task '{task.TaskId}' failed and ContinueOnFailure is false.",
                     DateTime.UtcNow);
                 yield break;
@@ -252,7 +252,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
         }
     }
 
-    private async IAsyncEnumerable<MissionChunk> ExecuteHierarchicalAsync(
+    private async IAsyncEnumerable<LeaseChunk> ExecuteHierarchicalAsync(
         GovernedCrewDefinition crew,
         Guid crewMissionId,
         IReadOnlyDictionary<string, string> parameters,
@@ -273,9 +273,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
         var iteration = 0;
         bool managerIsModelDriven = _modelClient != null;
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             crewMissionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             managerIsModelDriven
                 ? $"👑 [Manager Dispatch] Manager Agent '{manager.Role}' selecting tasks via {manager.TargetModel}. Max iterations: {crew.MaxCrewIterations}"
                 : $"👑 [Manager Dispatch] No model client configured; manager '{manager.Role}' dispatching tasks in declared order. Max iterations: {crew.MaxCrewIterations}",
@@ -310,9 +310,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
                         operatorIdentity,
                         cancellationToken);
 
-                    yield return new MissionChunk(
+                    yield return new LeaseChunk(
                         crewMissionId,
-                        MissionChunkType.StatusChange,
+                        LeaseChunkType.StatusChange,
                         $"👑 [Manager Concluded] {decision.Reason}",
                         DateTime.UtcNow);
                     break;
@@ -338,9 +338,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
             {
                 accumulator.CycleHalted = true;
 
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     crewMissionId,
-                    MissionChunkType.Stderr,
+                    LeaseChunkType.Stderr,
                     $"⚠️ [Anti-Livelock Halt] Task '{selectedTask.TaskId}' has already been dispatched to Agent '{targetAgent.AgentId}' {priorDispatches} times without settling. Halting delegation to prevent a retry livelock.",
                     DateTime.UtcNow);
 
@@ -356,9 +356,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
 
             dispatchCounts[dispatchKey] = priorDispatches + 1;
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 crewMissionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"👑 [Manager Delegation] Turn {iteration}: Dispatching Task '{selectedTask.TaskId}' to '{targetAgent.Role}' — {selectionReason}",
                 DateTime.UtcNow);
 
@@ -383,14 +383,14 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
                     ["AgentSystemPrompt"] = targetAgent.BuildSystemPrompt()
                 };
 
-                await foreach (var chunk in _missionEngine.ExecuteMissionAsync(template, stageParams, operatorIdentity, cancellationToken))
+                await foreach (var chunk in _missionEngine.ExecuteLeaseAsync(template, stageParams, operatorIdentity, cancellationToken))
                 {
                     yield return chunk;
-                    if (chunk.ChunkType is MissionChunkType.Stdout or MissionChunkType.AiToken)
+                    if (chunk.ChunkType is LeaseChunkType.Stdout or LeaseChunkType.AiToken)
                     {
                         taskEvidence.Append(chunk.Content);
                     }
-                    else if (chunk.ChunkType is MissionChunkType.Stderr)
+                    else if (chunk.ChunkType is LeaseChunkType.Stderr)
                     {
                         taskSuccess = false;
                     }
@@ -402,7 +402,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
                 await foreach (var token in _modelClient.StreamAnalysisAsync(targetAgent.TargetModel, targetAgent.BuildSystemPrompt(), prompt, cancellationToken))
                 {
                     taskEvidence.Append(token);
-                    yield return new MissionChunk(crewMissionId, MissionChunkType.AiToken, token, DateTime.UtcNow);
+                    yield return new LeaseChunk(crewMissionId, LeaseChunkType.AiToken, token, DateTime.UtcNow);
                 }
             }
             else
@@ -411,9 +411,9 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
                 // here would forge a completed-work entry into the non-repudiation ledger. Record
                 // the task as unexecutable instead.
                 taskSuccess = false;
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     crewMissionId,
-                    MissionChunkType.Stderr,
+                    LeaseChunkType.Stderr,
                     $"⛔ [Task Unexecutable] '{selectedTask.TaskId}' has no resolvable governed template and no model client is configured.",
                     DateTime.UtcNow);
             }
@@ -441,7 +441,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
         GovernedCrewDefinition crew,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
-        IProgress<MissionChunk>? progress = null,
+        IProgress<LeaseChunk>? progress = null,
         CancellationToken cancellationToken = default)
     {
         var accumulator = new CrewRunAccumulator();
@@ -451,10 +451,10 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
 
         await foreach (var chunk in ExecuteCrewCoreAsync(crew, parameters, operatorIdentity, accumulator, cancellationToken))
         {
-            if (missionId == Guid.Empty) missionId = chunk.MissionId;
+            if (missionId == Guid.Empty) missionId = chunk.LeaseId;
             progress?.Report(chunk);
 
-            if (chunk.ChunkType == MissionChunkType.Stdout || chunk.ChunkType == MissionChunkType.AiToken)
+            if (chunk.ChunkType == LeaseChunkType.Stdout || chunk.ChunkType == LeaseChunkType.AiToken)
             {
                 summaryBuilder.Append(chunk.Content);
             }

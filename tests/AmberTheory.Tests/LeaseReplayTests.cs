@@ -6,16 +6,16 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Models;
-using MissionController.Core.Replay;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Vector;
+using AmberTheory.Core;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Replay;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Vector;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Every recorded mission runs again, offline, through the real post-tool pipeline, and must reach the
@@ -29,50 +29,51 @@ namespace MissionController.Tests;
 ///
 ///     # export today's console runs as fixtures, then replay everything
 ///     $env:AMBERTHEORY_EXPORT_MISSION_FIXTURES = "1"
-///     dotnet test --filter FullyQualifiedName~MissionReplayTests
+///     dotnet test --filter FullyQualifiedName~LeaseReplayTests
 ///
 ///     # accept the current pipeline's reading of every fixture, after reviewing why it changed
 ///     $env:AMBERTHEORY_BLESS_MISSION_FIXTURES = "1"
-///     dotnet test --filter FullyQualifiedName~MissionReplayTests
+///     dotnet test --filter FullyQualifiedName~LeaseReplayTests
 ///
 /// One test, not one per fixture, on purpose: the suite's advertised count is bound to the assembly,
 /// and promoting a fixture must not move it.
 /// </summary>
-public sealed class MissionReplayTests
+public sealed class LeaseReplayTests
 {
     /// <summary>Set to <c>1</c> to rewrite each fixture's expectations from this replay instead of asserting them.</summary>
-    public const string BlessVariable = "AMBERTHEORY_BLESS_MISSION_FIXTURES";
+    public const string BlessVariable = "AMBERTHEORY_BLESS_LEASE_FIXTURES";
+    public const string LegacyBlessVariable = "AMBERTHEORY_BLESS_MISSION_FIXTURES";
 
     private readonly ITestOutputHelper _out;
 
-    public MissionReplayTests(ITestOutputHelper output) => _out = output;
+    public LeaseReplayTests(ITestOutputHelper output) => _out = output;
 
     [Fact]
     public async Task EveryRecordedMission_ReplaysOffline_ToTheVerdictItRecorded()
     {
-        string directory = MissionReplayHarness.FixtureDirectory;
+        string directory = LeaseReplayHarness.FixtureDirectory;
         Assert.True(
             Directory.Exists(directory),
             $"{directory} is missing, so no fixture could ever be read. It carries a README and must exist.");
 
-        if (Environment.GetEnvironmentVariable(MissionFixtureExporter.EnvironmentVariable) == "1")
+        if ((Environment.GetEnvironmentVariable(LeaseFixtureExporter.EnvironmentVariable) == "1" || Environment.GetEnvironmentVariable(LeaseFixtureExporter.LegacyEnvironmentVariable) == "1"))
         {
-            var exported = await MissionFixtureExporter.ExportAsync(directory, _out.WriteLine);
+            var exported = await LeaseFixtureExporter.ExportAsync(directory, _out.WriteLine);
             _out.WriteLine($"export: {exported.Count} fixture(s) written to {directory}");
         }
 
-        bool bless = Environment.GetEnvironmentVariable(BlessVariable) == "1";
-        var files = MissionReplayHarness.FixtureFiles(directory);
+        bool bless = Environment.GetEnvironmentVariable(BlessVariable) == "1" || Environment.GetEnvironmentVariable(LegacyBlessVariable) == "1";
+        var files = LeaseReplayHarness.FixtureFiles(directory);
         Assert.NotEmpty(files);
 
         var failures = new List<string>();
         foreach (string file in files)
         {
             string name = Path.GetFileName(file);
-            MissionFixture fixture;
+            LeaseRunFixture fixture;
             try
             {
-                fixture = MissionFixture.Load(file);
+                fixture = LeaseRunFixture.Load(file);
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException)
             {
@@ -80,11 +81,11 @@ public sealed class MissionReplayTests
                 continue;
             }
 
-            MissionReplayHarness.MissionReplay replay;
+            LeaseReplayHarness.LeaseReplay replay;
             FixtureVerdict observed;
             try
             {
-                replay = await MissionReplayHarness.ReplayAsync(fixture);
+                replay = await LeaseReplayHarness.ReplayAsync(fixture);
                 observed = replay.Observed();
             }
             catch (InvalidOperationException ex)
@@ -141,7 +142,7 @@ public sealed class MissionReplayTests
             $"{failures.Count} of {files.Count} recorded mission(s) no longer replay to the verdict they recorded:" +
             Environment.NewLine + string.Join(Environment.NewLine, failures) + Environment.NewLine + Environment.NewLine +
             "If the pipeline is right and the fixture is stale, re-derive its expectations rather than editing them: " +
-            $"{BlessVariable}=1 dotnet test --filter FullyQualifiedName~MissionReplayTests, then review the diff.");
+            $"{BlessVariable}=1 dotnet test --filter FullyQualifiedName~LeaseReplayTests, then review the diff.");
     }
 
     /// <summary>
@@ -157,7 +158,7 @@ public sealed class MissionReplayTests
     {
         string dir = Path.Combine(Path.GetTempPath(), "ambertheory-export-" + Guid.NewGuid().ToString("N"));
         string fixtures = Path.Combine(dir, "fixtures");
-        string dbPath = Path.Combine(dir, "missioncontroller.db");
+        string dbPath = Path.Combine(dir, "ambertheory.db");
         Directory.CreateDirectory(dir);
 
         try
@@ -169,7 +170,7 @@ public sealed class MissionReplayTests
             // The run, as the console would have done it: real sensor-shaped text with a credential
             // in it that the scrub takes out before anything is indexed, and a model answer that
             // quotes the telemetry.
-            var run = new MissionFixture
+            var run = new LeaseRunFixture
             {
                 TemplateId = "secops-ir-triage-snapshot",
                 Model = "Anthropic/claude-sonnet-5",
@@ -198,17 +199,17 @@ public sealed class MissionReplayTests
                 },
             };
 
-            var live = await MissionReplayHarness.ReplayAsync(run, alsoWriteTo: ledger, memory: memory);
+            var live = await LeaseReplayHarness.ReplayAsync(run, alsoWriteTo: ledger, memory: memory);
             Assert.Equal("Completed", live.Facts.ExecutionState);
-            var liveRows = (await ledger.GetAuditLogsAsync(live.Facts.MissionId, 500)).OrderBy(e => e.Id).Select(e => e.Action).ToList();
+            var liveRows = (await ledger.GetAuditLogsAsync(live.Facts.LeaseId, 500)).OrderBy(e => e.Id).Select(e => e.Action).ToList();
             Assert.Equal(live.LedgerActions, liveRows);
 
-            var written = await MissionFixtureExporter.ExportAsync(fixtures, _out.WriteLine, dbPath);
+            var written = await LeaseFixtureExporter.ExportAsync(fixtures, _out.WriteLine, dbPath);
             string file = Assert.Single(written);
-            var fixture = MissionFixture.Load(file);
+            var fixture = LeaseRunFixture.Load(file);
 
-            Assert.Equal(live.Facts.MissionId, fixture.MissionId);
-            Assert.Equal(MissionFixtureExporter.RecordedByLabel, fixture.RecordedBy);
+            Assert.Equal(live.Facts.LeaseId, fixture.LeaseId);
+            Assert.Equal(LeaseFixtureExporter.RecordedByLabel, fixture.RecordedBy);
             // Undelimited on the left: what the model was handed carries the untrusted-sensor
             // boundary, and what the exporter stores is the sensor text inside it.
             Assert.Equal(
@@ -220,12 +221,12 @@ public sealed class MissionReplayTests
             Assert.Equal("Warning", fixture.Expected.Status);
             Assert.Empty(fixture.SystemPromptSha256);
 
-            var replay = await MissionReplayHarness.ReplayAsync(fixture);
+            var replay = await LeaseReplayHarness.ReplayAsync(fixture);
             Assert.Null(replay.PayloadMismatch());
             Assert.Empty(fixture.Expected.DifferencesFrom(replay.Observed()));
             Assert.Contains(replay.Notes(), note => note.Contains("was not recorded", StringComparison.Ordinal));
 
-            Assert.Empty(await MissionFixtureExporter.ExportAsync(fixtures, _out.WriteLine, dbPath));
+            Assert.Empty(await LeaseFixtureExporter.ExportAsync(fixtures, _out.WriteLine, dbPath));
 
             // An indexed answer is not sufficient provenance. Use a fresh destination so
             // deduplication cannot hide whether sealed simulation/rejection facts are checked.
@@ -234,15 +235,15 @@ public sealed class MissionReplayTests
             foreach (string invalidModel in new[] { "none: a local simulation (provider/model unavailable)", string.Empty })
             {
                 live.Facts.Model = invalidModel;
-                await ledger.AppendLogAsync(live.Facts.MissionId, run.TemplateId, MissionRunFacts.LedgerAction,
+                await ledger.AppendLogAsync(live.Facts.LeaseId, run.TemplateId, LeaseRunFacts.LedgerAction,
                     JsonSerializer.Serialize(live.Facts), "export-test");
-                Assert.Empty(await MissionFixtureExporter.ExportAsync(refusedDirectory, _out.WriteLine, dbPath));
+                Assert.Empty(await LeaseFixtureExporter.ExportAsync(refusedDirectory, _out.WriteLine, dbPath));
             }
             live.Facts.Model = model;
             live.Facts.QualityAccepted = false;
-            await ledger.AppendLogAsync(live.Facts.MissionId, run.TemplateId, MissionRunFacts.LedgerAction,
+            await ledger.AppendLogAsync(live.Facts.LeaseId, run.TemplateId, LeaseRunFacts.LedgerAction,
                 JsonSerializer.Serialize(live.Facts), "export-test");
-            Assert.Empty(await MissionFixtureExporter.ExportAsync(refusedDirectory, _out.WriteLine, dbPath));
+            Assert.Empty(await LeaseFixtureExporter.ExportAsync(refusedDirectory, _out.WriteLine, dbPath));
         }
         finally
         {

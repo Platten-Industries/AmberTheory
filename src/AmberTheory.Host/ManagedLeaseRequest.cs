@@ -1,7 +1,7 @@
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>A desktop mission crosses the service boundary without obtaining the guest's token.</summary>
 public sealed record ManagedLeaseRequest(LeaseSpec Lease, string Command, IReadOnlyList<string> Arguments)
@@ -14,9 +14,9 @@ public sealed record ManagedLeaseRequest(LeaseSpec Lease, string Command, IReadO
         // A desktop may request one disposable mission, never a service-account workspace or a
         // broader exec policy. The service's egress decision still precedes the guest's ceiling.
         if (Lease is null || Arguments is null || string.IsNullOrWhiteSpace(Command)
-            || !Command.StartsWith('/') || Lease.MissionId == Guid.Empty
+            || !Command.StartsWith('/') || Lease.LeaseId == Guid.Empty
             || !Lease.EphemeralWorkspace || Lease.OverlayFs is { EnableCow: true } or { AllowScratchExec: true }
-            || Lease.WorkingDirectory != $"{LinuxLeaseSubstrate.DefaultMissionsRoot}/{Lease.MissionId:N}"
+            || Lease.WorkingDirectory != $"{LinuxLeaseSubstrate.DefaultGuestWorkspacesRoot}/{Lease.LeaseId:N}"
             // The managed service's ceiling is written by its installer, which names no hosts yet.
             || Lease.AllowedEgressHosts is not null
             || Lease.AllowedExecInodes is not { Count: 1 }

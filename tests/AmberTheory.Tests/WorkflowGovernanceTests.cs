@@ -4,13 +4,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.Workflow;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Workflow;
+using AmberTheory.Infrastructure.Data.Catalog;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The workflow engine is the layer an unauthenticated webhook reaches first, and the layer whose
@@ -21,7 +21,7 @@ public class WorkflowGovernanceTests
 {
     private sealed class RecordingAuditLedger : IAuditLedger
     {
-        public readonly List<(Guid MissionId, string Action, string Details)> Entries = new();
+        public readonly List<(Guid LeaseId, string Action, string Details)> Entries = new();
 
         public Task AppendLogAsync(Guid missionId, string templateId, string action, string details,
             string operatorIdentity, CancellationToken cancellationToken = default)
@@ -92,12 +92,12 @@ public class WorkflowGovernanceTests
             Nodes: new List<WorkflowNode>
             {
                 new("trigger", "Inbound", WorkflowNodeType.Trigger, new Dictionary<string, string>()),
-                WorkflowMissionDoubles.MissionNode("probe", "Probe", ProbeTemplate, parameters)
+                WorkflowLeaseDoubles.MissionNode("probe", "Probe", ProbeTemplate, parameters)
             },
             Edges: new List<WorkflowEdge> { new("trigger", "probe") });
 
     private static WorkflowExecutionEngine Engine(
-        RecordingMissionEngine missions,
+        RecordingLeaseEngine missions,
         IAuditLedger? ledger = null,
         params string[] templateIds) =>
         new(
@@ -110,7 +110,7 @@ public class WorkflowGovernanceTests
     public async Task TheExecutionIdOnTheResult_IsTheIdWrittenToTheLedger()
     {
         var ledger = new RecordingAuditLedger();
-        var engine = Engine(new RecordingMissionEngine(), ledger);
+        var engine = Engine(new RecordingLeaseEngine(), ledger);
 
         var result = await engine.ExecuteAsync(
             SingleMissionGraph(),
@@ -121,7 +121,7 @@ public class WorkflowGovernanceTests
 
         // A result that cannot be joined to its own audit records is not evidence of anything.
         Assert.NotEmpty(ledger.Entries);
-        Assert.All(ledger.Entries, e => Assert.Equal(result.ExecutionId, e.MissionId));
+        Assert.All(ledger.Entries, e => Assert.Equal(result.ExecutionId, e.LeaseId));
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public class WorkflowGovernanceTests
         // pass and the ledger row - which is what the old SandboxedScript node did while sitting in
         // a graph the operator was told was governed. So the test reads the delegation directly
         // rather than believing the run's report of itself.
-        var missions = new RecordingMissionEngine("PROBE OUTPUT");
+        var missions = new RecordingLeaseEngine("PROBE OUTPUT");
         var launcher = new ScriptedProcessLauncher();
         var engine = new WorkflowExecutionEngine(
             processLauncher: launcher,
@@ -162,7 +162,7 @@ public class WorkflowGovernanceTests
         // ending its stream without a Completed chunk. Treating that as success would hand the
         // partial output downstream as though it were a finished measurement.
         var ledger = new RecordingAuditLedger();
-        var engine = Engine(RecordingMissionEngine.NeverCompletes("PARTIAL"), ledger);
+        var engine = Engine(RecordingLeaseEngine.NeverCompletes("PARTIAL"), ledger);
 
         var result = await engine.ExecuteAsync(
             SingleMissionGraph(),
@@ -179,7 +179,7 @@ public class WorkflowGovernanceTests
     {
         // Not synthesised, not defaulted. A template absent from the catalogue has no reviewed
         // policy behind it, so there is nothing for the mission engine to enforce.
-        var missions = new RecordingMissionEngine();
+        var missions = new RecordingLeaseEngine();
         var engine = new WorkflowExecutionEngine(
             missionEngine: missions,
             templateRegistry: new StubTemplateRegistry(ProbeTemplate));
@@ -191,7 +191,7 @@ public class WorkflowGovernanceTests
             Trigger: new WorkflowTriggerConfig(WorkflowTriggerType.Manual),
             Nodes: new List<WorkflowNode>
             {
-                WorkflowMissionDoubles.MissionNode("probe", "Probe", "not-in-the-catalogue")
+                WorkflowLeaseDoubles.MissionNode("probe", "Probe", "not-in-the-catalogue")
             },
             Edges: new List<WorkflowEdge>());
 
@@ -214,7 +214,7 @@ public class WorkflowGovernanceTests
             processLauncher: launcher,
             sandboxFactory: () => new FakeJobSandbox(),
             allowSimulatedExecution: true,
-            missionEngine: new RecordingMissionEngine(),
+            missionEngine: new RecordingLeaseEngine(),
             templateRegistry: new StubTemplateRegistry(ProbeTemplate));
 
         var graph = new WorkflowGraph(
@@ -271,10 +271,10 @@ public class WorkflowGovernanceTests
     /// Runs the real binder over whatever the workflow handed down, exactly as a mission does, so
     /// the refusal under test is the shipped policy rather than a restatement of it.
     /// </summary>
-    private static RecordingMissionEngine BindingMissionEngine() =>
+    private static RecordingLeaseEngine BindingMissionEngine() =>
         new((templateId, parameters) =>
         {
-            var baseTemplate = WorkflowMissionDoubles.Template(templateId);
+            var baseTemplate = WorkflowLeaseDoubles.Template(templateId);
             var template = baseTemplate with
             {
                 Tool = baseTemplate.Tool with
@@ -282,8 +282,8 @@ public class WorkflowGovernanceTests
                     ArgumentsTemplate = "-Command \"Write-Output 'received: {payload}'\""
                 }
             };
-            MissionController.Core.GovernedArgumentBinder.Bind(template, parameters);
-            return RecordingMissionEngine.Emit("bound", complete: true);
+            AmberTheory.Core.GovernedArgumentBinder.Bind(template, parameters);
+            return RecordingLeaseEngine.Emit("bound", complete: true);
         });
 
     [Fact]
@@ -316,7 +316,7 @@ public class WorkflowGovernanceTests
     [Fact]
     public async Task ASecondOrderPlaceholderInsideAValue_IsNotReExpanded()
     {
-        var missions = new RecordingMissionEngine();
+        var missions = new RecordingLeaseEngine();
         var engine = Engine(missions);
 
         var graph = new WorkflowGraph(
@@ -326,7 +326,7 @@ public class WorkflowGovernanceTests
             Trigger: new WorkflowTriggerConfig(WorkflowTriggerType.Manual),
             Nodes: new List<WorkflowNode>
             {
-                WorkflowMissionDoubles.MissionNode("probe", "Probe", ProbeTemplate,
+                WorkflowLeaseDoubles.MissionNode("probe", "Probe", ProbeTemplate,
                     ("Outer", "{Inner}"), ("Inner", "payload"))
             },
             Edges: new List<WorkflowEdge>());
@@ -364,7 +364,7 @@ public class WorkflowGovernanceTests
     [Fact]
     public async Task AConditionScopedToAField_IgnoresEveryOtherNodesOutput()
     {
-        var engine = Engine(new RecordingMissionEngine("all clear"));
+        var engine = Engine(new RecordingLeaseEngine("all clear"));
 
         // 'probe' is the field under test and reports healthy. The trigger payload - which an
         // unauthenticated caller controls - carries the alarm text the gate looks for.
@@ -376,10 +376,10 @@ public class WorkflowGovernanceTests
             Nodes: new List<WorkflowNode>
             {
                 new("trigger", "Inbound", WorkflowNodeType.Trigger, new Dictionary<string, string>()),
-                WorkflowMissionDoubles.MissionNode("probe", "Probe", ProbeTemplate),
+                WorkflowLeaseDoubles.MissionNode("probe", "Probe", ProbeTemplate),
                 new("gate", "Escalation Gate", WorkflowNodeType.Condition,
                     new Dictionary<string, string> { { "Field", "probe" }, { "Matches", "CriticalAlarm" } }),
-                WorkflowMissionDoubles.MissionNode("escalate", "Escalate", ProbeTemplate)
+                WorkflowLeaseDoubles.MissionNode("escalate", "Escalate", ProbeTemplate)
             },
             Edges: new List<WorkflowEdge>
             {
@@ -423,7 +423,7 @@ public class WorkflowGovernanceTests
     [Fact]
     public async Task ADescendantOfASkippedNode_IsSkippedToo()
     {
-        var missions = new RecordingMissionEngine("all clear");
+        var missions = new RecordingLeaseEngine("all clear");
         var engine = Engine(missions);
 
         var graph = new WorkflowGraph(
@@ -433,11 +433,11 @@ public class WorkflowGovernanceTests
             Trigger: new WorkflowTriggerConfig(WorkflowTriggerType.Manual),
             Nodes: new List<WorkflowNode>
             {
-                WorkflowMissionDoubles.MissionNode("probe", "Probe", ProbeTemplate),
+                WorkflowLeaseDoubles.MissionNode("probe", "Probe", ProbeTemplate),
                 new("gate", "Gate", WorkflowNodeType.Condition,
                     new Dictionary<string, string> { { "Field", "probe" }, { "Matches", "CriticalAlarm" } }),
-                WorkflowMissionDoubles.MissionNode("page", "Page SecOps", ProbeTemplate),
-                WorkflowMissionDoubles.MissionNode("remediate", "Restart Service", ProbeTemplate)
+                WorkflowLeaseDoubles.MissionNode("page", "Page SecOps", ProbeTemplate),
+                WorkflowLeaseDoubles.MissionNode("remediate", "Restart Service", ProbeTemplate)
             },
             Edges: new List<WorkflowEdge>
             {
@@ -514,7 +514,7 @@ public class WorkflowGovernanceTests
         // synthesises cleanly, saves cleanly, and refuses the moment an operator runs it. The
         // shipped catalogue is the authority, so it is what the ids are checked against.
         var catalogue = new HashSet<string>(
-            MissionController.Infrastructure.Data.Catalog.GovernedTemplateCatalog.All.Select(t => t.TemplateId),
+            AmberTheory.Infrastructure.Data.Catalog.GovernedTemplateCatalog.All.Select(t => t.TemplateId),
             StringComparer.OrdinalIgnoreCase);
 
         // Every prebuilt recipe, plus a compiled plan, since a synthesised graph now comes from one
@@ -559,7 +559,7 @@ public class WorkflowGovernanceTests
             {
                 Assert.Equal(WorkflowNodeType.TransactionalScope, node.NodeType);
                 var values = new Dictionary<string, string>(node.Configuration, StringComparer.OrdinalIgnoreCase);
-                var bound = MissionController.Core.GovernedArgumentBinder.BindWorkflowCommand(node.ScriptCommand, values);
+                var bound = AmberTheory.Core.GovernedArgumentBinder.BindWorkflowCommand(node.ScriptCommand, values);
                 Assert.NotNull(bound);
             }
         }

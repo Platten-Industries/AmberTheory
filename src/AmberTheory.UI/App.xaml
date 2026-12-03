@@ -1,32 +1,32 @@
 <Application
-    x:Class="MissionController.UI.App"
+    x:Class="AmberTheory.UI.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:converters="using:MissionController.UI.Converters">
+    xmlns:converters="using:AmberTheory.UI.Converters">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <!-- ms-appx:/// resolves within THIS assembly. A leading "/AssemblyName/..." path is
-                     the cross-assembly form, so WinUI looked for a literal "MissionController.UI"
+                     the cross-assembly form, so WinUI looked for a literal "AmberTheory.UI"
                      subfolder, failed, and threw XamlParseException before any window existed. -->
                 <ResourceDictionary Source="ms-appx:///Styles/AmberTheoryDesignTokens.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#454CC2FF" />
-                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#D04CC2FF" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#45FFB700" />
+                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#D0FFB700" />
                     <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF" />
-                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FF7AD8FF" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FFFFD15C" />
                     <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="#FFFFFFFF" />
-                    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FF00131D" />
+                    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FF1A1000" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#334CC2FF" />
-                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#FF087DAA" />
-                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FF00131D" />
-                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FF087DAA" />
-                    <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="#FF004866" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#33FFB700" />
+                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#FFB86E00" />
+                    <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FF1A1000" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FFB86E00" />
+                    <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="#FF7A4800" />
                     <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFFFF" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
@@ -39,15 +39,15 @@
 
             <!-- Electric Energy Linear Gradient -->
             <LinearGradientBrush x:Key="ElectricBlueEnergyBrush" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#0066FF" Offset="0.0" />
-                <GradientStop Color="#00C8FF" Offset="0.5" />
-                <GradientStop Color="#00E5FF" Offset="1.0" />
+                <GradientStop Color="#D97706" Offset="0.0" />
+                <GradientStop Color="#FFB700" Offset="0.5" />
+                <GradientStop Color="#FFD15C" Offset="1.0" />
             </LinearGradientBrush>
 
             <LinearGradientBrush x:Key="ElectricBorderGlowBrush" StartPoint="0,0" EndPoint="1,0">
-                <GradientStop Color="#8000E5FF" Offset="0.0" />
-                <GradientStop Color="#FF00F0FF" Offset="0.5" />
-                <GradientStop Color="#8000E5FF" Offset="1.0" />
+                <GradientStop Color="#80FFB700" Offset="0.0" />
+                <GradientStop Color="#FFFFD15C" Offset="0.5" />
+                <GradientStop Color="#80FFB700" Offset="1.0" />
             </LinearGradientBrush>
 
             <!-- Electric Energy Button Style with Blue Lightning Glow -->

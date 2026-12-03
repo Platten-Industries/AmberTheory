@@ -61,9 +61,9 @@ function Resolve-Compiler {
 $compiler = Resolve-Compiler
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
-$vertexOutput = Join-Path $OutputDirectory 'MissionControllerComposite.VS.cso'
-$pixelOutput = Join-Path $OutputDirectory 'MissionControllerComposite.PS.cso'
-$computeOutput = Join-Path $OutputDirectory 'MissionControllerComposite.CS.cso'
+$vertexOutput = Join-Path $OutputDirectory 'AmberTheoryComposite.VS.cso'
+$pixelOutput = Join-Path $OutputDirectory 'AmberTheoryComposite.PS.cso'
+$computeOutput = Join-Path $OutputDirectory 'AmberTheoryComposite.CS.cso'
 
 $vertexProfile = if ($compiler.Kind -eq 'dxc') { 'vs_6_0' } else { 'vs_5_0' }
 $pixelProfile = if ($compiler.Kind -eq 'dxc') { 'ps_6_0' } else { 'ps_5_0' }

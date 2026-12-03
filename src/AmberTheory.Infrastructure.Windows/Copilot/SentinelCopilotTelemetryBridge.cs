@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Windows.Copilot;
+namespace AmberTheory.Infrastructure.Windows.Copilot;
 
 /// <summary>
 /// Bridges Copilot safety events, execution telemetry, and kernel violation alerts directly
@@ -110,7 +110,7 @@ public sealed class SentinelCopilotTelemetryBridge
             var auditEntry = new AuditLogEntry(
                 Id: 0,
                 TimestampUtc: result.TimestampUtc,
-                MissionId: context.SessionId,
+                LeaseId: context.SessionId,
                 TemplateId: $"copilot-tool-{context.ToolName}",
                 Action: eventClassId,
                 Details: JsonSerializer.Serialize(extensions),

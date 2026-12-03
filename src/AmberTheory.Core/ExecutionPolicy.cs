@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace MissionController.Core.Models;
+namespace AmberTheory.Core.Models;
 
 // These are additional restrictions, never authority to expose a path outside the existing jail.
 // A tree grant is explicit runtime support (for example shared libraries); file is the default.

@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Models;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.QualityIsland.Contracts;
+namespace AmberTheory.Core.QualityIsland.Contracts;
 
 /// <summary>
 /// Isolated Quality Check & Escalate Island.
@@ -19,7 +19,7 @@ public interface IIsolatedQualityIsland
     Task<QualityIslandResult> ExecuteIslandAsync(
         QualityIslandRequest request,
         IProgress<string>? tokenProgress = null,
-        IProgress<MissionChunk>? chunkProgress = null,
+        IProgress<LeaseChunk>? chunkProgress = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>

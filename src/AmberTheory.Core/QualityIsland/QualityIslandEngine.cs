@@ -5,15 +5,15 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland.Arbiter;
-using MissionController.Core.QualityIsland.Contracts;
-using MissionController.Core.QualityIsland.Evaluators;
-using MissionController.Core.QualityIsland.Oracles;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland.Arbiter;
+using AmberTheory.Core.QualityIsland.Contracts;
+using AmberTheory.Core.QualityIsland.Evaluators;
+using AmberTheory.Core.QualityIsland.Oracles;
 
-namespace MissionController.Core.QualityIsland;
+namespace AmberTheory.Core.QualityIsland;
 
 /// <summary>
 /// Isolated Quality Check & Escalate Island Engine.
@@ -115,7 +115,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
     public async Task<QualityIslandResult> ExecuteIslandAsync(
         QualityIslandRequest request,
         IProgress<string>? tokenProgress = null,
-        IProgress<MissionChunk>? chunkProgress = null,
+        IProgress<LeaseChunk>? chunkProgress = null,
         CancellationToken cancellationToken = default)
     {
         var options = request.Options ?? new QualityIslandOptions();
@@ -152,7 +152,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         QualityIslandOptions options,
         Stopwatch stopwatch,
         IProgress<string>? tokenProgress,
-        IProgress<MissionChunk>? chunkProgress,
+        IProgress<LeaseChunk>? chunkProgress,
         CancellationToken cancellationToken)
     {
         var cohort = new List<CandidateArtifact>();
@@ -182,7 +182,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
 
         // Audit first evaluation
         await _auditLedger.AppendLogAsync(
-            request.MissionId,
+            request.LeaseId,
             request.TemplateId,
             "CHECK_ESCALATE_EVALUATION",
             $"Attempt: 0 | Model: {request.TargetModel} | {eval0.Summary}",
@@ -193,10 +193,10 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         if (eval0.PassedQuadrantI)
         {
             // Emit tokens to caller stream
-            EmitTokens(sanitized0, request.MissionId, tokenProgress, chunkProgress);
+            EmitTokens(sanitized0, request.LeaseId, tokenProgress, chunkProgress);
 
             await _auditLedger.AppendLogAsync(
-                request.MissionId,
+                request.LeaseId,
                 request.TemplateId,
                 "CHECK_ESCALATE_QUADRANT_PASSED",
                 $"Quadrant I verified on first pass. Total Latency: {swCandidate0.ElapsedMilliseconds}ms",
@@ -204,7 +204,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
                 cancellationToken);
 
             return new QualityIslandResult(
-                MissionId: request.MissionId,
+                LeaseId: request.LeaseId,
                 TemplateId: request.TemplateId,
                 IsSuccess: true,
                 OutputContent: sanitized0,
@@ -236,7 +236,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
             : $"escalation to frontier model '{escalationModel}'";
 
         await _auditLedger.AppendLogAsync(
-            request.MissionId,
+            request.LeaseId,
             request.TemplateId,
             "CHECK_ESCALATE_ESCALATION_TRIGGERED",
             $"First attempt landed in {eval0.Quadrant}. Triggering targeted {secondAttempt}. Failure: {initialFailReason}",
@@ -271,7 +271,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         cohort.Add(candidate1);
 
         await _auditLedger.AppendLogAsync(
-            request.MissionId,
+            request.LeaseId,
             request.TemplateId,
             "CHECK_ESCALATE_EVALUATION",
             $"Attempt: 1 (Escalated) | Model: {escalationModel} | {eval1.Summary}",
@@ -287,7 +287,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
             overallSuccess = true;
 
             await _auditLedger.AppendLogAsync(
-                request.MissionId,
+                request.LeaseId,
                 request.TemplateId,
                 "CHECK_ESCALATE_ESCALATION_SUCCEEDED",
                 $"Targeted {secondAttempt} produced Quadrant I verified output.",
@@ -309,7 +309,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
             overallSuccess = false;
 
             await _auditLedger.AppendLogAsync(
-                request.MissionId,
+                request.LeaseId,
                 request.TemplateId,
                 "CHECK_ESCALATE_ESCALATION_EXHAUSTED",
                 $"Escalation completed. Output accepted with best-effort score {winner.Evaluation.Summary}",
@@ -318,10 +318,10 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         }
 
         // Emit final winning tokens to caller
-        EmitTokens(winner.SanitizedContent, request.MissionId, tokenProgress, chunkProgress);
+        EmitTokens(winner.SanitizedContent, request.LeaseId, tokenProgress, chunkProgress);
 
         return new QualityIslandResult(
-            MissionId: request.MissionId,
+            LeaseId: request.LeaseId,
             TemplateId: request.TemplateId,
             IsSuccess: overallSuccess,
             OutputContent: winner.SanitizedContent,
@@ -342,7 +342,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         QualityIslandOptions options,
         Stopwatch stopwatch,
         IProgress<string>? tokenProgress,
-        IProgress<MissionChunk>? chunkProgress,
+        IProgress<LeaseChunk>? chunkProgress,
         CancellationToken cancellationToken)
     {
         int n = Math.Max(2, options.SpeculativeSampleSize);
@@ -381,7 +381,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         foreach (var cand in cohort)
         {
             await _auditLedger.AppendLogAsync(
-                request.MissionId,
+                request.LeaseId,
                 request.TemplateId,
                 "CHECK_ESCALATE_SPECULATIVE_CANDIDATE",
                 $"Candidate: {cand.CandidateId} | Latency: {cand.LatencyMs}ms | {cand.Evaluation.Summary}",
@@ -398,17 +398,17 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         var winningCandidate = arbitrationPool.First(c => c.CandidateId == ranking.TopCandidateId);
 
         await _auditLedger.AppendLogAsync(
-            request.MissionId,
+            request.LeaseId,
             request.TemplateId,
             "CHECK_ESCALATE_BRADLEY_TERRY_RANKED",
             $"Arbiter MM Converged: {ranking.Matrix.Converged} in {ranking.Matrix.Iterations} iters. Top Candidate: {winningCandidate.CandidateId} (Score: {ranking.RankedCandidates[0].Score:F4})",
             request.OperatorIdentity,
             cancellationToken);
 
-        EmitTokens(winningCandidate.SanitizedContent, request.MissionId, tokenProgress, chunkProgress);
+        EmitTokens(winningCandidate.SanitizedContent, request.LeaseId, tokenProgress, chunkProgress);
 
         return new QualityIslandResult(
-            MissionId: request.MissionId,
+            LeaseId: request.LeaseId,
             TemplateId: request.TemplateId,
             IsSuccess: winningCandidate.Evaluation.PassedQuadrantI,
             OutputContent: winningCandidate.SanitizedContent,
@@ -430,7 +430,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         QualityIslandOptions options,
         Stopwatch stopwatch,
         IProgress<string>? tokenProgress,
-        IProgress<MissionChunk>? chunkProgress,
+        IProgress<LeaseChunk>? chunkProgress,
         CancellationToken cancellationToken)
     {
         // Produce simulated or deterministic findings
@@ -480,7 +480,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
             Evaluation: eval,
             LatencyMs: 1);
 
-        EmitTokens(content, request.MissionId, tokenProgress, chunkProgress);
+        EmitTokens(content, request.LeaseId, tokenProgress, chunkProgress);
 
         // The offline artifact is evaluated by the same oracles as a model's, and then that verdict
         // is REPORTED. Hardcoding success here meant the one path that runs when no model is
@@ -492,7 +492,7 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
             : string.Join("; ", eval.OracleResult.RejectionReasons.Concat(eval.SemanticResult.QualityNotes));
 
         return new QualityIslandResult(
-            MissionId: request.MissionId,
+            LeaseId: request.LeaseId,
             TemplateId: request.TemplateId,
             IsSuccess: eval.PassedQuadrantI,
             OutputContent: content,
@@ -587,12 +587,12 @@ public sealed class QualityIslandEngine : IIsolatedQualityIsland
         string content,
         Guid missionId,
         IProgress<string>? tokenProgress,
-        IProgress<MissionChunk>? chunkProgress)
+        IProgress<LeaseChunk>? chunkProgress)
     {
         tokenProgress?.Report(content);
-        chunkProgress?.Report(new MissionChunk(
+        chunkProgress?.Report(new LeaseChunk(
             missionId,
-            MissionChunkType.AiToken,
+            LeaseChunkType.AiToken,
             content,
             DateTime.UtcNow));
     }

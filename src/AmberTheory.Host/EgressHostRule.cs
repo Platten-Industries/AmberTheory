@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>
 /// One hostname the daemon's per-lease egress proxy may carry: an exact name, or every name below a

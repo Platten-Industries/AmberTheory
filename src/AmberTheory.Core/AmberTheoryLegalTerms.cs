@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 public sealed record LegalDocumentSection(
     string Key, string Uri, string ShortTitle, string Title, string Summary, string FullText);
@@ -103,7 +103,7 @@ public static class AmberTheoryLegalTerms
         SUMMARY: AMBERTHEORY IS LOCAL-FIRST SECURITY SOFTWARE. PLATTEN INDUSTRIES LLC COLLECTS ZERO TELEMETRY, OPERATES NO CLOUD COLLECTION SERVERS FOR AMBERTHEORY, AND NEVER RECEIVES YOUR PROMPTS, API KEYS, AUDIT LEDGERS, OR HOST DATA.
 
         1. Zero Telemetry and No "Phone-Home"
-        AmberTheory (MissionController.UI, ambertheory-mcp, ambertheory-agent, splat-canary, and ambertheory-bench) contains:
+        AmberTheory (AmberTheory.UI, ambertheory-mcp, ambertheory-agent, splat-canary, and ambertheory-bench) contains:
         * No usage analytics, tracking beacons, or telemetry callbacks to PLATTEN INDUSTRIES LLC;
         * No automatic crash reporting to PLATTEN INDUSTRIES LLC;
         * No cloud license-check or seat-count servers; and

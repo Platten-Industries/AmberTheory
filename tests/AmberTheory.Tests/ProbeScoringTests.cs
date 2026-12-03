@@ -7,7 +7,7 @@ using System.Text.Json;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The daemon probe's SCORING, run against recorded frames instead of a live daemon.

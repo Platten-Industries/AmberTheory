@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>
 /// Plays a mount manifest backwards, and says what it could not restore.
@@ -32,7 +32,7 @@ public static class SubstrateUnmounter
         ArgumentNullException.ThrowIfNull(output);
         wsl ??= SubstrateDoctor.RunWslAsync;
 
-        string manifestPath = unmount.ManifestPath ?? MissionController.Core.AmberTheoryDataRoot.Layout.MountManifest;
+        string manifestPath = unmount.ManifestPath ?? AmberTheory.Core.AmberTheoryDataRoot.Layout.MountManifest;
 
         output.WriteLine(unmount.Apply
             ? "AmberTheory unmount - taking out what the mount put in"

@@ -1,20 +1,20 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using MissionController.UI.ViewModels;
+using AmberTheory.UI.ViewModels;
 
-namespace MissionController.UI.Views;
+namespace AmberTheory.UI.Views;
 
 public sealed partial class ProjectStudioView : Page
 {
     public ProjectStudioViewModel ViewModel { get; }
-    private readonly LiveMissionMonitorViewModel _monitorViewModel;
+    private readonly LiveLeaseMonitorViewModel _monitorViewModel;
 
     public ProjectStudioView()
     {
         InitializeComponent();
         ViewModel = App.Services.GetRequiredService<ProjectStudioViewModel>();
-        _monitorViewModel = App.Services.GetRequiredService<LiveMissionMonitorViewModel>();
+        _monitorViewModel = App.Services.GetRequiredService<LiveLeaseMonitorViewModel>();
         DataContext = ViewModel;
 
         Loaded += async (s, e) =>
@@ -44,7 +44,7 @@ public sealed partial class ProjectStudioView : Page
 
         if (App.MainWindowInstance is MainWindow mainWindow)
         {
-            mainWindow.NavigateTo(typeof(LiveMissionMonitorView));
+            mainWindow.NavigateTo(typeof(LiveLeaseMonitorView));
             await _monitorViewModel.StartProjectAsync(project, ViewModel.GetLaunchParameters());
         }
     }

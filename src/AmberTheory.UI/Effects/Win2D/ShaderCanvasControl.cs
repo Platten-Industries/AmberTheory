@@ -1,4 +1,4 @@
-#if MISSIONCONTROLLER_WIN2D
+#if AMBERTHEORY_WIN2D
 
 using System;
 using System.Numerics;
@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI;
 
-namespace MissionController.UI.Effects.Win2D;
+namespace AmberTheory.UI.Effects.Win2D;
 
 /// <summary>
 /// High-performance WinUI 3 control that hosts procedural HLSL custom shaders
@@ -31,13 +31,13 @@ public sealed class ShaderCanvasControl : UserControl, IDisposable
         nameof(PrimaryColor),
         typeof(Color),
         typeof(ShaderCanvasControl),
-        new PropertyMetadata(Color.FromArgb(255, 0, 229, 255), OnPropertyChanged));
+        new PropertyMetadata(Color.FromArgb(255, 255, 183, 0), OnPropertyChanged));
 
     public static readonly DependencyProperty AccentColorProperty = DependencyProperty.Register(
         nameof(AccentColor),
         typeof(Color),
         typeof(ShaderCanvasControl),
-        new PropertyMetadata(Color.FromArgb(255, 210, 155, 255), OnPropertyChanged));
+        new PropertyMetadata(Color.FromArgb(255, 217, 119, 6), OnPropertyChanged));
 
     public static readonly DependencyProperty IsAnimatedProperty = DependencyProperty.Register(
         nameof(IsAnimated),
@@ -156,7 +156,7 @@ public sealed class ShaderCanvasControl : UserControl, IDisposable
         }
     }
 
-    private const string GlowShaderFileName = "MissionControllerGlow.bin";
+    private const string GlowShaderFileName = "AmberTheoryGlow.bin";
 
     /// <summary>Bytecode currently bound, so a Mode change knows whether it must rebuild.</summary>
     private string? _loadedModeShader;
@@ -167,10 +167,10 @@ public sealed class ShaderCanvasControl : UserControl, IDisposable
     /// </summary>
     private static string ResolveShaderFileName(ShaderEffectMode mode) => mode switch
     {
-        ShaderEffectMode.RadarScan => "MissionControllerRadarScan.bin",
-        ShaderEffectMode.CyberGrid => "MissionControllerCyberGrid.bin",
-        ShaderEffectMode.ElectricShield => "MissionControllerElectricShield.bin",
-        ShaderEffectMode.NeuralSynapse => "MissionControllerNeuralSynapse.bin",
+        ShaderEffectMode.RadarScan => "AmberTheoryRadarScan.bin",
+        ShaderEffectMode.CyberGrid => "AmberTheoryCyberGrid.bin",
+        ShaderEffectMode.ElectricShield => "AmberTheoryElectricShield.bin",
+        ShaderEffectMode.NeuralSynapse => "AmberTheoryNeuralSynapse.bin",
         _ => GlowShaderFileName
     };
 

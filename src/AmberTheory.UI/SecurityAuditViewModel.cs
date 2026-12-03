@@ -5,20 +5,20 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Network.Siem;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Network.Siem;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
 public partial class SecurityAuditViewModel : ObservableObject
 {
     private readonly IAuditLedger _auditLedger;
     private readonly IMerkleProofEngine _merkleEngine;
     private readonly IComplianceArchiveExporter _archiveExporter;
-    private readonly IMissionRunRecordAssembler _runRecords;
+    private readonly ILeaseRunRecordAssembler _runRecords;
     private readonly ISiemForwarder _siemForwarder;
     private readonly IEdrIngestionBridge _edrBridge;
     private readonly IIncidentRevocationManager _revocationManager;
@@ -41,10 +41,10 @@ public partial class SecurityAuditViewModel : ObservableObject
     private ObservableCollection<EdrSecurityAlert> _edrAlerts = new();
 
     [ObservableProperty]
-    private string _runRecordMissionId = string.Empty;
+    private string _runRecordLeaseId = string.Empty;
 
     [ObservableProperty]
-    private string _runRecordStatus = "Export one mission's run record: what it was permitted to do, what it did, and its ledger entries with proofs.";
+    private string _runRecordStatus = "Export one lease's run record: what it was permitted to do, what it did, and its ledger entries with proofs.";
 
     [ObservableProperty]
     private ObservableCollection<RevocationEntry> _activeRevocations = new();
@@ -104,7 +104,7 @@ public partial class SecurityAuditViewModel : ObservableObject
         IAuditLedger auditLedger,
         IMerkleProofEngine merkleEngine,
         IComplianceArchiveExporter archiveExporter,
-        IMissionRunRecordAssembler runRecords,
+        ILeaseRunRecordAssembler runRecords,
         ISiemForwarder siemForwarder,
         IEdrIngestionBridge edrBridge,
         IIncidentRevocationManager revocationManager,
@@ -257,23 +257,23 @@ public partial class SecurityAuditViewModel : ObservableObject
     [RelayCommand]
     public async Task ExportRunRecordAsync()
     {
-        string wanted = RunRecordMissionId.Trim();
+        string wanted = RunRecordLeaseId.Trim();
         if (wanted.Length == 0)
         {
-            wanted = AuditLogs.FirstOrDefault()?.MissionId.ToString("D") ?? string.Empty;
+            wanted = AuditLogs.FirstOrDefault()?.LeaseId.ToString("D") ?? string.Empty;
         }
 
-        if (!Guid.TryParse(wanted, out var missionId))
+        if (!Guid.TryParse(wanted, out var leaseId))
         {
-            RunRecordStatus = "Type the mission id of a finished mission, or load the ledger first.";
+            RunRecordStatus = "Type the lease id of a finished lease, or load the ledger first.";
             return;
         }
 
         IsProcessing = true;
-        RunRecordStatus = $"Assembling the run record for {missionId:D}...";
+        RunRecordStatus = $"Assembling the run record for {leaseId:D}...";
         try
         {
-            string zipPath = await _runRecords.AssembleAndExportBundleAsync(missionId, string.Empty);
+            string zipPath = await _runRecords.AssembleAndExportBundleAsync(leaseId, string.Empty);
             LastExportedPackagePath = zipPath;
             RunRecordStatus = $"Exported {System.IO.Path.GetFileName(zipPath)}. Run verify_proofs inside it to check the bundle.";
         }
@@ -351,7 +351,7 @@ public partial class SecurityAuditViewModel : ObservableObject
                 1, DateTime.UtcNow, Guid.NewGuid(), "SIEM_PROBE", "SYS_HEALTH", "System health probe verified", await ResolveActorAsync(), "0000000000000000000000000000000000000000000000000000000000000000", "0000000000000000000000000000000000000000000000000000000000000000");
             
             var syslog = new SyslogMessage(
-                1, 6, DateTimeOffset.UtcNow, Environment.MachineName.ToLowerInvariant(), "MissionController", Environment.ProcessId.ToString(), "AUDIT_EVENT", auditEntry.Details);
+                1, 6, DateTimeOffset.UtcNow, Environment.MachineName.ToLowerInvariant(), "AmberTheory", Environment.ProcessId.ToString(), "AUDIT_EVENT", auditEntry.Details);
             string formatted = SiemForwarder.FormatRfc5424(syslog);
 
             string? syslogHost = await _vault.RetrieveSecretStringAsync("Siem.Syslog.Host");
@@ -411,13 +411,13 @@ public partial class SecurityAuditViewModel : ObservableObject
     [RelayCommand]
     public async Task CheckTokenHealthAsync()
     {
-        string? anthropicKey = await _vault.RetrieveSecretStringAsync(MissionController.Infrastructure.Network.Ai.ClaudeStreamClient.ApiKeyVaultKey);
+        string? anthropicKey = await _vault.RetrieveSecretStringAsync(AmberTheory.Infrastructure.Network.Ai.ClaudeStreamClient.ApiKeyVaultKey);
         if (string.IsNullOrEmpty(anthropicKey))
         {
             anthropicKey = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY");
         }
 
-        string? geminiKey = await _vault.RetrieveSecretStringAsync(MissionController.Infrastructure.Network.Ai.GeminiStreamClient.ApiKeyVaultKey);
+        string? geminiKey = await _vault.RetrieveSecretStringAsync(AmberTheory.Infrastructure.Network.Ai.GeminiStreamClient.ApiKeyVaultKey);
         if (string.IsNullOrEmpty(geminiKey))
         {
             geminiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? Environment.GetEnvironmentVariable("GOOGLE_API_KEY");

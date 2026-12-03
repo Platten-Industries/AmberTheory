@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data.Catalog;
+namespace AmberTheory.Infrastructure.Data.Catalog;
 
 public static partial class GovernedTemplateCatalog
 {

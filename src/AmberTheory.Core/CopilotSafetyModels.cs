@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using MissionController.Core.Enums;
+using AmberTheory.Core.Enums;
 
-namespace MissionController.Core.Models;
+namespace AmberTheory.Core.Models;
 
 /// <summary>
 /// Execution environment target for a Copilot tool invocation.

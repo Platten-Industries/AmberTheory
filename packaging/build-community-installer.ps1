@@ -39,8 +39,8 @@ if (@($Version.Split('.') | Where-Object { [int]$_ -gt 65535 }).Count) { throw '
 foreach ($path in @($McpBinary, $DaemonBinary, $CompilerPath)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required build input missing: $path" }
 }
-foreach ($marker in @('MissionController.UI.exe', 'MissionController.UI.dll', 'MissionController.UI.pri',
-    'MissionController.UI.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll', 'Microsoft.Graphics.Canvas.dll', 'e_sqlite3.dll')) {
+foreach ($marker in @('AmberTheory.UI.exe', 'AmberTheory.UI.dll', 'AmberTheory.UI.pri',
+    'AmberTheory.UI.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll', 'Microsoft.Graphics.Canvas.dll', 'e_sqlite3.dll')) {
     if (-not (Test-Path -LiteralPath (Join-Path $payload $marker) -PathType Leaf)) { throw "Incomplete Windows payload: $marker" }
 }
 if ($signing) {
@@ -132,7 +132,7 @@ if ($TestResultsPath) {
         passed = [int]$trx.TestRun.ResultSummary.Counters.passed; failed = [int]$trx.TestRun.ResultSummary.Counters.failed }
     # Test logs can contain host names and captured telemetry; only counters go into the package.
 }
-$runtime = Get-Content -LiteralPath (Join-Path $payload 'MissionController.UI.runtimeconfig.json') -Raw | ConvertFrom-Json
+$runtime = Get-Content -LiteralPath (Join-Path $payload 'AmberTheory.UI.runtimeconfig.json') -Raw | ConvertFrom-Json
 $commit = (& git -C $root rev-parse HEAD | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'Could not record the source-reference revision.' }
 $manifest = [ordered]@{

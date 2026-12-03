@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Windows.Copilot;
+namespace AmberTheory.Infrastructure.Windows.Copilot;
 
 /// <summary>
 /// Evaluates Copilot tool execution requests against Fortune 500 CISO enterprise policies.

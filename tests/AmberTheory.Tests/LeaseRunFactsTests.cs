@@ -5,23 +5,23 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland;
-using MissionController.Core.QualityIsland.Contracts;
-using MissionController.Infrastructure.Network.Dlp;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland;
+using AmberTheory.Core.QualityIsland.Contracts;
+using AmberTheory.Infrastructure.Network.Dlp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The mission engine seals what it observed as the mission's last ledger row, on every path it can
 /// end by. A run record is assembled from that row, so a path that seals nothing is a mission no
 /// record can be made for.
 /// </summary>
-public class MissionRunFactsTests
+public class LeaseRunFactsTests
 {
     [Fact]
     public async Task ACompletedMission_SealsItsFactsAsItsLastRow()
@@ -31,7 +31,7 @@ public class MissionRunFactsTests
 
         await RunAsync(engine);
 
-        Assert.Equal(MissionRunFacts.LedgerAction, ledger.Rows[^1].Action);
+        Assert.Equal(LeaseRunFacts.LedgerAction, ledger.Rows[^1].Action);
         var facts = ledger.Facts();
         Assert.Equal("Completed", facts.ExecutionState);
         Assert.Equal(0, facts.ExitCode);
@@ -129,7 +129,7 @@ public class MissionRunFactsTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await foreach (var _ in engine.ExecuteMissionAsync(Template(), new Dictionary<string, string>(), "windows:operator", cancellation.Token))
+            await foreach (var _ in engine.ExecuteLeaseAsync(Template(), new Dictionary<string, string>(), "windows:operator", cancellation.Token))
             {
                 cancellation.Cancel();
             }
@@ -155,7 +155,7 @@ public class MissionRunFactsTests
 
     // ---------------------------------------------------------------- the engine and its stand-ins
 
-    private static MissionExecutionEngine NewEngine(
+    private static LeaseExecutionEngine NewEngine(
         RecordingLedger ledger,
         IProcessLauncher launcher,
         IDataLossPreventionSanitizer? dlp = null) =>
@@ -179,9 +179,9 @@ public class MissionRunFactsTests
         "Analyze output",
         new[] { new TemplateParameterField("Target", "Target", "What to echo", "localhost") });
 
-    private static async Task RunAsync(MissionExecutionEngine engine, IReadOnlyDictionary<string, string>? parameters = null)
+    private static async Task RunAsync(LeaseExecutionEngine engine, IReadOnlyDictionary<string, string>? parameters = null)
     {
-        await foreach (var _ in engine.ExecuteMissionAsync(
+        await foreach (var _ in engine.ExecuteLeaseAsync(
             Template(), parameters ?? new Dictionary<string, string>(), "windows:operator [S-1-5-21-1] via console"))
         {
         }
@@ -191,11 +191,11 @@ public class MissionRunFactsTests
     {
         public readonly List<(string Action, string Details)> Rows = new();
 
-        public MissionRunFacts Facts()
+        public LeaseRunFacts Facts()
         {
-            var row = Rows.LastOrDefault(r => r.Action == MissionRunFacts.LedgerAction);
-            Assert.True(row.Action == MissionRunFacts.LedgerAction, "the mission sealed no facts");
-            return JsonSerializer.Deserialize<MissionRunFacts>(row.Details)!;
+            var row = Rows.LastOrDefault(r => r.Action == LeaseRunFacts.LedgerAction);
+            Assert.True(row.Action == LeaseRunFacts.LedgerAction, "the mission sealed no facts");
+            return JsonSerializer.Deserialize<LeaseRunFacts>(row.Details)!;
         }
 
         public Task AppendLogAsync(Guid missionId, string templateId, string action, string details, string operatorIdentity, CancellationToken cancellationToken = default)
@@ -299,7 +299,7 @@ public class MissionRunFactsTests
         public Task<QualityIslandResult> ExecuteIslandAsync(
             QualityIslandRequest request,
             IProgress<string>? tokenProgress = null,
-            IProgress<MissionChunk>? chunkProgress = null,
+            IProgress<LeaseChunk>? chunkProgress = null,
             CancellationToken cancellationToken = default)
         {
             var artifact = new CandidateArtifact(
@@ -311,7 +311,7 @@ public class MissionRunFactsTests
                 LatencyMs: 1);
 
             return Task.FromResult(new QualityIslandResult(
-                request.MissionId,
+                request.LeaseId,
                 request.TemplateId,
                 IsSuccess: true,
                 OutputContent: "analysis",

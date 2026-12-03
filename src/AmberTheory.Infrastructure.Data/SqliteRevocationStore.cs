@@ -4,10 +4,10 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Data;
+namespace AmberTheory.Infrastructure.Data;
 
 public sealed class SqliteRevocationStore : IRevocationStore
 {

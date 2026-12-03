@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Network.Dlp;
+namespace AmberTheory.Infrastructure.Network.Dlp;
 
 public sealed class RegexDataLossPreventionSanitizer : IDataLossPreventionSanitizer
 {

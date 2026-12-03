@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 
-SOURCE = Path(__file__).resolve().parents[1] / "src/MissionController.Infrastructure.Data/Catalog/LeasedWebProbe.py"
+SOURCE = Path(__file__).resolve().parents[1] / "src/AmberTheory.Infrastructure.Data/Catalog/LeasedWebProbe.py"
 
 
 def library():

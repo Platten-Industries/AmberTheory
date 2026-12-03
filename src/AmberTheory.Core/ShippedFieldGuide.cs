@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
 /// <summary>
 /// Finds the copy of the Field Guide that shipped with this build.

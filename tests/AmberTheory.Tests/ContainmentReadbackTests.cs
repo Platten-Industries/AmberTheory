@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// What a run record reports as enforcement is read back from the kernel objects, never repeated from

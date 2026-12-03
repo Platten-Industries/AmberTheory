@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-namespace MissionController.Infrastructure.Windows.Copilot;
+namespace AmberTheory.Infrastructure.Windows.Copilot;
 
 // Resolve each child relative to a held directory handle. Rechecking a path and then
 // reopening it by name would let a junction swap redirect a read, creation or truncation.

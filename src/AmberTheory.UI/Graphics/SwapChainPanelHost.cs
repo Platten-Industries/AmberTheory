@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-namespace MissionController.UI.Graphics;
+namespace AmberTheory.UI.Graphics;
 
 /// <summary>
 /// Owns the WinUI lifecycle around a native DXGI swap chain without owning the

@@ -101,7 +101,7 @@ $libraryArguments = @(
     $Source,
     '/nologo',
     # ps_4_0 rather than the level_9_3 variants: feature level 9_3 caps constants at 32 registers,
-    # which MissionControllerGlow blows on its own (it is a mega-shader carrying every effect mode)
+    # which AmberTheoryGlow blows on its own (it is a mega-shader carrying every effect mode)
     # once D2D adds its reserved transform registers. Level 9_3 targets pre-DX10 GPUs that cannot
     # run WinUI 3 with DirectComposition in the first place, so the compatibility it buys is nil.
     '/T', 'lib_4_0',

@@ -9,11 +9,11 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 /// <summary>
 /// Executes a sandboxed command inside the WSL2 / eBPF guest daemon over Hyper-V VSOCK / TCP transport.
@@ -201,7 +201,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                 executionContext,
                 executionPolicy = lease.ExecutionPolicy,
                 protocolVersion = WslAgentSession.ProtocolVersion,
-                missionId = lease.MissionId.ToString(),
+                missionId = lease.LeaseId.ToString(),
                 command = command,
                 argv,
                 workingDirectory = lease.WorkingDirectory,
@@ -274,7 +274,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                     if (executionContext is not null)
                     {
                         using var cancelBudget = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                        await session.SendAsync(JsonSerializer.Serialize(new { type = "CANCEL", missionId = lease.MissionId.ToString() }), cancelBudget.Token);
+                        await session.SendAsync(JsonSerializer.Serialize(new { type = "CANCEL", missionId = lease.LeaseId.ToString() }), cancelBudget.Token);
                         cts.CancelAfter(TimeSpan.FromSeconds(12));
                     }
                 }
@@ -515,7 +515,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                                 // nothing here was measured. This previously returned
                                 // MaxMemoryBytes/4 as peak memory and half the wall clock as each
                                 // CPU figure - arithmetic on constants, surfaced through
-                                // MissionChunkType.Metric as observed values and sealed into the
+                                // LeaseChunkType.Metric as observed values and sealed into the
                                 // ledger as evidence. Report the absence instead; when the daemon
                                 // starts reporting cgroup counters, populate these from the frame.
                                 FinalMetrics: JobResourceMetrics.Unavailable,

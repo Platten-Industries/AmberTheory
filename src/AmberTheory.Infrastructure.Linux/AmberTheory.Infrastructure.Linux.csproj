@@ -7,8 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MissionController.Core\MissionController.Core.csproj" />
-    <InternalsVisibleTo Include="MissionController.Tests" />
+    <ProjectReference Include="..\AmberTheory.Core\AmberTheory.Core.csproj" />
+    <InternalsVisibleTo Include="AmberTheory.Tests" />
   </ItemGroup>
 
 </Project>

@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
-using MissionController.Host;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The desktop's managed report must wake the service-owned guest just as a lease does. These use

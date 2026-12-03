@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 
-namespace MissionController.UI.Graphics;
+namespace AmberTheory.UI.Graphics;
 
 /// <summary>
 /// The presentation contract shared by a D3D11/12 backend and the XAML host.
@@ -59,8 +59,8 @@ public readonly record struct SwapChainShaderParameters(
     public static SwapChainShaderParameters Default => new(
         DesktopShaderEffect.SoftGlow,
         0.55f,
-        new Vector4(0.30f, 0.76f, 1.0f, 1.0f),
-        new Vector4(0.64f, 0.42f, 1.0f, 1.0f),
+        new Vector4(1.0f, 0.72f, 0.0f, 1.0f),
+        new Vector4(0.85f, 0.42f, 0.0f, 1.0f),
         1.0f,
         0.55f);
 

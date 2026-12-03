@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Core.Workflow;
+namespace AmberTheory.Core.Workflow;
 
 public sealed class InMemoryWorkflowRegistry : IWorkflowRegistry
 {

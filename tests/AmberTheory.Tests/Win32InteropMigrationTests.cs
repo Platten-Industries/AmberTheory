@@ -2,10 +2,10 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using MissionController.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.JobObjects;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Guards the two failure modes the compiler cannot see after the [DllImport] -> [LibraryImport]
@@ -14,7 +14,7 @@ namespace MissionController.Tests;
 public sealed class Win32InteropMigrationTests
 {
     private static Type Interop =>
-        typeof(Win32JobSandbox).Assembly.GetType("MissionController.Infrastructure.Windows.Native.Win32Interop", throwOnError: true)!;
+        typeof(Win32JobSandbox).Assembly.GetType("AmberTheory.Infrastructure.Windows.Native.Win32Interop", throwOnError: true)!;
 
     private static Type NestedStruct(string name) =>
         Interop.GetNestedType(name, BindingFlags.Public | BindingFlags.NonPublic)

@@ -4,11 +4,11 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Windows.Security;
 
-namespace MissionController.Infrastructure.Windows.Jails;
+namespace AmberTheory.Infrastructure.Windows.Jails;
 
 public sealed class NtAclJailManager : IJailManager
 {

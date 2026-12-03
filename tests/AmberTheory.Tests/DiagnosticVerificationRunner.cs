@@ -2,23 +2,23 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Templates;
-using MissionController.Infrastructure.Network.Http;
-using MissionController.Infrastructure.Network.Identity;
-using MissionController.Infrastructure.Network.Vertex;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
-using MissionController.Infrastructure.Windows.Vault;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Templates;
+using AmberTheory.Infrastructure.Network.Http;
+using AmberTheory.Infrastructure.Network.Identity;
+using AmberTheory.Infrastructure.Network.Vertex;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
+using AmberTheory.Infrastructure.Windows.Vault;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public static class DiagnosticVerificationRunner
 {
@@ -35,12 +35,12 @@ public static class DiagnosticVerificationRunner
         var storageContext = new SqliteStorageContext();
         var auditLedger = new SqliteChainedAuditLedger(storageContext);
         var templateRegistry = new SqliteTemplateRegistry(storageContext);
-        var credentialSanitizer = new MissionController.Infrastructure.Network.Identity.PromptCredentialSanitizer();
-        var revocationManager = new MissionController.Infrastructure.Network.Identity.IncidentRevocationManager(auditLedger);
+        var credentialSanitizer = new AmberTheory.Infrastructure.Network.Identity.PromptCredentialSanitizer();
+        var revocationManager = new AmberTheory.Infrastructure.Network.Identity.IncidentRevocationManager(auditLedger);
 
         Func<string, IJobSandbox> jobSandboxFactory = name => new Win32JobSandbox(name);
 
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             jailManager,
             processLauncher,
             vertexClient,
@@ -65,11 +65,11 @@ public static class DiagnosticVerificationRunner
             var stdoutList = new List<string>();
             var aiList = new List<string>();
 
-            await foreach (var chunk in engine.ExecuteMissionAsync(template, new Dictionary<string, string>(), "Operator_SecOpsTier1"))
+            await foreach (var chunk in engine.ExecuteLeaseAsync(template, new Dictionary<string, string>(), "Operator_SecOpsTier1"))
             {
-                if (chunk.ChunkType == MissionChunkType.Stdout)
+                if (chunk.ChunkType == LeaseChunkType.Stdout)
                     stdoutList.Add(chunk.Content);
-                else if (chunk.ChunkType == MissionChunkType.AiToken)
+                else if (chunk.ChunkType == LeaseChunkType.AiToken)
                     aiList.Add(chunk.Content);
             }
 

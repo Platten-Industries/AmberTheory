@@ -3,10 +3,10 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class LeaseReceiptRecoveryTests
 {
@@ -15,7 +15,7 @@ public sealed class LeaseReceiptRecoveryTests
         string context = JsonSerializer.Serialize(lease.ExecutionContext, BoundLeaseReceipt.Json);
         string policy = lease.ExecutionPolicy is null ? "none" : BoundLeaseReceipt.Hash(JsonSerializer.Serialize(lease.ExecutionPolicy, BoundLeaseReceipt.Json));
         string effective = new('e', 64);
-        string canonical = $"ambertheory-lease-outcome/2|mission={lease.MissionId}|cgroup=77|enforcing=true|uid=200000|exit=-1"
+        string canonical = $"ambertheory-lease-outcome/2|mission={lease.LeaseId}|cgroup=77|enforcing=true|uid=200000|exit=-1"
             + $"|counted=2|reported=1|dropped=0|workspace={lease.WorkingDirectory}|workspaceRemoved=true|executionPolicySha256={policy}"
             + $"|executionContext={context}|effectivePolicySha256={effective}|workloadDrained=true|cancellationAccepted=false";
         using var key = RSA.Create(2048);
@@ -46,7 +46,7 @@ public sealed class LeaseReceiptRecoveryTests
             ExecutionContext: new("worker", new string('a', 64), "tenant", "caller", "task"));
         var frames = SignedFrames(scenario switch {
             "wrong-context" => lease with { ExecutionContext = lease.ExecutionContext! with { CallerId = "other" } },
-            "wrong-mission" => lease with { MissionId = Guid.NewGuid() }, _ => lease });
+            "wrong-mission" => lease with { LeaseId = Guid.NewGuid() }, _ => lease });
         var exit = System.Text.Json.Nodes.JsonNode.Parse(frames.Exit.GetRawText())!;
         if (scenario == "altered-count") exit["violationsCounted"] = 0;
         if (scenario == "tampered-signature") exit["outcomeSignature"] = Convert.ToBase64String(new byte[256]);
@@ -75,7 +75,7 @@ public sealed class LeaseReceiptRecoveryTests
         Assert.True(exchange.Proven);
         using var request = JsonDocument.Parse(exchange.Request!);
         Assert.Equal("RECEIPT_LOOKUP", request.RootElement.GetProperty("type").GetString());
-        Assert.Equal(lease.MissionId.ToString(), request.RootElement.GetProperty("missionId").GetString());
+        Assert.Equal(lease.LeaseId.ToString(), request.RootElement.GetProperty("missionId").GetString());
         Assert.False(request.RootElement.TryGetProperty("command", out _));
     }
 }

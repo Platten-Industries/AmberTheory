@@ -5,11 +5,11 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland.Contracts;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland.Contracts;
 
-namespace MissionController.Core.QualityIsland.Oracles;
+namespace AmberTheory.Core.QualityIsland.Oracles;
 
 /// <summary>
 /// Deterministic Oracle validating JSON schema conformance and syntax integrity.

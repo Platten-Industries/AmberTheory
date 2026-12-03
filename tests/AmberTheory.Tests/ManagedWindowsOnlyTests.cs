@@ -2,15 +2,15 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Host;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Identity;
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// A managed instance installed where WSL is unavailable. Measured on 2026-10-28: with every wsl.exe call
@@ -155,8 +155,8 @@ public sealed class ManagedWindowsOnlyTests
         Assert.Contains("LINUX_LEASE_ABSENT", code);
         Assert.Contains("installed Windows-only", health);
         Assert.Contains("\"isError\":true", health, StringComparison.OrdinalIgnoreCase);
-        var sealedFacts = ledger.Rows.Where(row => row.Action == MissionRunFacts.LedgerAction)
-            .Select(row => JsonSerializer.Deserialize<MissionRunFacts>(row.Details)!).ToList();
+        var sealedFacts = ledger.Rows.Where(row => row.Action == LeaseRunFacts.LedgerAction)
+            .Select(row => JsonSerializer.Deserialize<LeaseRunFacts>(row.Details)!).ToList();
         Assert.Equal(2, sealedFacts.Count);
         Assert.All(sealedFacts, facts =>
         {

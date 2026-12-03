@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Hosting;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace MissionController.UI.Effects;
+namespace AmberTheory.UI.Effects;
 
 /// <summary>
 /// Provides the runtime-visible fallback for ambient shader surfaces when a
@@ -97,12 +97,12 @@ public static class AmbientSurfaceShader
                 compositor,
                 new Vector2(0.08f, 0.02f),
                 new Vector2(0.58f, 0.78f),
-                Color.FromArgb(72, 0, 200, 255));
+                Color.FromArgb(68, 255, 183, 0));
             _violetBrush = CreateGlowBrush(
                 compositor,
                 new Vector2(0.94f, 0.18f),
                 new Vector2(0.48f, 0.68f),
-                Color.FromArgb(50, 144, 92, 255));
+                Color.FromArgb(46, 217, 107, 0));
 
             _root.Children.InsertAtTop(CreateGlowVisual(compositor, _cyanBrush));
             _root.Children.InsertAtTop(CreateGlowVisual(compositor, _violetBrush));

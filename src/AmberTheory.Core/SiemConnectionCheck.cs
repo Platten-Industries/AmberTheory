@@ -1,4 +1,4 @@
-namespace MissionController.Core.Models;
+namespace AmberTheory.Core.Models;
 
 /// <summary>Evidence from a single probe, not a promise of durable delivery or indexing.</summary>
 public enum SiemConnectionEvidence

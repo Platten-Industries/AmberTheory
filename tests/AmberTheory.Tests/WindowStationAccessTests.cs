@@ -5,10 +5,10 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Infrastructure.Windows.Security;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The headless 0xC0000142, reproduced under one variable and then fixed.

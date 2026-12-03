@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Host;
+using AmberTheory.Host;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// `ambertheory-mcp unmount` plays a mount manifest backwards. The properties held here are the ones a

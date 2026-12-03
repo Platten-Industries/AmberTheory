@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace MissionController.Core.Workflow;
+namespace AmberTheory.Core.Workflow;
 
 public enum WorkflowTriggerType
 {
@@ -19,7 +19,7 @@ public enum WorkflowNodeType
 
     /// <summary>
     /// One governed template, run as a complete 1:1:1 mission through
-    /// <see cref="MissionController.Core.Interfaces.IMissionExecutionEngine"/>.
+    /// <see cref="AmberTheory.Core.Interfaces.ILeaseExecutionEngine"/>.
     ///
     /// This is what a workflow step IS. A node names a template from the governed catalogue and
     /// supplies its declared parameters; the mission engine then does what it always does - ACL
@@ -31,7 +31,7 @@ public enum WorkflowNodeType
 
     /// <summary>
     /// Free-form shell, executed outside the mission engine. REFUSED - see
-    /// <see cref="MissionController.Core.Workflow.WorkflowExecutionEngine"/>.
+    /// <see cref="AmberTheory.Core.Workflow.WorkflowExecutionEngine"/>.
     /// </summary>
     SandboxedScript,
     AgentReasoning,

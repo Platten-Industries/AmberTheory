@@ -1,7 +1,7 @@
 using System.Text;
-using MissionController.Host;
+using AmberTheory.Host;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class ManagedBridgeClientTests
 {

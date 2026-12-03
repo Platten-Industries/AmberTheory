@@ -5,22 +5,22 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
-using MissionController.Core;
-using MissionController.Core.Crew;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Crew;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
-public record LaunchMissionRequest(
+public record LaunchLeaseRequest(
     SingleToolTemplate Template,
     Dictionary<string, string> Parameters,
     string OperatorIdentity);
 
-public partial class LiveMissionMonitorViewModel : ObservableObject
+public partial class LiveLeaseMonitorViewModel : ObservableObject
 {
-    private readonly IMissionExecutionEngine _engine;
+    private readonly ILeaseExecutionEngine _engine;
     private readonly IProjectExecutionEngine _projectEngine;
     private CancellationTokenSource? _cts;
 
@@ -60,8 +60,8 @@ public partial class LiveMissionMonitorViewModel : ObservableObject
     private readonly IOperatorIdentityProvider _identityProvider;
     private readonly IGovernedCrewEngine? _crewEngine;
 
-    public LiveMissionMonitorViewModel(
-        IMissionExecutionEngine engine,
+    public LiveLeaseMonitorViewModel(
+        ILeaseExecutionEngine engine,
         IProjectExecutionEngine projectEngine,
         IOperatorIdentityProvider identityProvider,
         IGovernedCrewEngine? crewEngine = null)
@@ -73,21 +73,21 @@ public partial class LiveMissionMonitorViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public async Task LaunchAsync(LaunchMissionRequest request)
+    public async Task LaunchAsync(LaunchLeaseRequest request)
     {
-        await StartMissionAsync(request.Template, request.Parameters);
+        await StartLeaseAsync(request.Template, request.Parameters);
     }
 
     // The operatorIdentity parameter these two used to take was supplied by the caller as a string
     // literal - "Operator_SecOpsTier1", "Operator_ProjectLead" - so the ledger's actor column was
     // decided by whichever view happened to dispatch. Resolving it here removes the opportunity.
-    public async Task StartMissionAsync(SingleToolTemplate template, Dictionary<string, string> parameters)
+    public async Task StartLeaseAsync(SingleToolTemplate template, Dictionary<string, string> parameters)
     {
         if (IsRunning) return;
 
         var actor = await _identityProvider.ResolveAsync();
         PrepareRun("Starting Mission...");
-        await RunStreamAsync(_engine.ExecuteMissionAsync(template, parameters, actor.ToLedgerIdentity(), _cts!.Token));
+        await RunStreamAsync(_engine.ExecuteLeaseAsync(template, parameters, actor.ToLedgerIdentity(), _cts!.Token));
     }
 
     public async Task StartProjectAsync(ProjectTemplate project, Dictionary<string, string> parameters)
@@ -110,7 +110,7 @@ public partial class LiveMissionMonitorViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void CancelMission()
+    public void CancelLease()
     {
         _cts?.Cancel();
     }
@@ -127,7 +127,7 @@ public partial class LiveMissionMonitorViewModel : ObservableObject
         _cts = new CancellationTokenSource();
     }
 
-    private async Task RunStreamAsync(IAsyncEnumerable<MissionChunk> stream)
+    private async Task RunStreamAsync(IAsyncEnumerable<LeaseChunk> stream)
     {
         try
         {
@@ -135,27 +135,27 @@ public partial class LiveMissionMonitorViewModel : ObservableObject
             {
                 switch (chunk.ChunkType)
                 {
-                    case MissionChunkType.StatusChange:
+                    case LeaseChunkType.StatusChange:
                         CurrentStatus = chunk.Content;
                         MissionLog += $"[{chunk.TimestampUtc:HH:mm:ss}] STATUS: {chunk.Content}\n";
                         break;
-                    case MissionChunkType.Stdout:
+                    case LeaseChunkType.Stdout:
                         StdoutStream += chunk.Content;
                         break;
-                    case MissionChunkType.Stderr:
+                    case LeaseChunkType.Stderr:
                         MissionLog += $"[{chunk.TimestampUtc:HH:mm:ss}] STDERR: {chunk.Content}\n";
                         break;
-                    case MissionChunkType.AiToken:
+                    case LeaseChunkType.AiToken:
                         AiAnalysisStream += chunk.Content;
                         break;
-                    case MissionChunkType.SimulatedNotice:
+                    case LeaseChunkType.SimulatedNotice:
                         IsSimulatedAnalysis = true;
                         MissionLog += $"[{chunk.TimestampUtc:HH:mm:ss}] SIMULATED: {chunk.Content}\n";
                         break;
-                    case MissionChunkType.Metric:
+                    case LeaseChunkType.Metric:
                         MissionLog += $"[{chunk.TimestampUtc:HH:mm:ss}] METRIC: {chunk.Content}\n";
                         break;
-                    case MissionChunkType.Completed:
+                    case LeaseChunkType.Completed:
                         CurrentStatus = "Completed";
                         MissionLog += $"[{chunk.TimestampUtc:HH:mm:ss}] {chunk.Content}\n";
                         break;

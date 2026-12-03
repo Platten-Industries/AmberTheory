@@ -5,14 +5,14 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Host;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Roadmap 3.2: the ledger keyed by a file the operator keeps. Held here: a keyed chain is never
@@ -133,7 +133,7 @@ public sealed class LedgerKeyingTests : IDisposable
             string commitment = SqliteChainedAuditLedger.ComputeDetailsCommitment(salt, "appended without the key");
             using var insert = conn.CreateCommand();
             insert.CommandText = @"
-                INSERT INTO AuditLedger (TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, DetailsSalt, DetailsCommitment, HashVersion)
+                INSERT INTO AuditLedger (TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, DetailsSalt, DetailsCommitment, HashVersion)
                 VALUES ($ts, $mid, 'tpl-1', 'ACTION', 'appended without the key', 'operator', $prev, $hash, $salt, $commit, 2);";
             insert.Parameters.AddWithValue("$ts", ts);
             insert.Parameters.AddWithValue("$mid", mid);
@@ -271,7 +271,7 @@ public sealed class LedgerKeyingTests : IDisposable
         var rows = new List<(long Id, string Ts, string Mid, string Tid, string Act, string Det, string Op, string Salt, long Version)>();
         using (var read = conn.CreateCommand())
         {
-            read.CommandText = "SELECT Id, TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, DetailsSalt, HashVersion FROM AuditLedger ORDER BY Id;";
+            read.CommandText = "SELECT Id, TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, DetailsSalt, HashVersion FROM AuditLedger ORDER BY Id;";
             using var reader = read.ExecuteReader();
             while (reader.Read())
             {
@@ -314,7 +314,7 @@ public sealed class LedgerKeyingTests : IDisposable
         var rows = new List<(long Id, string Ts, string Mid, string Tid, string Act, string Det, string Op)>();
         using (var read = conn.CreateCommand())
         {
-            read.CommandText = "SELECT Id, TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity FROM AuditLedger ORDER BY Id;";
+            read.CommandText = "SELECT Id, TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity FROM AuditLedger ORDER BY Id;";
             using var reader = read.ExecuteReader();
             while (reader.Read())
             {

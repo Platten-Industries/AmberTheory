@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using MissionController.Core;
+using AmberTheory.Core;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// F11's argument half. The guest daemon used to receive a single `arguments` string and split it

@@ -5,12 +5,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Windows.JobObjects;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Windows.JobObjects;
 
-namespace MissionController.Infrastructure.Windows.Copilot;
+namespace AmberTheory.Infrastructure.Windows.Copilot;
 
 /// <summary>
 /// Native Windows Safety Substrate for Microsoft Copilot, Copilot Studio, and Semantic Kernel.
@@ -177,7 +177,7 @@ public sealed class CopilotSafetySubstrate : ICopilotSafetySubstrate
         }
 
         var lease = new LeaseSpec(
-            MissionId: context.SessionId,
+            LeaseId: context.SessionId,
             WorkingDirectory: context.WorkingDirectory ?? "/tmp",
             AllowNetwork: policy.AllowNetworkEgress,
             AllowedEgressIps: policy.AllowedEgressIps ?? new List<string> { "127.0.0.1" },
@@ -198,7 +198,7 @@ public sealed class CopilotSafetySubstrate : ICopilotSafetySubstrate
         // Synchronous and bounded. This was a Progress<T>, which posts each refusal to the thread pool:
         // the List was written concurrently, and the success check below could run before a refusal
         // still in flight had been added - a lease the kernel refused could come back as a success.
-        var refusals = new MissionController.Core.BoundedViolationLog();
+        var refusals = new AmberTheory.Core.BoundedViolationLog();
 
         // The Windows job-object path above still takes a command line, because CreateProcessW
         // does. The leased path does not: splitting happens here, where the sanitized text is
@@ -206,7 +206,7 @@ public sealed class CopilotSafetySubstrate : ICopilotSafetySubstrate
         IReadOnlyList<string> argv;
         try
         {
-            argv = MissionController.Core.PosixArgumentSplitter.Split(effectiveArgs);
+            argv = AmberTheory.Core.PosixArgumentSplitter.Split(effectiveArgs);
         }
         catch (FormatException ex)
         {

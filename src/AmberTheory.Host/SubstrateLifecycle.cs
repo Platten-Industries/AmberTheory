@@ -1,9 +1,9 @@
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>What a substrate run said, whole: the report an operator reads and the status it ended on.</summary>
 public sealed record SubstrateReport(int ExitCode, string Text)

@@ -2,13 +2,13 @@
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Retention;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Retention;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Layer 10 retention. The property under test throughout: purged data must be genuinely gone, and
@@ -44,7 +44,7 @@ public class DataRetentionTests : IDisposable
         using var conn = _context.CreateConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = @"
-            INSERT INTO Missions (MissionId, TemplateId, Status, CreatedAtUtc, JailDirectory, InitiatedBy, InputParametersJson, RawOutput, AiAnalysis)
+            INSERT INTO LeaseRuns (LeaseId, TemplateId, Status, CreatedAtUtc, JailDirectory, InitiatedBy, InputParametersJson, RawOutput, AiAnalysis)
             VALUES ($id, 'tpl-1', 'Completed', $created, 'C:\jail', 'operator', '{""host"":""WS-04""}', $raw, 'analysis text');";
         cmd.Parameters.AddWithValue("$id", missionId.ToString("D"));
         cmd.Parameters.AddWithValue("$created", createdUtc.ToString("O"));
@@ -56,7 +56,7 @@ public class DataRetentionTests : IDisposable
     {
         using var conn = _context.CreateConnection();
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = $"SELECT {column} FROM Missions WHERE MissionId = $id;";
+        cmd.CommandText = $"SELECT {column} FROM LeaseRuns WHERE LeaseId = $id;";
         cmd.Parameters.AddWithValue("$id", missionId.ToString("D"));
         return cmd.ExecuteScalar() as string;
     }
@@ -183,7 +183,7 @@ public class DataRetentionTests : IDisposable
         using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = @"
-                INSERT INTO AuditLedger (TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, HashVersion)
+                INSERT INTO AuditLedger (TimestampUtc, LeaseId, TemplateId, Action, Details, OperatorIdentity, PreviousHash, EntryHash, HashVersion)
                 VALUES ($ts, $mid, 'tpl-legacy', 'LEGACY_ACTION', 'legacy plaintext detail', 'operator', $prev, $entry, 1);";
             cmd.Parameters.AddWithValue("$ts", ts);
             cmd.Parameters.AddWithValue("$mid", mid);

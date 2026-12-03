@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MissionController.Core\MissionController.Core.csproj" />
+    <ProjectReference Include="..\AmberTheory.Core\AmberTheory.Core.csproj" />
   </ItemGroup>
 
 </Project>

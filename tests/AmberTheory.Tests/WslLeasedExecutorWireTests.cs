@@ -10,11 +10,11 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Linux;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Wire-level tests for the Windows-to-guest bridge, run against a stand-in listener in this
@@ -90,7 +90,7 @@ public class WslLeasedExecutorWireTests
     /// </summary>
     private static List<string> ChildProcessDeclarations()
     {
-        string project = Path.Combine(RepositoryRoot(), "src", "MissionController.Infrastructure.Linux");
+        string project = Path.Combine(RepositoryRoot(), "src", "AmberTheory.Infrastructure.Linux");
         var declarations = Directory.EnumerateFiles(project, "*.cs", SearchOption.AllDirectories)
             .SelectMany(file => File.ReadAllText(file).Split("new ProcessStartInfo").Skip(1))
             // Up to the Process.Start that consumes it. Not to the closing brace, which a string literal
@@ -105,7 +105,7 @@ public class WslLeasedExecutorWireTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }
@@ -115,7 +115,7 @@ public class WslLeasedExecutorWireTests
     }
 
     private static LeaseSpec SampleLease() => new(
-        MissionId: Guid.NewGuid(),
+        LeaseId: Guid.NewGuid(),
         WorkingDirectory: "/tmp",
         AllowNetwork: true,
         AllowedEgressIps: new List<string> { "10.1.2.3" },
@@ -326,9 +326,9 @@ public class WslLeasedExecutorWireTests
         listener.Start();
         try
         {
-            var policy = new MissionController.Core.Models.ExecutionPolicy(1, "x86_64",
+            var policy = new AmberTheory.Core.Models.ExecutionPolicy(1, "x86_64",
                 new[] { "write", "close", "execve", "exit_group" },
-                new[] { new MissionController.Core.Models.FileAccessGrant("/usr/bin/id", new[] { "read", "execute" }) });
+                new[] { new AmberTheory.Core.Models.FileAccessGrant("/usr/bin/id", new[] { "read", "execute" }) });
             var frames = new List<string> { "{\"type\":\"LEASE\",\"cgroupId\":42,\"enforcing\":true,\"jailed\":true}" };
             string hash = new('a', 64);
             if (acknowledge)
@@ -424,7 +424,7 @@ public class WslLeasedExecutorWireTests
         // from the envelope entirely, so the daemon fell back to its own hardcoded defaults.
         Assert.True(root.TryGetProperty("protectedPaths", out _));
         Assert.True(root.TryGetProperty("allowedExecPaths", out _));
-        Assert.Equal(lease.MissionId.ToString(), root.GetProperty("missionId").GetString());
+        Assert.Equal(lease.LeaseId.ToString(), root.GetProperty("missionId").GetString());
         Assert.True(root.GetProperty("allowNetwork").GetBoolean());
         Assert.True(root.GetProperty("readOnlyFs").GetBoolean());
         Assert.Equal("10.1.2.3", root.GetProperty("allowedEgressIps")[0].GetString());

@@ -10,12 +10,12 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Windows.Native;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Windows.Native;
+using AmberTheory.Infrastructure.Windows.Security;
 
-namespace MissionController.Infrastructure.Windows.Process;
+namespace AmberTheory.Infrastructure.Windows.Process;
 
 public sealed class SuspendedProcessLauncher : IProcessLauncher
 {

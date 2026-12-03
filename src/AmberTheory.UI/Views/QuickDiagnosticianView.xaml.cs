@@ -1,10 +1,10 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using MissionController.Core.Models;
-using MissionController.UI.ViewModels;
+using AmberTheory.Core.Models;
+using AmberTheory.UI.ViewModels;
 
-namespace MissionController.UI.Views;
+namespace AmberTheory.UI.Views;
 
 public sealed partial class QuickDiagnosticianView : Page
 {

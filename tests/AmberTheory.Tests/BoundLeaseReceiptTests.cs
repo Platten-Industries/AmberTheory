@@ -1,11 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public sealed class BoundLeaseReceiptTests
 {
@@ -35,7 +35,7 @@ public sealed class BoundLeaseReceiptTests
         string receiptContext = scenario == "other-agent" ? context.Replace("worker", "attacker") : context;
         string filter = scenario == "other-policy" ? new string('b', 64)
             : BoundLeaseReceipt.Hash(JsonSerializer.Serialize(policy, BoundLeaseReceipt.Json));
-        string mission = scenario == "other-mission" ? Guid.NewGuid().ToString() : lease.MissionId.ToString();
+        string mission = scenario == "other-mission" ? Guid.NewGuid().ToString() : lease.LeaseId.ToString();
         string effective = new('c', 64);
         bool drained = scenario != "undrained";
         string canonical = $"ambertheory-lease-outcome/{(scenario == "legacy" ? 1 : 2)}|mission={mission}|cgroup=77|enforcing=true|uid=200000|exit=-1"

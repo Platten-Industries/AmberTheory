@@ -3,9 +3,9 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
-using MissionController.Infrastructure.Network.Egress;
+using AmberTheory.Infrastructure.Network.Egress;
 
-namespace MissionController.Infrastructure.Network.Http;
+namespace AmberTheory.Infrastructure.Network.Http;
 
 public static class HardenedHttpClientFactory
 {

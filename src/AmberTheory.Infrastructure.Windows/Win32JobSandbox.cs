@@ -2,11 +2,11 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Windows.Native;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Windows.Native;
 
-namespace MissionController.Infrastructure.Windows.JobObjects;
+namespace AmberTheory.Infrastructure.Windows.JobObjects;
 
 public sealed class Win32JobSandbox : IJobSandbox
 {

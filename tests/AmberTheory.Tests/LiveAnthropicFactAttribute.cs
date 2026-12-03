@@ -1,4 +1,4 @@
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public enum LiveAnthropicScope { Synthetic, HostTelemetry, Corpus }
 

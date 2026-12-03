@@ -7,12 +7,12 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading.Tasks;
-using MissionController.Core;
+using AmberTheory.Core;
 
-namespace MissionController.UI;
+namespace AmberTheory.UI;
 
 /// <summary>
-/// <c>MissionController.UI.exe --self-test [--self-test-report &lt;path&gt;]</c>: the console opens every
+/// <c>AmberTheory.UI.exe --self-test [--self-test-report &lt;path&gt;]</c>: the console opens every
 /// page its navigation offers, in order, waits for each to load, writes a report, and exits with a
 /// code instead of staying open.
 ///

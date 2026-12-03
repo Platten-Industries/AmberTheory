@@ -11,12 +11,12 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Network.Egress;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Network.Egress;
 
-namespace MissionController.Infrastructure.Network.Siem;
+namespace AmberTheory.Infrastructure.Network.Siem;
 
 public sealed class SiemForwarder : ISiemForwarder
 {
@@ -103,7 +103,7 @@ public sealed class SiemForwarder : ISiemForwarder
             if (config.Protocol == SiemProtocol.SyslogUdp)
             {
                 using var udp = new UdpClient();
-                byte[] ping = Encoding.UTF8.GetBytes("<14>1 " + DateTime.UtcNow.ToString("O") + " localhost MissionController - - - PING\n");
+                byte[] ping = Encoding.UTF8.GetBytes("<14>1 " + DateTime.UtcNow.ToString("O") + " localhost AmberTheory - - - PING\n");
                 await udp.SendAsync(ping, config.HostOrUrl, config.Port, deadline.Token);
                 return new(SiemConnectionEvidence.LocalDatagramSent,
                     "UDP datagram submitted locally. Receiver reachability, receipt and retention are not verified.");
@@ -173,7 +173,7 @@ public sealed class SiemForwarder : ISiemForwarder
         {
             ["mission@32473"] = new Dictionary<string, string>
             {
-                ["id"] = entry.MissionId.ToString("D"),
+                ["id"] = entry.LeaseId.ToString("D"),
                 ["template"] = entry.TemplateId,
                 ["operator"] = entry.OperatorIdentity,
                 ["hash"] = entry.EntryHash
@@ -185,7 +185,7 @@ public sealed class SiemForwarder : ISiemForwarder
             Severity: config.DefaultSeverity,
             Timestamp: new DateTimeOffset(DateTime.SpecifyKind(entry.TimestampUtc, DateTimeKind.Utc)),
             Hostname: Environment.MachineName.ToLowerInvariant(),
-            AppName: "MissionController",
+            AppName: "AmberTheory",
             ProcessId: Environment.ProcessId.ToString(),
             MessageId: entry.Action,
             Message: entry.Details,
@@ -199,8 +199,8 @@ public sealed class SiemForwarder : ISiemForwarder
         {
             ["cs1"] = entry.TemplateId,
             ["cs1Label"] = "TemplateId",
-            ["cs2"] = entry.MissionId.ToString("D"),
-            ["cs2Label"] = "MissionId",
+            ["cs2"] = entry.LeaseId.ToString("D"),
+            ["cs2Label"] = "LeaseId",
             ["suser"] = entry.OperatorIdentity,
             ["msg"] = entry.Details,
             ["deviceCustomDate1"] = entry.TimestampUtc.ToString("O"),
@@ -210,7 +210,7 @@ public sealed class SiemForwarder : ISiemForwarder
 
         return new CefEvent(
             DeviceVendor: "EnterpriseIT",
-            DeviceProduct: "MissionController",
+            DeviceProduct: "AmberTheory",
             DeviceVersion: "2.0",
             DeviceEventClassId: entry.Action,
             Name: entry.Action,
@@ -348,7 +348,7 @@ public sealed class SiemForwarder : ISiemForwarder
             {
                 TimeGenerated = entry.TimestampUtc.ToString("O"),
                 EntryId = entry.Id,
-                MissionId = entry.MissionId.ToString("D"),
+                LeaseId = entry.LeaseId.ToString("D"),
                 TemplateId = entry.TemplateId,
                 Action = entry.Action,
                 Details = entry.Details,

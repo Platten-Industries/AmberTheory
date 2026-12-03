@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// A promoted fixture must not carry the recording machine's identity.
@@ -23,7 +23,7 @@ namespace MissionController.Tests;
 /// environment catches the next operator as well as the last one, and keeps the test itself free of
 /// the names it is protecting.
 /// </summary>
-public sealed class MissionCorpusPrivacyTests
+public sealed class LeaseCorpusPrivacyTests
 {
     /// <summary>
     /// A real Windows account SID: three large sub-authorities and a RID. The synthetic stand-in the
@@ -38,7 +38,7 @@ public sealed class MissionCorpusPrivacyTests
     public void NoPromotedFixture_CarriesTheRecordingMachinesIdentity()
     {
         var problems = new List<string>();
-        foreach (string file in MissionReplayHarness.FixtureFiles(MissionReplayHarness.FixtureDirectory))
+        foreach (string file in LeaseReplayHarness.FixtureFiles(LeaseReplayHarness.FixtureDirectory))
         {
             problems.AddRange(IdentityLeaks(Path.GetFileName(file), File.ReadAllText(file)));
         }

@@ -1,4 +1,4 @@
-#if MISSIONCONTROLLER_WIN2D
+#if AMBERTHEORY_WIN2D
 
 using System.Diagnostics;
 using System.Numerics;
@@ -9,7 +9,7 @@ using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
-namespace MissionController.UI.Effects.Win2D;
+namespace AmberTheory.UI.Effects.Win2D;
 
 public enum ShaderEffectMode
 {
@@ -176,7 +176,7 @@ public sealed class Win2DShaderCanvasRenderer : IDisposable
         {
             var effect = new PixelShaderEffect(_shaderCode)
             {
-                Name = "MissionControllerAppearance",
+                Name = "AmberTheoryAppearance",
                 CacheOutput = false
             };
 
@@ -373,9 +373,9 @@ public readonly record struct ShaderFrame(
     Vector4 AccentColor = default,
     ShaderEffectMode Mode = ShaderEffectMode.Glow)
 {
-    public static readonly Vector4 DefaultColor = new(0.30f, 0.76f, 1.0f, 1.0f);
+    public static readonly Vector4 DefaultColor = new(1.0f, 0.72f, 0.0f, 1.0f);
 
-    public static readonly Vector4 DefaultAccentColor = new(0.82f, 0.34f, 1.0f, 1.0f);
+    public static readonly Vector4 DefaultAccentColor = new(0.85f, 0.42f, 0.0f, 1.0f);
 
     public float[] EffectiveWeights => Weights ?? DefaultWeights;
 

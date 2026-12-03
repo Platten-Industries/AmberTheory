@@ -7,16 +7,16 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland;
-using MissionController.Core.QualityIsland.Contracts;
-using MissionController.Core.Replay;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland;
+using AmberTheory.Core.QualityIsland.Contracts;
+using AmberTheory.Core.Replay;
 
-namespace MissionController.Core;
+namespace AmberTheory.Core;
 
-public sealed class MissionExecutionEngine : IMissionExecutionEngine
+public sealed class LeaseExecutionEngine : ILeaseExecutionEngine
 {
     private readonly IJailManager _jailManager;
     private readonly IProcessLauncher _processLauncher;
@@ -28,10 +28,10 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
     private readonly ICredentialSanitizer? _credentialSanitizer;
     private readonly IIncidentRevocationManager? _revocationManager;
     private readonly IDiagnosticFindingsExtractor? _findingsExtractor;
-    private readonly IMissionHistoryStore? _missionHistory;
+    private readonly ILeaseHistoryStore? _missionHistory;
     private readonly IIsolatedQualityIsland _qualityIsland;
-    private readonly IMissionRecorder? _recorder;
-    private readonly IMissionSubstrateSelector? _substrates;
+    private readonly ILeaseRunRecorder? _recorder;
+    private readonly IExecutionSubstrateSelector? _substrates;
 
     // Recall tuning. topK stays small because the system prompt is the scarcest resource in a
     // mission - three verdict-led snippets ground the model without crowding out the template's own
@@ -43,7 +43,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
     private const int RecallTopK = 3;
     private const double RecallMinScore = 0.35;
 
-    public MissionExecutionEngine(
+    public LeaseExecutionEngine(
         IJailManager jailManager,
         IProcessLauncher processLauncher,
         IModelStreamClient modelClient,
@@ -55,9 +55,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         IIncidentRevocationManager? revocationManager = null,
         IDiagnosticFindingsExtractor? findingsExtractor = null,
         IIsolatedQualityIsland? qualityIsland = null,
-        IMissionRecorder? recorder = null,
-        IMissionHistoryStore? missionHistory = null,
-        IMissionSubstrateSelector? substrates = null)
+        ILeaseRunRecorder? recorder = null,
+        ILeaseHistoryStore? missionHistory = null,
+        IExecutionSubstrateSelector? substrates = null)
     {
         _missionHistory = missionHistory;
         _findingsExtractor = findingsExtractor;
@@ -80,7 +80,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
             findingsExtractor: findingsExtractor);
     }
 
-    public async IAsyncEnumerable<MissionChunk> ExecuteMissionAsync(
+    public async IAsyncEnumerable<LeaseChunk> ExecuteLeaseAsync(
         SingleToolTemplate template,
         IReadOnlyDictionary<string, string> parameters,
         string operatorIdentity,
@@ -98,17 +98,17 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         // engine's own Windows sensor sandbox unless a selector serves the template's substrate. The
         // same scrub, judge, ledger and record then run whichever it is - that is the point of choosing
         // here rather than in a second engine.
-        MissionSubstrate substrate = _substrates?.For(template, missionId)
-            ?? new MissionSubstrate("Windows", _jailManager, _jobSandboxFactory, _processLauncher);
+        ExecutionSubstrate substrate = _substrates?.For(template, missionId)
+            ?? new ExecutionSubstrate("Windows", _jailManager, _jobSandboxFactory, _processLauncher);
 
         // What this mission is observed to do, filled in as it happens and sealed into the ledger when
         // it ends (SealRunFactsAsync). The run record is built from this, so every field is set at the
         // point the engine sees it, never reconstructed later.
-        var facts = new MissionRunFacts
+        var facts = new LeaseRunFacts
         {
-            MissionId = missionId,
+            LeaseId = missionId,
             TemplateId = template.TemplateId,
-            TemplateSha256 = MissionRunFacts.HashTemplate(template),
+            TemplateSha256 = LeaseRunFacts.HashTemplate(template),
             Principal = operatorIdentity,
             StartedAtUtc = DateTimeOffset.UtcNow,
             ExecutablePath = template.Tool.ExecutablePath,
@@ -152,14 +152,14 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
             facts.ExecutionState = "Refused";
             await SealRunFactsAsync(facts);
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.Stderr,
+                LeaseChunkType.Stderr,
                 $"SECURITY ABORT: whether '{operatorIdentity}' is revoked could not be established. {revocationUnreadable}",
                 DateTime.UtcNow);
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 "Mission aborted by Circuit Breaker (Revocation List Unreadable).",
                 DateTime.UtcNow);
             yield break;
@@ -174,23 +174,23 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                 facts.ExecutionState = "Refused";
                 await SealRunFactsAsync(facts);
 
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     missionId,
-                    MissionChunkType.Stderr,
+                    LeaseChunkType.Stderr,
                     $"SECURITY ABORT: Operator '{operatorIdentity}' or session is explicitly revoked ({revStatus.Entry?.Reason}).",
                     DateTime.UtcNow);
-                yield return new MissionChunk(
+                yield return new LeaseChunk(
                     missionId,
-                    MissionChunkType.StatusChange,
+                    LeaseChunkType.StatusChange,
                     "Mission aborted by Circuit Breaker (Revoked Identity).",
                     DateTime.UtcNow);
                 yield break;
             }
         }
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"Initiating Mission [{missionId}] using agent template '{template.Name}' (Strict 1:1:1 Governed Flow)",
             DateTime.UtcNow);
 
@@ -220,9 +220,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
             // FAIL CLOSED, and loudly. There is no sanitised-and-continue path here: a value that
             // cannot be placed safely means the caller asked for something this template cannot
             // express, and quietly repairing it would run a command nobody authored.
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.Stderr,
+                LeaseChunkType.Stderr,
                 $"⛔ MISSION REFUSED: {rejection.Message} No sensor tool was launched.",
                 DateTime.UtcNow);
 
@@ -238,9 +238,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
             facts.ExecutionState = "Refused";
             await SealRunFactsAsync(facts);
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 "Mission refused before provisioning. Refusal sealed in the audit ledger.",
                 DateTime.UtcNow);
             yield break;
@@ -260,9 +260,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         facts.CommandLine = Scrub(resolvedArguments);
 
         // 3. Provision Isolated NT ACL Jail
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             "Provisioning ACL-isolated jail directory...",
             DateTime.UtcNow);
 
@@ -326,9 +326,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         try
         {
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"Jail established at '{jailPath}' (Parent inheritance stripped).",
             DateTime.UtcNow);
 
@@ -339,17 +339,17 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         facts.JobName = job.JobName;
         facts.LimitsReadBack = job.ReadBackLimits();
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"Win32 Job Object configured with {template.Tool.MaxMemoryBytes / (1024 * 1024)}MB RAM cap and {template.Tool.MaxCpuPercent}% CPU limit.",
             DateTime.UtcNow);
 
         // resolvedArguments was bound and validated at step 1.2, before any resource was acquired.
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             $"Spawning agent sensor suspended: {template.Tool.ExecutablePath} {resolvedArguments}",
             DateTime.UtcNow);
 
@@ -398,9 +398,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
             facts.ExecutionState = "LaunchFailed";
             facts.TerminalReason = $"the tool could not be launched ({launchFailure.GetType().Name})";
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.Stderr,
+                LeaseChunkType.Stderr,
                 $"⚠ MISSION FAILED: the confined sensor tool could not be executed ({launchFailure.Message}). No AI analysis was performed.",
                 DateTime.UtcNow);
 
@@ -412,9 +412,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                 operatorIdentity,
                 cancellationToken);
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 "Mission aborted. Failure sealed in the audit ledger; jail will be drained.",
                 DateTime.UtcNow);
             yield break;
@@ -506,18 +506,18 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
 
         if (credentialsRedacted > 0)
         {
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"⚡ Credential Shield: Redacted {credentialsRedacted} sensitive credentials/keys before the output left the sandbox.",
                 DateTime.UtcNow);
         }
 
         if (dlpRedacted > 0)
         {
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"⚡ DLP Filter Guard: Redacted {dlpRedacted} sensitive items ({string.Join(", ", dlpCategories)}) before the output left the sandbox.",
                 DateTime.UtcNow);
 
@@ -530,9 +530,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                 cancellationToken);
         }
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.Stdout,
+            LeaseChunkType.Stdout,
             rawStdout,
             DateTime.UtcNow,
             null,
@@ -540,16 +540,16 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
 
         if (!string.IsNullOrEmpty(rawStderr))
         {
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.Stderr,
+                LeaseChunkType.Stderr,
                 rawStderr,
                 DateTime.UtcNow);
         }
 
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.Metric,
+            LeaseChunkType.Metric,
             $"Process exited with code {execResult.ExitCode}. " +
             $"Kernel CPU: {JobResourceMetrics.Describe(execResult.FinalMetrics.TotalCpuKernelTimeMs, "ms")}, " +
             $"User CPU: {JobResourceMetrics.Describe(execResult.FinalMetrics.TotalCpuUserTimeMs, "ms")}",
@@ -580,9 +580,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                 : $"the sensor exited {execResult.ExitCode}, outside the codes this template accepts " +
                   $"({string.Join(", ", template.Tool.AllowedExitCodes)})";
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.Stderr,
+                LeaseChunkType.Stderr,
                 $"⚠ MISSION FAILED: {verdict}. No AI analysis was performed and nothing was indexed.",
                 DateTime.UtcNow);
 
@@ -594,9 +594,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                 operatorIdentity,
                 cancellationToken);
 
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 "Mission aborted. Failure sealed in the audit ledger; jail will be drained.",
                 DateTime.UtcNow);
             yield break;
@@ -614,7 +614,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         {
             try
             {
-                var similar = await _semanticMemoryIndex.SearchSimilarMissionsAsync(
+                var similar = await _semanticMemoryIndex.SearchSimilarLeasesAsync(
                     $"{template.Name}\n{sanitizedPayload}",
                     RecallTopK,
                     RecallMinScore,
@@ -637,7 +637,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                             .AppendLine(CollapseForRecall(hit.ContentSnippet));
 
                         if (auditBuilder.Length > 0) auditBuilder.Append(", ");
-                        auditBuilder.Append(hit.MissionId.ToString("D")).Append('@').Append(hit.SimilarityScore.ToString("F2"));
+                        auditBuilder.Append(hit.LeaseId.ToString("D")).Append('@').Append(hit.SimilarityScore.ToString("F2"));
                     }
 
                     historicalRecallBlock = recallBuilder.ToString();
@@ -662,7 +662,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
 
         if (recallStatus != null)
         {
-            yield return new MissionChunk(missionId, MissionChunkType.StatusChange, recallStatus, DateTime.UtcNow);
+            yield return new LeaseChunk(missionId, LeaseChunkType.StatusChange, recallStatus, DateTime.UtcNow);
         }
 
         if (recallAudit != null)
@@ -732,9 +732,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
             : $"none: a local simulation ({availability.UnavailableReason ?? "no live model connected"})";
         if (availability.IsLive)
         {
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.StatusChange,
+                LeaseChunkType.StatusChange,
                 $"Engaging {availability.ProviderName} model '{availability.ModelId}' for analysis (egress governed)...",
                 DateTime.UtcNow);
             await _auditLedger.AppendLogAsync(
@@ -747,9 +747,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         }
         else
         {
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.SimulatedNotice,
+                LeaseChunkType.SimulatedNotice,
                 $"No live AI model connected ({availability.UnavailableReason}). The analysis below is a local simulation, not real model output.",
                 DateTime.UtcNow);
             await _auditLedger.AppendLogAsync(
@@ -762,7 +762,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         }
 
         var islandRequest = new QualityIslandRequest(
-            MissionId: missionId,
+            LeaseId: missionId,
             TemplateId: template.TemplateId,
             TargetModel: template.TargetModel,
             SystemPrompt: effectiveSystemPrompt,
@@ -783,9 +783,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         facts.QualityAccepted = islandResult.IsSuccess;
 
         fullAiAnalysis.Append(islandResult.OutputContent);
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.AiToken,
+            LeaseChunkType.AiToken,
             islandResult.OutputContent,
             DateTime.UtcNow);
 
@@ -811,7 +811,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
             try
             {
                 var extractor = _findingsExtractor ?? new JsonFindingsExtractor();
-                var fixture = MissionFixture.Capture(
+                var fixture = LeaseRunFixture.Capture(
                     template,
                     parameters.ToDictionary(pair => pair.Key, pair => Scrub(pair.Value)),
                     facts,
@@ -832,9 +832,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
 
         if (recordingFailure is not null)
         {
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.SystemWarning,
+                LeaseChunkType.SystemWarning,
                 $"The mission's replay fixture was not recorded ({recordingFailure}). The mission itself is unaffected.",
                 DateTime.UtcNow);
         }
@@ -844,7 +844,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         // recalls it as prior art and inherits its error, with nothing in the snippet saying so.
         if (_semanticMemoryIndex != null && islandResult.IsSuccess)
         {
-            await _semanticMemoryIndex.IndexMissionDocumentAsync(
+            await _semanticMemoryIndex.IndexLeaseDocumentAsync(
                 missionId,
                 template.TemplateId,
                 BuildMemoryDocument(template, sanitizedPayload, fullAiAnalysis.ToString()),
@@ -852,9 +852,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         }
 
         // 10. Drain & Clean Jail
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.StatusChange,
+            LeaseChunkType.StatusChange,
             "Draining and releasing filesystem jail...",
             DateTime.UtcNow);
 
@@ -863,9 +863,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         if (!islandResult.IsSuccess)
         {
             facts.ExecutionState = "AnalysisRejected";
-            yield return new MissionChunk(
+            yield return new LeaseChunk(
                 missionId,
-                MissionChunkType.Stderr,
+                LeaseChunkType.Stderr,
                 "⚠ MISSION INCOMPLETE: the analysis did not pass the quality gate, so it was not " +
                 "indexed as evidence. The telemetry above is real; the diagnosis is not accepted.",
                 DateTime.UtcNow);
@@ -884,9 +884,9 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         }
 
         facts.ExecutionState = "Completed";
-        yield return new MissionChunk(
+        yield return new LeaseChunk(
             missionId,
-            MissionChunkType.Completed,
+            LeaseChunkType.Completed,
             "Mission Completed Successfully. All resources released, DLP sanitized, semantic memory indexed, and audit ledger sealed.",
             DateTime.UtcNow);
 
@@ -919,7 +919,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
     /// own rows use. Nothing reaches this table that was withheld from the model.
     /// </summary>
     private async Task RecordHistoryAsync(
-        MissionRunFacts facts,
+        LeaseRunFacts facts,
         string jailPath,
         IReadOnlyDictionary<string, string> parameters,
         string sanitizedOutput,
@@ -933,8 +933,8 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         try
         {
             await _missionHistory.RecordAsync(
-                new MissionHistoryRecord(
-                    MissionId: facts.MissionId,
+                new LeaseHistoryRecord(
+                    LeaseId: facts.LeaseId,
                     TemplateId: facts.TemplateId,
                     Status: facts.ExecutionState,
                     CreatedAtUtc: facts.StartedAtUtc,
@@ -962,15 +962,15 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
     /// Seals the mission's facts as its last ledger row. The caller's token is not used: a cancelled
     /// mission is exactly one whose record matters, so its facts are written after the cancellation.
     /// </summary>
-    private async Task SealRunFactsAsync(MissionRunFacts facts)
+    private async Task SealRunFactsAsync(LeaseRunFacts facts)
     {
         facts.EndedAtUtc ??= DateTimeOffset.UtcNow;
         try
         {
             await _auditLedger.AppendLogAsync(
-                facts.MissionId,
+                facts.LeaseId,
                 facts.TemplateId,
-                MissionRunFacts.LedgerAction,
+                LeaseRunFacts.LedgerAction,
                 JsonSerializer.Serialize(facts),
                 facts.Principal,
                 CancellationToken.None);
@@ -994,7 +994,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
     /// <summary>
     /// Builds the document stored in semantic memory for this mission.
     ///
-    /// It LEADS with the verdict on purpose: SearchSimilarMissionsAsync snippets the first 240
+    /// It LEADS with the verdict on purpose: SearchSimilarLeasesAsync snippets the first 240
     /// characters of stored content, so a telemetry-first document (the previous format) recalled as
     /// a meaningless header slice - a ping banner or a column heading. Leading with status, headline
     /// and findings means a recall reads as "what was wrong last time and what resolved it", which

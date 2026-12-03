@@ -4,22 +4,22 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using MissionController.Core.Enums;
-using MissionController.Core.Models;
-using MissionController.UI.ViewModels;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Models;
+using AmberTheory.UI.ViewModels;
 
-namespace MissionController.UI.Views;
+namespace AmberTheory.UI.Views;
 
 public sealed partial class TemplateCatalogView : Page
 {
     public TemplateCatalogViewModel ViewModel { get; }
-    private readonly LiveMissionMonitorViewModel _monitorViewModel;
+    private readonly LiveLeaseMonitorViewModel _monitorViewModel;
 
     public TemplateCatalogView()
     {
         InitializeComponent();
         ViewModel = App.Services.GetRequiredService<TemplateCatalogViewModel>();
-        _monitorViewModel = App.Services.GetRequiredService<LiveMissionMonitorViewModel>();
+        _monitorViewModel = App.Services.GetRequiredService<LiveLeaseMonitorViewModel>();
         DataContext = ViewModel;
 
         Loaded += async (s, e) =>
@@ -45,8 +45,8 @@ public sealed partial class TemplateCatalogView : Page
             // Navigate to monitor and start mission with user parameters
             if (App.MainWindowInstance is MainWindow mainWin)
             {
-                mainWin.NavigateTo(typeof(LiveMissionMonitorView));
-                await _monitorViewModel.StartMissionAsync(ViewModel.SelectedTemplate, parameters);
+                mainWin.NavigateTo(typeof(LiveLeaseMonitorView));
+                await _monitorViewModel.StartLeaseAsync(ViewModel.SelectedTemplate, parameters);
             }
         }
     }

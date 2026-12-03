@@ -7,9 +7,9 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Network.Identity;
+namespace AmberTheory.Infrastructure.Network.Identity;
 
 public sealed class PkceLoopbackAuthService : IDisposable
 {
@@ -83,7 +83,7 @@ public sealed class PkceLoopbackAuthService : IDisposable
             byte[] responseBytes;
             if (!string.IsNullOrEmpty(authCode))
             {
-                responseBytes = "<html><body style='font-family:Segoe UI,sans-serif;padding:40px;text-align:center;'><h2>Authentication Successful</h2><p>You can close this tab and return to Mission Controller.</p></body></html>"u8.ToArray();
+                responseBytes = "<html><body style='font-family:Segoe UI,sans-serif;padding:40px;text-align:center;'><h2>Authentication Successful</h2><p>You can close this tab and return to AmberTheory.</p></body></html>"u8.ToArray();
             }
             else
             {

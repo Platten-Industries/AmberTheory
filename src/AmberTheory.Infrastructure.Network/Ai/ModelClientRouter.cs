@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
-namespace MissionController.Infrastructure.Network.Ai;
+namespace AmberTheory.Infrastructure.Network.Ai;
 
 /// <summary>
 /// Routes each mission to whichever governed provider client actually has credentials.

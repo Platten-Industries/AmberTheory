@@ -1,17 +1,17 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Host;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Linux;
 
 // This probe never constructs a model client or reads a credential vault. Its only external
 // requests are the catalog's eight public, read-only source requests with their default inputs.
 if (args.Length != 2 || args[0] is not ("--plan" or "--execute"))
 {
-    Console.Error.WriteLine("Usage: MissionController.SubstrateProbe --plan|--execute <output-directory>");
+    Console.Error.WriteLine("Usage: AmberTheory.SubstrateProbe --plan|--execute <output-directory>");
     return 2;
 }
 string output = Path.GetFullPath(args[1]);
@@ -22,7 +22,7 @@ if (args[0] == "--plan")
 {
     foreach (var template in templates)
         Console.WriteLine(JsonSerializer.Serialize(new { template.TemplateId, template.EgressRule,
-            Parameters = template.GetEffectiveDefaults(), TemplateSha256 = MissionRunFacts.HashTemplate(template) }, json));
+            Parameters = template.GetEffectiveDefaults(), TemplateSha256 = LeaseRunFacts.HashTemplate(template) }, json));
     return 0;
 }
 
@@ -58,8 +58,8 @@ foreach (var template in templates)
         string path = Path.Combine(output, template.TemplateId + ".json");
         await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new
         {
-            RecordedAtUtc = DateTimeOffset.UtcNow, template.TemplateId, MissionId = mission,
-            TemplateSha256 = MissionRunFacts.HashTemplate(template), Parameters = template.GetEffectiveDefaults(),
+            RecordedAtUtc = DateTimeOffset.UtcNow, template.TemplateId, LeaseId = mission,
+            TemplateSha256 = LeaseRunFacts.HashTemplate(template), Parameters = template.GetEffectiveDefaults(),
             Passed = passed, Result = result
         }, json));
         Console.WriteLine($"{(passed ? "PASS" : "FAIL")} {template.TemplateId}; receipt_sha256={Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(path))).ToLowerInvariant()}");

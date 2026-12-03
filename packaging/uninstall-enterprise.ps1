@@ -1,15 +1,15 @@
 ﻿<#
 .SYNOPSIS
-    Clean De-Provisioning Script for Mission Controller.
+    Clean De-Provisioning Script for AmberTheory.
 .DESCRIPTION
     Silently uninstalls the AppX package and wipes temporary DPAPI vaults,
     SQLite WAL databases, and active NT ACL filesystem jails.
 #>
 [CmdletBinding()]
 param (
-    [string]$PackageName = "Enterprise.MissionController",
+    [string]$PackageName = "Enterprise.AmberTheory",
     [switch]$PurgeUserData = $true,
-    [string]$LogPath = "$env:TEMP\MissionController_Uninstall.log"
+    [string]$LogPath = "$env:TEMP\AmberTheory_Uninstall.log"
 )
 
 $ErrorActionPreference = "Continue"
@@ -24,11 +24,11 @@ function Log-Message {
 
 try {
     Log-Message "================================================================="
-    Log-Message "Starting Enterprise De-Provisioning for Mission Controller"
+    Log-Message "Starting Enterprise De-Provisioning for AmberTheory"
     Log-Message "================================================================="
 
     # 1. Remove AppX Package
-    $App = Get-AppxPackage -Name "*MissionController*" | Select-Object -First 1
+    $App = Get-AppxPackage -Name "*AmberTheory*" | Select-Object -First 1
     if ($App) {
         Log-Message "Removing AppX Package: $($App.PackageFullName)..."
         Remove-AppxPackage -Package $App.PackageFullName
@@ -36,7 +36,7 @@ try {
     }
 
     # 2. Clean ProgramFiles if standalone deployment was used
-    $TargetDir = "$env:ProgramFiles\Enterprise Mission Controller"
+    $TargetDir = "$env:ProgramFiles\Enterprise AmberTheory"
     if (Test-Path $TargetDir) {
         Log-Message "Removing standalone installation directory: $TargetDir..."
         Remove-Item -Path $TargetDir -Recurse -Force
@@ -47,7 +47,7 @@ try {
     #    that never started the new build still has the old root, and an uninstaller that cleans only
     #    where the current build writes leaves an operator's DPAPI secrets on a decommissioned host.
     if ($PurgeUserData) {
-        foreach ($DataDir in @("$env:LOCALAPPDATA\AmberTheory", "$env:LOCALAPPDATA\MissionController")) {
+        foreach ($DataDir in @("$env:LOCALAPPDATA\AmberTheory", "$env:LOCALAPPDATA\AmberTheory")) {
             if (Test-Path $DataDir) {
                 Log-Message "Purging local data directory and DPAPI secrets: $DataDir..."
                 Remove-Item -Path $DataDir -Recurse -Force

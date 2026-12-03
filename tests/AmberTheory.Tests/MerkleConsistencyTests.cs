@@ -1,10 +1,10 @@
 using System;
 using System.Linq;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Compliance;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Compliance;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class MerkleConsistencyTests
 {

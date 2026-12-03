@@ -4,10 +4,10 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Windows.Native;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Windows.Native;
 
-namespace MissionController.Infrastructure.Windows.Security;
+namespace AmberTheory.Infrastructure.Windows.Security;
 
 public sealed class RestrictedTokenProvider : IRestrictedTokenProvider
 {

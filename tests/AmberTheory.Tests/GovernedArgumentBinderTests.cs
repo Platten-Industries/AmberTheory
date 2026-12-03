@@ -4,14 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The sensor command line was previously assembled with a bare <c>string.Replace</c> per
@@ -402,7 +402,7 @@ public class GovernedArgumentBinderTests
         var jail = new RecordingJailManager();
         var launcher = new NeverCalledLauncher();
         var ledger = new RecordingLedger();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             jail, launcher, new UnusedModelClient(), ledger, _ => new NoopJobSandbox());
 
         var template = Template(
@@ -410,8 +410,8 @@ public class GovernedArgumentBinderTests
             "/c ping -n 2 {TargetHost} && netstat -ano",
             new Dictionary<string, string> { ["TargetHost"] = "8.8.8.8" });
 
-        var chunks = new List<MissionChunk>();
-        await foreach (var chunk in engine.ExecuteMissionAsync(
+        var chunks = new List<LeaseChunk>();
+        await foreach (var chunk in engine.ExecuteLeaseAsync(
             template,
             new Dictionary<string, string> { ["TargetHost"] = "8.8.8.8 & calc" },
             "Operator_Test"))
@@ -419,7 +419,7 @@ public class GovernedArgumentBinderTests
             chunks.Add(chunk);
         }
 
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Stderr && c.Content.Contains("MISSION REFUSED"));
+        Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Stderr && c.Content.Contains("MISSION REFUSED"));
         Assert.Contains("MISSION_BLOCKED_PARAMETER_REJECTED", ledger.Actions);
 
         // The decisive assertions: nothing was acquired and nothing was executed.
@@ -434,7 +434,7 @@ public class GovernedArgumentBinderTests
         var jail = new RecordingJailManager();
         var launcher = new NeverCalledLauncher();
         var ledger = new RecordingLedger();
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             jail, launcher, new UnusedModelClient(), ledger, _ => new NoopJobSandbox());
 
         var template = Template(
@@ -442,8 +442,8 @@ public class GovernedArgumentBinderTests
             "/c ping -n 2 {TargetHost} && netstat -ano",
             new Dictionary<string, string> { ["TargetHost"] = "8.8.8.8" });
 
-        var chunks = new List<MissionChunk>();
-        await foreach (var chunk in engine.ExecuteMissionAsync(
+        var chunks = new List<LeaseChunk>();
+        await foreach (var chunk in engine.ExecuteLeaseAsync(
             template,
             new Dictionary<string, string> { ["TargetHost"] = "1.1.1.1" },
             "Operator_Test"))

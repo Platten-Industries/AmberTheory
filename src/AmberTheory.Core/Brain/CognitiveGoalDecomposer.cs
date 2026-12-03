@@ -6,10 +6,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Brain;
+namespace AmberTheory.Core.Brain;
 
 /// <summary>
 /// Cognitive goal decomposer that translates natural language operator intent into
@@ -73,7 +73,7 @@ public sealed class CognitiveGoalDecomposer : ICognitiveGoalDecomposer
         {
             try
             {
-                recalledIncidents = await _semanticMemoryIndex.SearchSimilarMissionsAsync(
+                recalledIncidents = await _semanticMemoryIndex.SearchSimilarLeasesAsync(
                     userGoal,
                     topK: 2,
                     minScore: 0.25,
@@ -153,7 +153,7 @@ public sealed class CognitiveGoalDecomposer : ICognitiveGoalDecomposer
             foreach (var inc in recalledIncidents)
             {
                 string safeSnippet = SanitizePromptContext(inc.ContentSnippet);
-                templateCatalogPrompt.AppendLine($"- Past Mission {inc.MissionId} (Template: {inc.TemplateId}): {safeSnippet}");
+                templateCatalogPrompt.AppendLine($"- Past Mission {inc.LeaseId} (Template: {inc.TemplateId}): {safeSnippet}");
             }
         }
 

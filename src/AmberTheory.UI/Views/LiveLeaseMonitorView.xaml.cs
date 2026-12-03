@@ -2,20 +2,20 @@ using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using MissionController.Core.Interfaces;
-using MissionController.UI.ViewModels;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.UI.ViewModels;
 
-namespace MissionController.UI.Views;
+namespace AmberTheory.UI.Views;
 
-public sealed partial class LiveMissionMonitorView : Page
+public sealed partial class LiveLeaseMonitorView : Page
 {
-    public LiveMissionMonitorViewModel ViewModel { get; }
+    public LiveLeaseMonitorViewModel ViewModel { get; }
     private readonly ITemplateRegistry _templateRegistry;
 
-    public LiveMissionMonitorView()
+    public LiveLeaseMonitorView()
     {
         InitializeComponent();
-        ViewModel = App.Services.GetRequiredService<LiveMissionMonitorViewModel>();
+        ViewModel = App.Services.GetRequiredService<LiveLeaseMonitorViewModel>();
         _templateRegistry = App.Services.GetRequiredService<ITemplateRegistry>();
         DataContext = ViewModel;
     }
@@ -27,12 +27,12 @@ public sealed partial class LiveMissionMonitorView : Page
             var template = await _templateRegistry.GetTemplateByIdAsync("net-dns-audit");
             if (template != null)
             {
-                await ViewModel.StartMissionAsync(template, new Dictionary<string, string>());
+                await ViewModel.StartLeaseAsync(template, new Dictionary<string, string>());
             }
         }
         catch (System.Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[LiveMissionMonitorView] Error running quick mission: {ex}");
+            System.Diagnostics.Debug.WriteLine($"[LiveLeaseMonitorView] Error running quick mission: {ex}");
         }
     }
 
@@ -40,11 +40,11 @@ public sealed partial class LiveMissionMonitorView : Page
     {
         try
         {
-            ViewModel.CancelMission();
+            ViewModel.CancelLease();
         }
         catch (System.Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[LiveMissionMonitorView] Error canceling mission: {ex}");
+            System.Diagnostics.Debug.WriteLine($"[LiveLeaseMonitorView] Error canceling mission: {ex}");
         }
     }
 }

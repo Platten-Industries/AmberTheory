@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.QualityIsland.Contracts;
+using AmberTheory.Core.QualityIsland.Contracts;
 
-namespace MissionController.Core.QualityIsland.Evaluators;
+namespace AmberTheory.Core.QualityIsland.Evaluators;
 
 /// <summary>
 /// Aggregates semantic quality, telemetry grounding, completeness, and anti-hedging evaluators

@@ -7,10 +7,10 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Core.Workflow;
+namespace AmberTheory.Core.Workflow;
 
 /// <summary>
 /// Compiles an operator's sentence into a governed plan, using a model, grounded in the catalogue

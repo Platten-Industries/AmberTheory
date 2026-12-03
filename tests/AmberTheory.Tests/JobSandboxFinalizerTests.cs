@@ -1,10 +1,10 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using MissionController.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.JobObjects;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The job handle used to be a raw <c>IntPtr</c> closed only from <c>Dispose</c>, with no finalizer

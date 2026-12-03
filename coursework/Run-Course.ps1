@@ -67,7 +67,7 @@ try {
             'DocumentationDriftTests'
         ) | ForEach-Object { "FullyQualifiedName~$_" }
         $courseEvidence = Join-Path ([IO.Path]::GetTempPath()) ('AmberTheoryCourse-' + [Guid]::NewGuid().ToString('N'))
-        & $DotNetPath test tests/MissionController.Tests/MissionController.Tests.csproj --nologo --filter ($courseFilter -join '|') --logger 'trx;LogFileName=course.trx' --results-directory $courseEvidence --verbosity minimal
+        & $DotNetPath test tests/AmberTheory.Tests/AmberTheory.Tests.csproj --nologo --filter ($courseFilter -join '|') --logger 'trx;LogFileName=course.trx' --results-directory $courseEvidence --verbosity minimal
     }
     if ($LASTEXITCODE -ne 0) { throw "Course gate $Gate failed with exit code $LASTEXITCODE." }
     if ($Gate -eq 'Regression') {

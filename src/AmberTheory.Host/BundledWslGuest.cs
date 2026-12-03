@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>
 /// An opt-in, per-data-root guest from the installer's verified Debian payload. Import is a

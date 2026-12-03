@@ -4,16 +4,16 @@ using System.Net.Sockets;
 using System.Security;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Windows.Copilot;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Windows.Copilot;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 [Collection(SerialProcessSpawning.Name)]
 public sealed class CopilotBoundaryRegressionTests : IDisposable

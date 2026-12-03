@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Hosting;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace MissionController.UI.Effects;
+namespace AmberTheory.UI.Effects;
 
 /// <summary>
 /// Attached XAML effect providing subtle CRT phosphor scanlines and animated
@@ -94,9 +94,9 @@ public static class TelemetryWaveformEffect
             _scanlineBrush.StartPoint = new Vector2(0.0f, 0.0f);
             _scanlineBrush.EndPoint = new Vector2(0.0f, 1.0f);
 
-            _scanlineBrush.ColorStops.Append(compositor.CreateColorGradientStop(0.0f, Color.FromArgb(12, 0, 229, 255)));
+            _scanlineBrush.ColorStops.Append(compositor.CreateColorGradientStop(0.0f, Color.FromArgb(12, 255, 183, 0)));
             _scanlineBrush.ColorStops.Append(compositor.CreateColorGradientStop(0.5f, Color.FromArgb(0, 0, 0, 0)));
-            _scanlineBrush.ColorStops.Append(compositor.CreateColorGradientStop(1.0f, Color.FromArgb(8, 0, 229, 255)));
+            _scanlineBrush.ColorStops.Append(compositor.CreateColorGradientStop(1.0f, Color.FromArgb(8, 255, 183, 0)));
 
             _scanlineVisual = compositor.CreateSpriteVisual();
             _scanlineVisual.RelativeSizeAdjustment = Vector2.One;

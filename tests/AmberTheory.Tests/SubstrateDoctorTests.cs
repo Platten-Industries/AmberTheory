@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using MissionController.Host;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// `ambertheory-mcp doctor` is what a stranger runs before trusting this host with an agent, so both of its

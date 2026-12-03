@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Linux;
+namespace AmberTheory.Infrastructure.Linux;
 
 /// <summary>
 /// Compiles a governed SingleToolTemplate into an in-kernel capability LeaseSpec.
@@ -239,7 +239,7 @@ public class TemplatePolicyCompiler : ITemplatePolicyCompiler
             ScratchDir: $"/tmp/ambertheory_scratch/{missionId}");
 
         return new LeaseSpec(
-            MissionId: missionId,
+            LeaseId: missionId,
             WorkingDirectory: workingDirectory,
             AllowNetwork: allowNetwork,
             AllowedEgressIps: allowedIps.Distinct().ToList(),

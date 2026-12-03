@@ -8,29 +8,29 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Ai;
-using MissionController.Infrastructure.Network.Dlp;
-using MissionController.Infrastructure.Network.Http;
-using MissionController.Infrastructure.Network.Identity;
-using MissionController.Infrastructure.Windows.Vault;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
-using MissionController.Core.Replay;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Ai;
+using AmberTheory.Infrastructure.Network.Dlp;
+using AmberTheory.Infrastructure.Network.Http;
+using AmberTheory.Infrastructure.Network.Identity;
+using AmberTheory.Infrastructure.Windows.Vault;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
+using AmberTheory.Core.Replay;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The one thing the rest of the suite cannot do: run a mission against the real model, over the
@@ -45,11 +45,11 @@ namespace MissionController.Tests;
 /// Keys are read from the Settings DPAPI vault, then <c>ANTHROPIC_API_KEY</c>, only after consent.
 /// </summary>
 [Collection(SerialProcessSpawning.Name)]
-public sealed class LiveMissionTests
+public sealed class LiveLeaseTests
 {
     private readonly ITestOutputHelper _out;
 
-    public LiveMissionTests(ITestOutputHelper output) => _out = output;
+    public LiveLeaseTests(ITestOutputHelper output) => _out = output;
 
     private static async Task RequireKeyAsync(LiveAnthropicScope scope)
     {
@@ -121,7 +121,7 @@ public sealed class LiveMissionTests
             File.WriteAllText(keyPath, RunRecordKeyFile.NewKeyPem(out string keyId));
             var signer = RunRecordKeyFile.Load(keyPath);
 
-            var engine = new MissionExecutionEngine(
+            var engine = new LeaseExecutionEngine(
                 new NtAclJailManager(),
                 new SuspendedProcessLauncher(new RestrictedTokenProvider()),
                 NewClient(LiveAnthropicScope.HostTelemetry),
@@ -135,8 +135,8 @@ public sealed class LiveMissionTests
             // A real catalog template, with its real tool, against the loopback gateway.
             var template = GovernedTemplateCatalog.All.Single(t => t.TemplateId == "net-dns-audit");
 
-            var chunks = new List<MissionChunk>();
-            await foreach (var chunk in engine.ExecuteMissionAsync(
+            var chunks = new List<LeaseChunk>();
+            await foreach (var chunk in engine.ExecuteLeaseAsync(
                 template,
                 new Dictionary<string, string> { { "TargetHost", "127.0.0.1" } },
                 "live-test-operator"))
@@ -144,8 +144,8 @@ public sealed class LiveMissionTests
                 chunks.Add(chunk);
             }
 
-            Guid missionId = chunks[0].MissionId;
-            string analysis = string.Concat(chunks.Where(c => c.ChunkType == MissionChunkType.AiToken).Select(c => c.Content));
+            Guid missionId = chunks[0].LeaseId;
+            string analysis = string.Concat(chunks.Where(c => c.ChunkType == LeaseChunkType.AiToken).Select(c => c.Content));
             _out.WriteLine($"mission {missionId}: {chunks.Count} chunks, {analysis.Length} chars of analysis");
             _out.WriteLine(analysis.Length > 600 ? analysis[..600] + "…" : analysis);
 
@@ -154,7 +154,7 @@ public sealed class LiveMissionTests
             // costing the whole live run.
 
             // The record is built from what the mission sealed, and nothing else.
-            var assembler = new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
+            var assembler = new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
             var record = await assembler.AssembleRunRecordAsync(missionId);
 
             _out.WriteLine($"permission: {record.EffectivePermission.CommandLine}");
@@ -164,7 +164,7 @@ public sealed class LiveMissionTests
             _out.WriteLine($"outcome:    exit {record.Outcome.ExitCode}, contract met {record.Outcome.ExitContractMet}");
             _out.WriteLine($"cleanup:    {string.Join(" -> ", record.Cleanup.TeardownOrder ?? new List<string>())}; left running {record.Cleanup.ProcessesLeftAtTeardown}");
 
-            Assert.Equal(missionId, record.RequestIdentity.MissionId);
+            Assert.Equal(missionId, record.RequestIdentity.LeaseId);
             Assert.Contains("127.0.0.1", record.EffectivePermission.CommandLine);
             // Read back from the kernel, not repeated from the request.
             Assert.Contains(record.EnforcementState.AttachedControls!, c => c.StartsWith("job:", StringComparison.Ordinal));
@@ -245,20 +245,20 @@ public sealed class LiveMissionTests
         var templates = SelectCorpusTemplates(Environment.GetEnvironmentVariable(CorpusTemplatesVariable));
         var parameters = SelectCorpusParameters(Environment.GetEnvironmentVariable(CorpusParametersVariable), templates);
         await RequireKeyAsync(LiveAnthropicScope.Corpus);
-        string directory = Environment.GetEnvironmentVariable(MissionFixtureDirectoryRecorder.EnvironmentVariable) ?? "";
+        string directory = Environment.GetEnvironmentVariable(LeaseRunFixtureDirectoryRecorder.EnvironmentVariable) ?? "";
         Assert.True(Path.IsPathFullyQualified(directory), "Recording requires an absolute private output directory.");
         Directory.CreateDirectory(directory);
         var failures = new List<string>();
         foreach (var template in templates)
         {
-            var recorded = Directory.EnumerateFiles(directory, "*.json").Select(MissionFixture.Load).ToList();
-            if (MissionCorpusTests.CoverageProblems(new[] { template }, recorded).Count == 0)
+            var recorded = Directory.EnumerateFiles(directory, "*.json").Select(LeaseRunFixture.Load).ToList();
+            if (LeaseCorpusTests.CoverageProblems(new[] { template }, recorded).Count == 0)
                 continue;
             try
             {
                 await RecordAndReplayAsync(template.TemplateId, parameters.GetValueOrDefault(template.TemplateId));
-                recorded = Directory.EnumerateFiles(directory, "*.json").Select(MissionFixture.Load).ToList();
-                failures.AddRange(MissionCorpusTests.CoverageProblems(new[] { template }, recorded));
+                recorded = Directory.EnumerateFiles(directory, "*.json").Select(LeaseRunFixture.Load).ToList();
+                failures.AddRange(LeaseCorpusTests.CoverageProblems(new[] { template }, recorded));
             }
             catch (Exception ex)
             {
@@ -319,16 +319,16 @@ public sealed class LiveMissionTests
 
         string dir = Path.Combine(Path.GetTempPath(), "splat-canary-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
-        string recordTo = Environment.GetEnvironmentVariable(MissionFixtureDirectoryRecorder.EnvironmentVariable) is { Length: > 0 } named
+        string recordTo = Environment.GetEnvironmentVariable(LeaseRunFixtureDirectoryRecorder.EnvironmentVariable) is { Length: > 0 } named
             ? named
             : dir;
 
         try
         {
             var ledger = new SqliteChainedAuditLedger(new SqliteStorageContext(Path.Combine(dir, "ledger.db")));
-            var recorder = new MissionFixtureDirectoryRecorder(recordTo, "LiveMissionTests canary");
+            var recorder = new LeaseRunFixtureDirectoryRecorder(recordTo, "LiveLeaseTests canary");
 
-            var engine = new MissionExecutionEngine(
+            var engine = new LeaseExecutionEngine(
                 new NtAclJailManager(),
                 new SuspendedProcessLauncher(new RestrictedTokenProvider()),
                 NewClient(LiveAnthropicScope.HostTelemetry),
@@ -343,17 +343,17 @@ public sealed class LiveMissionTests
                 substrates: new LinuxLeaseSubstrate(new WslLeasedExecutor(), new TemplatePolicyCompiler()));
 
             var clock = Stopwatch.StartNew();
-            var chunks = new List<MissionChunk>();
-            await foreach (var chunk in engine.ExecuteMissionAsync(template, parameters ?? new Dictionary<string, string>(), "live-test-operator"))
+            var chunks = new List<LeaseChunk>();
+            await foreach (var chunk in engine.ExecuteLeaseAsync(template, parameters ?? new Dictionary<string, string>(), "live-test-operator"))
             {
                 chunks.Add(chunk);
             }
 
-            Guid missionId = chunks[0].MissionId;
-            string telemetry = string.Concat(chunks.Where(c => c.ChunkType == MissionChunkType.Stdout).Select(c => c.Content));
-            string analysis = string.Concat(chunks.Where(c => c.ChunkType == MissionChunkType.AiToken).Select(c => c.Content));
+            Guid missionId = chunks[0].LeaseId;
+            string telemetry = string.Concat(chunks.Where(c => c.ChunkType == LeaseChunkType.Stdout).Select(c => c.Content));
+            string analysis = string.Concat(chunks.Where(c => c.ChunkType == LeaseChunkType.AiToken).Select(c => c.Content));
             _out.WriteLine($"mission {missionId} on {templateId}: {telemetry.Length:N0} chars of telemetry, {analysis.Length:N0} chars of analysis, {clock.Elapsed.TotalSeconds:F1}s");
-            foreach (var warning in chunks.Where(c => c.ChunkType is MissionChunkType.SystemWarning or MissionChunkType.Stderr))
+            foreach (var warning in chunks.Where(c => c.ChunkType is LeaseChunkType.SystemWarning or LeaseChunkType.Stderr))
             {
                 _out.WriteLine($"  {warning.ChunkType}: {(warning.Content.Length > 300 ? warning.Content[..300] + "…" : warning.Content)}");
             }
@@ -361,26 +361,26 @@ public sealed class LiveMissionTests
             // The sensor is the point of a large template: a canary whose tool printed nothing has
             // measured nothing about the scrub, the prompt or the grounder.
             Assert.True(telemetry.Length > 0, "the sensor produced no output, so nothing downstream was exercised");
-            Assert.True(chunks.Any(c => c.ChunkType is MissionChunkType.Completed) || analysis.Length > 0,
-                "the mission ended before any analysis: " + (chunks.LastOrDefault(c => c.ChunkType == MissionChunkType.Stderr)?.Content ?? "no reason reported"));
+            Assert.True(chunks.Any(c => c.ChunkType is LeaseChunkType.Completed) || analysis.Length > 0,
+                "the mission ended before any analysis: " + (chunks.LastOrDefault(c => c.ChunkType == LeaseChunkType.Stderr)?.Content ?? "no reason reported"));
             Assert.DoesNotContain("MODEL REQUEST FAILED", analysis);
             Assert.DoesNotContain("MODEL STREAM TIMEOUT", analysis);
 
             // The engine wrote the fixture as part of the mission, or said why not.
             Assert.True(recorder.LastWrittenPath is not null && File.Exists(recorder.LastWrittenPath),
-                "the engine recorded no fixture: " + (chunks.FirstOrDefault(c => c.ChunkType == MissionChunkType.SystemWarning)?.Content ?? "and gave no reason"));
-            var fixture = MissionFixture.Load(recorder.LastWrittenPath!);
+                "the engine recorded no fixture: " + (chunks.FirstOrDefault(c => c.ChunkType == LeaseChunkType.SystemWarning)?.Content ?? "and gave no reason"));
+            var fixture = LeaseRunFixture.Load(recorder.LastWrittenPath!);
             _out.WriteLine($"recorded {Path.GetFileName(recorder.LastWrittenPath)}: {fixture.Attempts.Count} attempt(s), verdict {fixture.Expected.Status}, accepted {fixture.Expected.Accepted}, " +
                            $"{fixture.Expected.Grounded} grounded / {fixture.Expected.PartiallyGrounded} partial / {fixture.Expected.Unsupported} unsupported / {fixture.Expected.Unattributed} unattributed");
 
-            Assert.Equal(missionId, fixture.MissionId);
+            Assert.Equal(missionId, fixture.LeaseId);
             Assert.Equal(telemetry.Replace("\r\n", "\n"), fixture.Sensor.Stdout.Replace("\r\n", "\n"));
             Assert.NotEmpty(fixture.Attempts);
-            Assert.Equal(MissionFixture.Sha256Hex(analysis), fixture.Expected.OutputSha256);
+            Assert.Equal(LeaseRunFixture.Sha256Hex(analysis), fixture.Expected.OutputSha256);
 
             // The same mission, offline, through the suite's harness: the model is the recording, the
             // sandbox is a stand-in, and every verdict-bearing piece in between is the real code.
-            var replay = await MissionReplayHarness.ReplayAsync(fixture);
+            var replay = await LeaseReplayHarness.ReplayAsync(fixture);
             var observed = replay.Observed();
             Assert.Null(replay.PayloadMismatch());
 
@@ -404,7 +404,7 @@ public sealed class LiveMissionTests
 
             _out.WriteLine(recordTo == dir
                 ? "the fixture was recorded to a temporary directory; set AMBERTHEORY_RECORD_MISSIONS_DIR to keep one for review"
-                : $"the fixture is at {recorder.LastWrittenPath}, ready to review and promote into tests/MissionController.Tests/Fixtures/Missions");
+                : $"the fixture is at {recorder.LastWrittenPath}, ready to review and promote into tests/AmberTheory.Tests/Fixtures/LeaseRuns");
         }
         finally
         {

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.QualityIsland.Contracts;
+using AmberTheory.Core.QualityIsland.Contracts;
 
-namespace MissionController.Core.QualityIsland.Evaluators;
+namespace AmberTheory.Core.QualityIsland.Evaluators;
 
 /// <summary>
 /// Evaluates and penalizes evasive hedging, circular non-answers, and conversational boilerplate

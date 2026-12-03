@@ -14,8 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MissionController.Core\MissionController.Core.csproj" />
-    <ProjectReference Include="..\MissionController.Infrastructure.Windows\MissionController.Infrastructure.Windows.csproj" />
+    <ProjectReference Include="..\AmberTheory.Core\AmberTheory.Core.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Windows\AmberTheory.Infrastructure.Windows.csproj" />
   </ItemGroup>
 
 </Project>

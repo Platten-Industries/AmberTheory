@@ -7,13 +7,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Models;
-using MissionController.Core.Replay;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Replay;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Catalog;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Turns missions the console has already run into replay fixtures, so a day's live runs become
@@ -29,10 +29,11 @@ namespace MissionController.Tests;
 /// The database is opened read-only. This is the operator's ledger; an export must not be able to
 /// extend it.
 /// </summary>
-internal static class MissionFixtureExporter
+internal static class LeaseFixtureExporter
 {
     /// <summary>Set to <c>1</c> to export before the replay test runs. The database is the console's, or <c>AMBERTHEORY_DB_PATH</c>.</summary>
-    public const string EnvironmentVariable = "AMBERTHEORY_EXPORT_MISSION_FIXTURES";
+    public const string EnvironmentVariable = "AMBERTHEORY_EXPORT_LEASE_FIXTURES";
+    public const string LegacyEnvironmentVariable = "AMBERTHEORY_EXPORT_MISSION_FIXTURES";
 
     /// <summary>Only missions indexed on or after this UTC date (yyyy-MM-dd) are exported. Today when unset.</summary>
     public const string SinceVariable = "AMBERTHEORY_EXPORT_MISSION_FIXTURES_SINCE";
@@ -56,8 +57,8 @@ internal static class MissionFixtureExporter
             : DateTime.UtcNow.ToString("yyyy-MM-dd");
 
         Directory.CreateDirectory(fixtureDirectory);
-        var alreadyRecorded = MissionReplayHarness.FixtureFiles(fixtureDirectory)
-            .Select(f => { try { return MissionFixture.Load(f).MissionId; } catch { return Guid.Empty; } })
+        var alreadyRecorded = LeaseReplayHarness.FixtureFiles(fixtureDirectory)
+            .Select(f => { try { return LeaseRunFixture.Load(f).LeaseId; } catch { return Guid.Empty; } })
             .ToHashSet();
 
         var written = new List<string>();
@@ -66,10 +67,10 @@ internal static class MissionFixtureExporter
         {
             await connection.OpenAsync();
 
-            var documents = new List<(Guid MissionId, string TemplateId, string Content, string Timestamp)>();
+            var documents = new List<(Guid LeaseId, string TemplateId, string Content, string Timestamp)>();
             await using (var cmd = connection.CreateCommand())
             {
-                cmd.CommandText = "SELECT MissionId, TemplateId, Content, TimestampUtc FROM MissionSemanticIndex WHERE TimestampUtc >= $since ORDER BY TimestampUtc DESC;";
+                cmd.CommandText = "SELECT LeaseId, TemplateId, Content, TimestampUtc FROM LeaseSemanticIndex WHERE TimestampUtc >= $since ORDER BY TimestampUtc DESC;";
                 cmd.Parameters.AddWithValue("$since", since);
                 await using var reader = await cmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -101,7 +102,7 @@ internal static class MissionFixtureExporter
                     continue;
                 }
 
-                MissionRunFacts? facts = await ReadFactsAsync(connection, missionId);
+                LeaseRunFacts? facts = await ReadFactsAsync(connection, missionId);
                 if (facts is null)
                 {
                     log($"  {templateId} {missionId:D}: no sealed run facts in the ledger; skipped");
@@ -116,9 +117,9 @@ internal static class MissionFixtureExporter
                     continue;
                 }
 
-                var fixture = new MissionFixture
+                var fixture = new LeaseRunFixture
                 {
-                    MissionId = missionId,
+                    LeaseId = missionId,
                     RecordedAtUtc = DateTime.UtcNow.ToString("O"),
                     RecordedBy = RecordedByLabel,
                     Note = $"Exported from the console's own run of {timestamp}. Parameters were not indexed; the template's defaults bind on replay.",
@@ -149,10 +150,10 @@ internal static class MissionFixtureExporter
 
                 // The index did not retain the prompt. Leave its hash unknown: rebuilding one
                 // today would falsely attest that the historical model was asked that question.
-                MissionReplayHarness.MissionReplay replay;
+                LeaseReplayHarness.LeaseReplay replay;
                 try
                 {
-                    replay = await MissionReplayHarness.ReplayAsync(fixture);
+                    replay = await LeaseReplayHarness.ReplayAsync(fixture);
                     fixture.Expected = replay.Observed();
                 }
                 catch (InvalidOperationException ex)
@@ -169,7 +170,7 @@ internal static class MissionFixtureExporter
                     fixture.Attempts[0].Y = first.Evaluation.Point.Y;
                 }
 
-                string path = Path.Combine(fixtureDirectory, MissionFixtureDirectoryRecorder.FileNameFor(fixture));
+                string path = Path.Combine(fixtureDirectory, LeaseRunFixtureDirectoryRecorder.FileNameFor(fixture));
                 await File.WriteAllTextAsync(path, fixture.Serialize(), new UTF8Encoding(false));
                 written.Add(path);
                 log($"  {templateId} {missionId:D}: wrote {Path.GetFileName(path)} ({telemetry.Length:N0} chars of telemetry, verdict {fixture.Expected.Status}, accepted {fixture.Expected.Accepted})");
@@ -190,7 +191,7 @@ internal static class MissionFixtureExporter
 
     /// <summary>
     /// The memory document is verdict, findings, then <c>TELEMETRY:</c> and the sanitized payload, then
-    /// <c>ANALYSIS:</c> and the answer - the shape <c>MissionExecutionEngine.BuildMemoryDocument</c>
+    /// <c>ANALYSIS:</c> and the answer - the shape <c>LeaseExecutionEngine.BuildMemoryDocument</c>
     /// writes. The first telemetry marker and the last analysis marker bound the payload, so a payload
     /// that happens to contain either word is still cut in the right place unless the answer itself
     /// begins a line with <c>ANALYSIS:</c>, which the structured contract does not ask of it.
@@ -217,12 +218,12 @@ internal static class MissionFixtureExporter
         return true;
     }
 
-    private static async Task<MissionRunFacts?> ReadFactsAsync(SqliteConnection connection, Guid missionId)
+    private static async Task<LeaseRunFacts?> ReadFactsAsync(SqliteConnection connection, Guid missionId)
     {
         await using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT Details FROM AuditLedger WHERE MissionId = $mid AND Action = $action ORDER BY Id DESC LIMIT 1;";
+        cmd.CommandText = "SELECT Details FROM AuditLedger WHERE LeaseId = $mid AND Action = $action ORDER BY Id DESC LIMIT 1;";
         cmd.Parameters.AddWithValue("$mid", missionId.ToString("D"));
-        cmd.Parameters.AddWithValue("$action", MissionRunFacts.LedgerAction);
+        cmd.Parameters.AddWithValue("$action", LeaseRunFacts.LedgerAction);
         object? details = await cmd.ExecuteScalarAsync();
         if (details is not string json || json.Length == 0)
         {
@@ -231,7 +232,7 @@ internal static class MissionFixtureExporter
 
         try
         {
-            return JsonSerializer.Deserialize<MissionRunFacts>(json);
+            return JsonSerializer.Deserialize<LeaseRunFacts>(json);
         }
         catch (JsonException)
         {

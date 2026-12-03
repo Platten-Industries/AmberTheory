@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 
-namespace MissionController.Infrastructure.Network.Identity;
+namespace AmberTheory.Infrastructure.Network.Identity;
 
 public sealed partial class PromptCredentialSanitizer : ICredentialSanitizer
 {

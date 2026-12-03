@@ -6,9 +6,9 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>
 /// Gets this host from "WSL2 is installed" to "a lease reaches the kernel", with no shell step.
@@ -304,7 +304,7 @@ public static class SubstrateProvisioner
             // and an unmount that could not see the binary would leave a root-owned daemon behind.
             if (apply && changes.Count > 0)
             {
-                string path = manifestPath ?? MissionController.Core.AmberTheoryDataRoot.Layout.MountManifest;
+                string path = manifestPath ?? AmberTheory.Core.AmberTheoryDataRoot.Layout.MountManifest;
                 try
                 {
                     var existing = File.Exists(path) ? MountManifest.Read(path).Changes : Array.Empty<MountChange>();
@@ -794,7 +794,7 @@ public static class SubstrateProvisioner
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

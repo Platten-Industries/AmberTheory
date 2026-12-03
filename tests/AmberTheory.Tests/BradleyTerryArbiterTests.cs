@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MissionController.Core.QualityIsland;
-using MissionController.Core.QualityIsland.Arbiter;
+using AmberTheory.Core.QualityIsland;
+using AmberTheory.Core.QualityIsland.Arbiter;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class BradleyTerryArbiterTests
 {

@@ -3,9 +3,9 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using MissionController.Host;
+using AmberTheory.Host;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>Import consent and guest ownership, against recorded WSL commands, without importing a distro.</summary>
 public sealed class BundledWslGuestTests

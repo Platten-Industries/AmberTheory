@@ -6,9 +6,9 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Linux;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The daemon's side of protocol 3, for tests that stand in for it: it answers the handshake under the token

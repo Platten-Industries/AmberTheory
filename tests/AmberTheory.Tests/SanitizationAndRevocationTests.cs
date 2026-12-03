@@ -6,16 +6,16 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Network.Identity;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 public class SanitizationAndRevocationTests
 {
@@ -177,7 +177,7 @@ public class SanitizationAndRevocationTests
             var launcher = new MockProcessLauncher();
             var vertexClient = new MockVertexStreamClient();
 
-            var engine = new MissionExecutionEngine(
+            var engine = new LeaseExecutionEngine(
                 jailManager,
                 launcher,
                 vertexClient,
@@ -202,8 +202,8 @@ public class SanitizationAndRevocationTests
                 "Analyze output",
                 new Dictionary<string, string>());
 
-            var chunks = new List<MissionChunk>();
-            await foreach (var chunk in engine.ExecuteMissionAsync(template, new Dictionary<string, string>(), revokedUser))
+            var chunks = new List<LeaseChunk>();
+            await foreach (var chunk in engine.ExecuteLeaseAsync(template, new Dictionary<string, string>(), revokedUser))
             {
                 chunks.Add(chunk);
             }
@@ -212,8 +212,8 @@ public class SanitizationAndRevocationTests
             Assert.False(launcher.WasLaunched);
 
             // Assert that security abort chunks were yielded
-            Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Stderr && c.Content.Contains("SECURITY ABORT"));
-            Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.StatusChange && c.Content.Contains("Circuit Breaker"));
+            Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.Stderr && c.Content.Contains("SECURITY ABORT"));
+            Assert.Contains(chunks, c => c.ChunkType == LeaseChunkType.StatusChange && c.Content.Contains("Circuit Breaker"));
         }
         finally
         {
@@ -246,7 +246,7 @@ public class SanitizationAndRevocationTests
             var ctx = new SqliteStorageContext(dbPath);
             var ledger = new SqliteChainedAuditLedger(ctx);
             var launcher = new MockProcessLauncher();
-            var engine = new MissionExecutionEngine(
+            var engine = new LeaseExecutionEngine(
                 new MockJailManager(),
                 launcher,
                 new MockVertexStreamClient(),
@@ -262,8 +262,8 @@ public class SanitizationAndRevocationTests
                 new SingleToolDefinition("tool-1", "ping", "cmd.exe", "/c ping 127.0.0.1", new[] { 0 }),
                 new EgressRule("googleapis.com"), "Analyze output", new Dictionary<string, string>());
 
-            var chunks = new List<MissionChunk>();
-            await foreach (var chunk in engine.ExecuteMissionAsync(template, new Dictionary<string, string>(), "operator"))
+            var chunks = new List<LeaseChunk>();
+            await foreach (var chunk in engine.ExecuteLeaseAsync(template, new Dictionary<string, string>(), "operator"))
             {
                 chunks.Add(chunk);
             }
@@ -273,8 +273,8 @@ public class SanitizationAndRevocationTests
             Assert.Contains(chunks, c => c.Content.Contains("Revocation List Unreadable"));
 
             // And the mission's own record says why it never ran.
-            var facts = (await ledger.GetAuditLogsAsync(chunks[0].MissionId))
-                .Single(r => r.Action == MissionRunFacts.LedgerAction);
+            var facts = (await ledger.GetAuditLogsAsync(chunks[0].LeaseId))
+                .Single(r => r.Action == LeaseRunFacts.LedgerAction);
             Assert.Contains("revocation list could not be read", facts.Details);
         }
         finally

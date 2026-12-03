@@ -6,28 +6,28 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Brain;
-using MissionController.Core.Crew;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Replay;
-using MissionController.Host;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Data.Templates;
-using MissionController.Infrastructure.Data.Vector;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Ai;
-using MissionController.Infrastructure.Network.Dlp;
-using MissionController.Infrastructure.Network.Http;
-using MissionController.Infrastructure.Network.Identity;
-using MissionController.Infrastructure.Windows.Jails;
-using MissionController.Infrastructure.Windows.JobObjects;
-using MissionController.Infrastructure.Windows.Process;
-using MissionController.Infrastructure.Windows.Security;
-using MissionController.Infrastructure.Windows.Vault;
+using AmberTheory.Core;
+using AmberTheory.Core.Brain;
+using AmberTheory.Core.Crew;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Replay;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Data.Templates;
+using AmberTheory.Infrastructure.Data.Vector;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Ai;
+using AmberTheory.Infrastructure.Network.Dlp;
+using AmberTheory.Infrastructure.Network.Http;
+using AmberTheory.Infrastructure.Network.Identity;
+using AmberTheory.Infrastructure.Windows.Jails;
+using AmberTheory.Infrastructure.Windows.JobObjects;
+using AmberTheory.Infrastructure.Windows.Process;
+using AmberTheory.Infrastructure.Windows.Security;
+using AmberTheory.Infrastructure.Windows.Vault;
 
 namespace AmberTheoryMcp;
 
@@ -199,7 +199,7 @@ public static class Program
         }
         var auditLedger = new SqliteChainedAuditLedger(storageContext, ledgerKey);
         var merkleEngine = new MerkleTreeEngine();
-        var runRecords = new MissionRunRecordAssembler(
+        var runRecords = new LeaseRunRecordAssembler(
             auditLedger, merkleEngine, new ComplianceArchiveExporter(merkleEngine, runRecordSigner));
         var revocationStore = new SqliteRevocationStore(storageContext);
         var revocationManager = new IncidentRevocationManager(auditLedger, revocationStore);
@@ -229,7 +229,7 @@ public static class Program
 
         // The same switch the console reads: a directory named in the environment gets every
         // mission's replay fixture, and the client's log says so before the first one is written.
-        var recorder = MissionFixtureDirectoryRecorder.FromEnvironment("ambertheory-mcp");
+        var recorder = LeaseRunFixtureDirectoryRecorder.FromEnvironment("ambertheory-mcp");
         if (recorder is not null)
         {
             Console.Error.WriteLine($"ambertheory-mcp: every mission's replay fixture is written to {recorder.DirectoryPath}");
@@ -253,7 +253,7 @@ public static class Program
         var leaseSubstrate = new LinuxLeaseSubstrate(leasedExecutor, policyCompiler);
 
         // 4. Core Cognitive Engine
-        var missionEngine = new MissionExecutionEngine(
+        var missionEngine = new LeaseExecutionEngine(
             jailManager,
             processLauncher,
             modelRouter,
@@ -267,7 +267,7 @@ public static class Program
             // Two different records of one mission: the recorder writes a replay fixture, and the
             // history store writes the Missions row the retention sweep erases.
             recorder: recorder,
-            missionHistory: new SqliteMissionHistoryStore(storageContext),
+            missionHistory: new SqliteLeaseHistoryStore(storageContext),
             substrates: leaseSubstrate);
 
         var investigationLoop = new GovernedInvestigationLoop(

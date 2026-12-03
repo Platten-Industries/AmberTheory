@@ -4,13 +4,13 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Models;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Covers the external-orchestrator interop seam: trace-id correlation into the chained audit
@@ -178,7 +178,7 @@ public class McpTraceAnchorTests
             }
 
             IReadOnlyList<AuditLogEntry> page = Entries
-                .Where(e => missionId == null || e.MissionId == missionId)
+                .Where(e => missionId == null || e.LeaseId == missionId)
                 .OrderByDescending(e => e.Id)
                 .Take(limit)
                 .ToList();

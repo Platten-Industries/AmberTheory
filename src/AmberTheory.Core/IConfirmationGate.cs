@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Core.Interfaces;
+namespace AmberTheory.Core.Interfaces;
 
 /// <summary>
 /// A pending confirmation for a state-mutating tool call. The calling agent sees the summary

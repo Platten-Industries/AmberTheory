@@ -1,8 +1,8 @@
-namespace MissionController.Core.Enums;
+namespace AmberTheory.Core.Enums;
 
 // There was a twelve-value MissionStatus here that no engine, view model or test ever read. The
-// mission's states are the MissionChunkType.StatusChange chunks the engine emits, in the one order
-// MissionExecutionEngine runs them; an enum beside that, consulted by nothing, only suggested a
+// mission's states are the LeaseChunkType.StatusChange chunks the engine emits, in the one order
+// LeaseExecutionEngine runs them; an enum beside that, consulted by nothing, only suggested a
 // second state machine that could drift from the first.
 
 public enum ProcessIntegrityLevel
@@ -13,7 +13,7 @@ public enum ProcessIntegrityLevel
     High
 }
 
-public enum MissionChunkType
+public enum LeaseChunkType
 {
     Stdout,
     Stderr,

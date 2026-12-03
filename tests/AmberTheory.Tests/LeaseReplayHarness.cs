@@ -6,18 +6,18 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
-using MissionController.Core;
-using MissionController.Core.Enums;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Core.QualityIsland;
-using MissionController.Core.QualityIsland.Contracts;
-using MissionController.Core.Replay;
-using MissionController.Infrastructure.Data.Catalog;
-using MissionController.Infrastructure.Network.Dlp;
-using MissionController.Infrastructure.Network.Identity;
+using AmberTheory.Core;
+using AmberTheory.Core.Enums;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Core.QualityIsland;
+using AmberTheory.Core.QualityIsland.Contracts;
+using AmberTheory.Core.Replay;
+using AmberTheory.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Network.Dlp;
+using AmberTheory.Infrastructure.Network.Identity;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Runs a recorded mission's post-tool path again with no model and no sandbox: the fixture's sensor
@@ -28,22 +28,22 @@ namespace MissionController.Tests;
 /// The Windows substrate is the one thing not under test here, and it is the one thing this harness
 /// fakes: a jail path, a job that holds nothing, and a launcher that answers with the recorded output.
 /// </summary>
-internal static class MissionReplayHarness
+internal static class LeaseReplayHarness
 {
     public static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }
 
-        return dir?.FullName ?? throw new DirectoryNotFoundException("MissionController.sln was not found above the test assembly");
+        return dir?.FullName ?? throw new DirectoryNotFoundException("AmberTheory.sln was not found above the test assembly");
     }
 
     /// <summary>Where the suite's fixtures live. Read from the source tree, so a promoted file needs no build step.</summary>
     public static string FixtureDirectory =>
-        Path.Combine(RepositoryRoot(), "tests", "MissionController.Tests", "Fixtures", "Missions");
+        Path.Combine(RepositoryRoot(), "tests", "AmberTheory.Tests", "Fixtures", "LeaseRuns");
 
     public static IReadOnlyList<string> FixtureFiles(string? directory = null)
     {
@@ -53,7 +53,7 @@ internal static class MissionReplayHarness
             : Array.Empty<string>();
     }
 
-    public static SingleToolTemplate TemplateFor(MissionFixture fixture) =>
+    public static SingleToolTemplate TemplateFor(LeaseRunFixture fixture) =>
         GovernedTemplateCatalog.All.FirstOrDefault(t => t.TemplateId == fixture.TemplateId)
         ?? throw new InvalidOperationException(
             $"the fixture names template '{fixture.TemplateId}', which is not in the shipped catalog; a fixture replays the catalog's template so that the template's prompt is the one under test");
@@ -63,8 +63,8 @@ internal static class MissionReplayHarness
     /// and <paramref name="memory"/> the same run is also written where a host would write it - a real
     /// ledger and a real memory index - which is how a test stands up "a run the console did".
     /// </summary>
-    public static async Task<MissionReplay> ReplayAsync(
-        MissionFixture fixture,
+    public static async Task<LeaseReplay> ReplayAsync(
+        LeaseRunFixture fixture,
         IAuditLedger? alsoWriteTo = null,
         ISemanticMemoryIndex? memory = null,
         CancellationToken cancellationToken = default)
@@ -85,7 +85,7 @@ internal static class MissionReplayHarness
             credentialSanitizer: credentials,
             findingsExtractor: extractor));
 
-        var engine = new MissionExecutionEngine(
+        var engine = new LeaseExecutionEngine(
             new ReplayJailManager(),
             new FixtureSensorLauncher(fixture.Sensor),
             client,
@@ -98,30 +98,30 @@ internal static class MissionReplayHarness
             findingsExtractor: extractor,
             qualityIsland: island);
 
-        var chunks = new List<MissionChunk>();
-        await foreach (var chunk in engine.ExecuteMissionAsync(template, fixture.Parameters, "replay", cancellationToken))
+        var chunks = new List<LeaseChunk>();
+        await foreach (var chunk in engine.ExecuteLeaseAsync(template, fixture.Parameters, "replay", cancellationToken))
         {
             chunks.Add(chunk);
         }
 
-        return new MissionReplay(fixture, template, chunks, ledger.Actions, client.Calls, island.Result, ledger.Facts());
+        return new LeaseReplay(fixture, template, chunks, ledger.Actions, client.Calls, island.Result, ledger.Facts());
     }
 
     // ------------------------------------------------------------------ what one replay produced
 
     internal sealed record ModelCall(string Model, string SystemPrompt, string UserPrompt);
 
-    internal sealed record MissionReplay(
-        MissionFixture Fixture,
+    internal sealed record LeaseReplay(
+        LeaseRunFixture Fixture,
         SingleToolTemplate Template,
-        IReadOnlyList<MissionChunk> Chunks,
+        IReadOnlyList<LeaseChunk> Chunks,
         IReadOnlyList<string> LedgerActions,
         IReadOnlyList<ModelCall> ModelCalls,
         QualityIslandResult? Island,
-        MissionRunFacts Facts)
+        LeaseRunFacts Facts)
     {
         /// <summary>The analysis the mission published, which the fixture's OutputSha256 is over.</summary>
-        public string Analysis => string.Concat(Chunks.Where(c => c.ChunkType == MissionChunkType.AiToken).Select(c => c.Content));
+        public string Analysis => string.Concat(Chunks.Where(c => c.ChunkType == LeaseChunkType.AiToken).Select(c => c.Content));
 
         /// <summary>The bytes the model was handed as its user prompt, null when the mission never got that far.</summary>
         public string? Payload => ModelCalls.Count > 0 ? ModelCalls[0].UserPrompt : null;
@@ -131,7 +131,7 @@ internal static class MissionReplayHarness
         {
             if (Island is null)
             {
-                string why = Chunks.FirstOrDefault(c => c.ChunkType == MissionChunkType.Stderr)?.Content ?? "no reason was reported";
+                string why = Chunks.FirstOrDefault(c => c.ChunkType == LeaseChunkType.Stderr)?.Content ?? "no reason was reported";
                 throw new InvalidOperationException($"the replay never reached the model: {why}");
             }
 
@@ -150,7 +150,7 @@ internal static class MissionReplayHarness
         public IReadOnlyList<string> Notes()
         {
             var notes = new List<string>();
-            string templateNow = MissionRunFacts.HashTemplate(Template);
+            string templateNow = LeaseRunFacts.HashTemplate(Template);
             if (!string.IsNullOrEmpty(Fixture.TemplateSha256) && Fixture.TemplateSha256 != templateNow)
             {
                 notes.Add($"the template has changed since this was recorded ({Fixture.TemplateSha256[..Math.Min(19, Fixture.TemplateSha256.Length)]}… then, {templateNow[..19]}… now)");
@@ -158,7 +158,7 @@ internal static class MissionReplayHarness
 
             if (ModelCalls.Count > 0)
             {
-                string promptNow = MissionFixture.Sha256Hex(
+                string promptNow = LeaseRunFixture.Sha256Hex(
                     RecalledContext.NormalizeBoundaries(ModelCalls[0].SystemPrompt));
                 if (string.IsNullOrEmpty(Fixture.SystemPromptSha256))
                 {
@@ -218,7 +218,7 @@ internal static class MissionReplayHarness
         private readonly string _modelId;
         public readonly List<ModelCall> Calls = new();
 
-        public ReplayModelClient(MissionFixture fixture)
+        public ReplayModelClient(LeaseRunFixture fixture)
         {
             _attempts = new Queue<FixtureAttempt>(fixture.Attempts.OrderBy(a => a.Index));
             int slash = fixture.Model.IndexOf('/');
@@ -293,7 +293,7 @@ internal static class MissionReplayHarness
         public async Task<QualityIslandResult> ExecuteIslandAsync(
             QualityIslandRequest request,
             IProgress<string>? tokenProgress = null,
-            IProgress<MissionChunk>? chunkProgress = null,
+            IProgress<LeaseChunk>? chunkProgress = null,
             CancellationToken cancellationToken = default)
         {
             Result = await _inner.ExecuteIslandAsync(request, tokenProgress, chunkProgress, cancellationToken);
@@ -313,14 +313,14 @@ internal static class MissionReplayHarness
             get { lock (_rows) return _rows.Select(r => r.Action).ToList(); }
         }
 
-        public MissionRunFacts Facts()
+        public LeaseRunFacts Facts()
         {
             lock (_rows)
             {
-                var row = _rows.LastOrDefault(r => r.Action == MissionRunFacts.LedgerAction);
+                var row = _rows.LastOrDefault(r => r.Action == LeaseRunFacts.LedgerAction);
                 return row.Details is null
                     ? throw new InvalidOperationException("the replay sealed no run facts")
-                    : System.Text.Json.JsonSerializer.Deserialize<MissionRunFacts>(row.Details)!;
+                    : System.Text.Json.JsonSerializer.Deserialize<LeaseRunFacts>(row.Details)!;
             }
         }
 

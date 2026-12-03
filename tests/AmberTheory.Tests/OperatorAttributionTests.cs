@@ -6,16 +6,16 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Identity;
-using MissionController.Infrastructure.Windows.Security;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Identity;
+using AmberTheory.Infrastructure.Windows.Security;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Every ledger row this product wrote used to be attributed to a string literal chosen at the call
@@ -356,7 +356,7 @@ public class OperatorAttributionTests
     private static string FindRepositoryRoot()
     {
         var dir = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

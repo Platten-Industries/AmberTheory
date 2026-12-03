@@ -8,9 +8,9 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Workflow;
+using AmberTheory.Core.Workflow;
 
-namespace MissionController.Infrastructure.Network.Triggers;
+namespace AmberTheory.Infrastructure.Network.Triggers;
 
 public sealed class EmbeddedWebhookListener : IDisposable
 {

@@ -1,6 +1,6 @@
 using AmberTheoryMcp;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The command line that reaches the elevated deployment script. An upgrade names only the instance it
@@ -79,7 +79,7 @@ public sealed class ManagedDeploymentTests
     public void TheGuestArchiveRunsALeaseWithoutAnInstaller()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

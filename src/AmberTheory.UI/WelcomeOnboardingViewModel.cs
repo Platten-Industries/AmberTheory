@@ -2,11 +2,11 @@ using System;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Network.Ai;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Network.Ai;
 
-namespace MissionController.UI.ViewModels;
+namespace AmberTheory.UI.ViewModels;
 
 public partial class WelcomeOnboardingViewModel : ObservableObject
 {

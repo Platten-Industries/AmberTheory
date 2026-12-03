@@ -30,8 +30,8 @@ Build the test project, then run against it. Building and testing in one step on
 produces `MSB4166` and test-host crashes that look like code defects and are memory:
 
 ```bash
-dotnet build tests/MissionController.Tests/MissionController.Tests.csproj -c Debug -m:1 -p:UseSharedCompilation=false
-dotnet test  tests/MissionController.Tests/MissionController.Tests.csproj -c Debug --no-build
+dotnet build tests/AmberTheory.Tests/AmberTheory.Tests.csproj -c Debug -m:1 -p:UseSharedCompilation=false
+dotnet test  tests/AmberTheory.Tests/AmberTheory.Tests.csproj -c Debug --no-build
 ```
 
 A full run is roughly 3 minutes idle, 9 under load. `CatalogProducesEvidenceTests` spawns every

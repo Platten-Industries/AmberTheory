@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Audit;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Audit;
 
-namespace MissionController.Infrastructure.Data.Compliance;
+namespace AmberTheory.Infrastructure.Data.Compliance;
 
 /// <summary>
 /// The check a bundle's recipient can run alone (roadmap 3.7).
@@ -156,11 +156,11 @@ public static class ChainInclusionCheck
         {
             SqliteChainedAuditLedger.PlaintextVersion => SqliteChainedAuditLedger.ComputeEntryHash(
                 entry.PreviousHash, entry.TimestampUtc.ToString("O", CultureInfo.InvariantCulture),
-                entry.MissionId.ToString("D"), entry.TemplateId, entry.Action, entry.Details, entry.OperatorIdentity),
+                entry.LeaseId.ToString("D"), entry.TemplateId, entry.Action, entry.Details, entry.OperatorIdentity),
             SqliteChainedAuditLedger.UnkeyedVersion when entry.DetailsCommitment is not null =>
                 SqliteChainedAuditLedger.ComputeEntryHashV2(
                     entry.PreviousHash, entry.TimestampUtc.ToString("O", CultureInfo.InvariantCulture),
-                    entry.MissionId.ToString("D"), entry.TemplateId, entry.Action, entry.DetailsCommitment, entry.OperatorIdentity),
+                    entry.LeaseId.ToString("D"), entry.TemplateId, entry.Action, entry.DetailsCommitment, entry.OperatorIdentity),
             _ => null,
         };
 

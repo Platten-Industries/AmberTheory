@@ -128,18 +128,18 @@ Nothing here changes state. Run them in any order.
 ### 1.1 The test suite
 
 ```powershell
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\AmberTheory.Tests\AmberTheory.Tests.csproj
 ```
 
-**Completion target:** `Passed! - Failed: 0, Passed: 1244`, on a line ending `(net10.0)`. The live
+**Completion target:** `Passed! - Failed: 0, Passed: 1245`, on a line ending `(net10.0)`. The live
 packaged A2A proof is skipped by default; explicitly select its artifact as described in
 [the A2A guide](A2A-TEMPLATE-BRIDGE.md) before treating this as an all-cases target. All four
 Anthropic tests also skip by default, including when a funded key is stored. Separate explicit
 consent flags govern synthetic requests, host telemetry and corpus recording; see
-[the recording guide](../tests/MissionController.Tests/Fixtures/Missions/README.md). A skip is
+[the recording guide](../tests/AmberTheory.Tests/Fixtures/LeaseRuns/README.md). A skip is
 not a passing live-model result. The live corpus coverage gate currently fails for missing or stale
 recordings; see
-[the recording guide](../tests/MissionController.Tests/Fixtures/Missions/README.md). Do not bless
+[the recording guide](../tests/AmberTheory.Tests/Fixtures/LeaseRuns/README.md). Do not bless
 old answers to claim that a changed prompt was exercised. The `dotnet` on this
 box is not on `PATH`, which is why the full path is used; the leading `&` is PowerShell's call
 operator, without which a quoted path followed by arguments is a parse error.
@@ -164,7 +164,7 @@ what put them out of step repeatedly. Re-derive all of them from the suite inste
 
 ```powershell
 $env:AMBERTHEORY_SYNC_TEST_COUNT = "1"
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~TheAdvertisedTestCount_MatchesTheSuite"
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\AmberTheory.Tests\AmberTheory.Tests.csproj --filter "FullyQualifiedName~TheAdvertisedTestCount_MatchesTheSuite"
 Remove-Item Env:\AMBERTHEORY_SYNC_TEST_COUNT
 ```
 
@@ -175,7 +175,7 @@ commit it like any other change.
 ### 1.2 The documentation actually matches the code
 
 ```powershell
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~DocumentationDrift"
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\AmberTheory.Tests\AmberTheory.Tests.csproj --filter "FullyQualifiedName~DocumentationDrift"
 ```
 
 **Expect:** all pass - the count is deliberately not quoted here, because a number in this runbook
@@ -190,7 +190,7 @@ doing its job — tell me.
 ### 1.3 The published Field Guide is not stale
 
 ```powershell
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~ThePublishedFieldGuide"
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\AmberTheory.Tests\AmberTheory.Tests.csproj --filter "FullyQualifiedName~ThePublishedFieldGuide"
 ```
 
 **Expect:** 1 passed.
@@ -240,9 +240,9 @@ looks verified.
 The ledger is a hash chain: every entry commits to the one before it. `VerifyLedgerIntegrityAsync`
 recomputes the chain and fails on any edit. It is exercised by the suite above; to see it against
 your real database rather than a test fixture, open the app's **Security Audit** screen, which
-verifies the console's own chain in `%LOCALAPPDATA%\AmberTheory\Data\missioncontroller.db` - the data root,
+verifies the console's own chain in `%LOCALAPPDATA%\AmberTheory\Data\ambertheory.db` - the data root,
 which `ambertheory-mcp doctor` prints. A copy installed before 2026-09-25 kept it under
-`%LOCALAPPDATA%\MissionController\Data`, and the first start of either host moves it there.
+`%LOCALAPPDATA%\AmberTheory\Data`, and the first start of either host moves it there.
 `ambertheory-mcp` keeps a separate chain in `%LOCALAPPDATA%\AmberTheory\audit_ledger.db`, which that screen does
 not read.
 
@@ -326,13 +326,13 @@ on 2026-09-18.
 ### 1.8 The app runs
 
 ```powershell
-Start-Process C:\C_AGENT_BUILDER\dist\App\MissionController.UI.exe -WorkingDirectory C:\C_AGENT_BUILDER\dist\App
+Start-Process C:\C_AGENT_BUILDER\dist\App\AmberTheory.UI.exe -WorkingDirectory C:\C_AGENT_BUILDER\dist\App
 ```
 
 Give it ten seconds, then:
 
 ```powershell
-(Get-Process MissionController.UI).MainWindowTitle
+(Get-Process AmberTheory.UI).MainWindowTitle
 ```
 
 **Expect:** `AmberTheory — Autonomous AI Agent Fleet & System Appliance`. Seen on 2026-09-09 right after
@@ -348,7 +348,7 @@ launch does not depend on where your shell happens to be.
 Since 2026-09-23 the console can run that check itself and say the result in its exit code:
 
 ```powershell
-Start-Process C:\C_AGENT_BUILDER\dist\App\MissionController.UI.exe -WorkingDirectory C:\C_AGENT_BUILDER\dist\App -ArgumentList '--self-test' -Wait -PassThru | Select-Object ExitCode
+Start-Process C:\C_AGENT_BUILDER\dist\App\AmberTheory.UI.exe -WorkingDirectory C:\C_AGENT_BUILDER\dist\App -ArgumentList '--self-test' -Wait -PassThru | Select-Object ExitCode
 Get-Content "$env:LOCALAPPDATA\AmberTheory\self-test.json"
 ```
 
@@ -372,17 +372,17 @@ Publish self-contained: since the move to .NET 10 on 2026-09-18, `dist\App` carr
 because this machine's global .NET is 9 and a framework-dependent build would not start:
 
 ```powershell
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" publish C:\C_AGENT_BUILDER\src\MissionController.UI\MissionController.UI.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:WindowsPackageType=None
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" publish C:\C_AGENT_BUILDER\src\AmberTheory.UI\AmberTheory.UI.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:WindowsPackageType=None
 ```
 
-**Close the app before the mirror:** `Stop-Process -Name MissionController.UI`. A running app holds its
+**Close the app before the mirror:** `Stop-Process -Name AmberTheory.UI`. A running app holds its
 DLLs open, and `robocopy` retries a locked file every 30 seconds, a million times over - on 2026-09-18
 that stalled this step until the app was closed.
 
 Then mirror the result in:
 
 ```powershell
-robocopy C:\C_AGENT_BUILDER\src\MissionController.UI\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\publish C:\C_AGENT_BUILDER\dist\App /MIR
+robocopy C:\C_AGENT_BUILDER\src\AmberTheory.UI\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\publish C:\C_AGENT_BUILDER\dist\App /MIR
 ```
 
 `robocopy` reports success as exit codes 0–7 — `1` means "files copied" — so a red exit status from
@@ -402,12 +402,12 @@ real post-tool pipeline with no model and no API spend:
 
 ```powershell
 $env:AMBERTHEORY_EXPORT_MISSION_FIXTURES = "1"
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~MissionReplayTests" --logger "console;verbosity=detailed"
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\AmberTheory.Tests\AmberTheory.Tests.csproj --filter "FullyQualifiedName~LeaseReplayTests" --logger "console;verbosity=detailed"
 Remove-Item Env:\AMBERTHEORY_EXPORT_MISSION_FIXTURES
 ```
 
 **Expect:** one line per mission indexed today naming the file written under
-`tests\MissionController.Tests\Fixtures\Missions\`, then `1 fixture(s) replayed, 0 failed` for each
+`tests\AmberTheory.Tests\Fixtures\LeaseRuns\`, then `1 fixture(s) replayed, 0 failed` for each
 file. `AMBERTHEORY_EXPORT_MISSION_FIXTURES_SINCE=2026-09-20` reaches further back. Read each file before
 committing it: the telemetry is this machine's, after the scrub. From now on, starting the console or
 `ambertheory-mcp` with `AMBERTHEORY_RECORD_MISSIONS_DIR` set records every mission in full - parameters, every
@@ -417,7 +417,7 @@ The live canary runs the largest catalog sensor against the real model, records 
 recording before it passes:
 
 ```powershell
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~TheCanary" --logger "console;verbosity=detailed"
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\AmberTheory.Tests\AmberTheory.Tests.csproj --filter "FullyQualifiedName~TheCanary" --logger "console;verbosity=detailed"
 ```
 
 **Expect:** the mission's size, the recorded verdict, and a pass. It reads the key from the DPAPI

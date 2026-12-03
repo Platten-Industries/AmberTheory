@@ -7,11 +7,11 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Infrastructure.Network.Egress;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Infrastructure.Network.Egress;
 
-namespace MissionController.Infrastructure.Network.Ai;
+namespace AmberTheory.Infrastructure.Network.Ai;
 
 /// <summary>
 /// Streaming client for the Anthropic Messages API (Claude), implemented as raw HTTP over the

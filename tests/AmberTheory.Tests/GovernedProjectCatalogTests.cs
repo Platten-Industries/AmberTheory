@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Catalog;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// A project chains agent templates by ID, and nothing at compile time ties the two catalogs

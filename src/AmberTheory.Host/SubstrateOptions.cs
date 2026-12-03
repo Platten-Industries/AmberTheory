@@ -1,4 +1,4 @@
-namespace MissionController.Host;
+namespace AmberTheory.Host;
 
 /// <summary>
 /// What a doctor run reports against. Each host fills it from its own configuration - ambertheory-mcp from

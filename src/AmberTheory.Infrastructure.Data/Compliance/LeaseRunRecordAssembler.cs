@@ -4,11 +4,11 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Data.Audit;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Audit;
 
-namespace MissionController.Infrastructure.Data.Compliance;
+namespace AmberTheory.Infrastructure.Data.Compliance;
 
 /// <summary>
 /// Assembles and exports a mission's run record in the six-group evidence schema (ROADMAP P3, item
@@ -17,11 +17,11 @@ namespace MissionController.Infrastructure.Data.Compliance;
 /// own beyond the Merkle root over them. A field the facts do not carry is null in the record, which
 /// the bundle prints as "not recorded".
 /// </summary>
-public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
+public sealed class LeaseRunRecordAssembler : ILeaseRunRecordAssembler
 {
     // A record covers all of a mission's entries or is refused. The ledger returns them newest first,
     // so a cut would drop the mission's start while TotalAuditEntries still read as the whole of it.
-    private const int MaxMissionEntries = 100_000;
+    private const int MaxLeaseEntries = 100_000;
 
     private readonly IAuditLedger _auditLedger;
     private readonly IMerkleProofEngine _merkleEngine;
@@ -35,7 +35,7 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
     /// </summary>
     private readonly LedgerCheckpointBuilder? _checkpoints;
 
-    public MissionRunRecordAssembler(
+    public LeaseRunRecordAssembler(
         IAuditLedger auditLedger,
         IMerkleProofEngine merkleEngine,
         IComplianceArchiveExporter archiveExporter,
@@ -47,9 +47,9 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
         _checkpoints = checkpoints;
     }
 
-    public async Task<MissionRunRecord> AssembleRunRecordAsync(Guid missionId, CancellationToken cancellationToken = default)
+    public async Task<LeaseRunRecord> AssembleRunRecordAsync(Guid missionId, CancellationToken cancellationToken = default)
     {
-        var entries = await ReadMissionEntriesAsync(missionId, cancellationToken);
+        var entries = await ReadLeaseEntriesAsync(missionId, cancellationToken);
         return Assemble(missionId, entries);
     }
 
@@ -58,7 +58,7 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
     {
         // One read serves the record and the bundle. Two reads let an entry appended between them into
         // the proofs but not under the record's root, and the bundle then failed its own verification.
-        var entries = await ReadMissionEntriesAsync(missionId, cancellationToken);
+        var entries = await ReadLeaseEntriesAsync(missionId, cancellationToken);
         var record = Assemble(missionId, entries);
 
         // Read after the entries, so a row appended between the two reads shows up as an anchor the
@@ -83,24 +83,24 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
         if (previousCheckpoint is not null && inclusion?.Consistency is null)
             throw new InvalidOperationException("A prior checkpoint was supplied, but no signing key is configured to prove its continuation.");
 
-        return await _archiveExporter.ExportMissionRunRecordPackageAsync(
+        return await _archiveExporter.ExportLeaseRunRecordPackageAsync(
             record, entries, outputDirectory, cancellationToken, anchor, inclusion);
     }
 
-    private MissionRunRecord Assemble(Guid missionId, IReadOnlyList<AuditLogEntry> entries)
+    private LeaseRunRecord Assemble(Guid missionId, IReadOnlyList<AuditLogEntry> entries)
     {
         var factsEntry = entries
-            .Where(e => e.Action == MissionRunFacts.LedgerAction)
+            .Where(e => e.Action == LeaseRunFacts.LedgerAction)
             .OrderBy(e => e.Id)
             .LastOrDefault()
             ?? throw new InvalidOperationException(
-                $"Mission {missionId:D} has no {MissionRunFacts.LedgerAction} row. Either it is still running, it ran " +
+                $"Mission {missionId:D} has no {LeaseRunFacts.LedgerAction} row. Either it is still running, it ran " +
                 "before the engine sealed its facts, or the ledger holds no mission by that id.");
 
-        MissionRunFacts facts;
+        LeaseRunFacts facts;
         try
         {
-            facts = JsonSerializer.Deserialize<MissionRunFacts>(factsEntry.Details)
+            facts = JsonSerializer.Deserialize<LeaseRunFacts>(factsEntry.Details)
                 ?? throw new JsonException("The facts row is empty.");
         }
         catch (JsonException ex)
@@ -110,11 +110,11 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
                 $"has redacted a row's details: {ex.Message}", ex);
         }
 
-        if (facts.Schema != MissionRunFacts.CurrentSchema || facts.MissionId != missionId)
+        if (facts.Schema != LeaseRunFacts.CurrentSchema || facts.LeaseId != missionId)
         {
             throw new InvalidOperationException(
-                $"The facts row for mission {missionId:D} is schema {facts.Schema} for mission {facts.MissionId:D}; " +
-                $"this build reads schema {MissionRunFacts.CurrentSchema}.");
+                $"The facts row for mission {missionId:D} is schema {facts.Schema} for mission {facts.LeaseId:D}; " +
+                $"this build reads schema {LeaseRunFacts.CurrentSchema}.");
         }
 
         var (chainKind, hashVersion) = ChainOf(entries);
@@ -123,7 +123,7 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
         var requestIdentity = new RequestIdentityEvidence(
             Principal: string.IsNullOrWhiteSpace(facts.Principal) ? null : facts.Principal,
             AuthProvenance: ProvenanceOf(facts.Principal),
-            MissionId: missionId,
+            LeaseId: missionId,
             IdempotencyToken: "none: a mission id names one request, and nothing deduplicates requests",
             ApprovalReference: "none: a mission runs on its caller's request, with no separate approval step",
             PolicyVersionOrHash: facts.TemplateSha256,
@@ -182,8 +182,8 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
             FactsEntryHash: factsEntry.EntryHash,
             AssembledAtUtc: DateTimeOffset.UtcNow);
 
-        return new MissionRunRecord(
-            MissionId: missionId,
+        return new LeaseRunRecord(
+            LeaseId: missionId,
             RequestIdentity: requestIdentity,
             EffectivePermission: effectivePermission,
             EnforcementState: enforcementState,
@@ -192,13 +192,13 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
             Integrity: integrity);
     }
 
-    private async Task<IReadOnlyList<AuditLogEntry>> ReadMissionEntriesAsync(Guid missionId, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<AuditLogEntry>> ReadLeaseEntriesAsync(Guid missionId, CancellationToken cancellationToken)
     {
-        var entries = await _auditLedger.GetAuditLogsAsync(missionId, MaxMissionEntries + 1, cancellationToken);
-        if (entries.Count > MaxMissionEntries)
+        var entries = await _auditLedger.GetAuditLogsAsync(missionId, MaxLeaseEntries + 1, cancellationToken);
+        if (entries.Count > MaxLeaseEntries)
         {
             throw new InvalidOperationException(
-                $"Mission {missionId:D} has more than {MaxMissionEntries} ledger entries; a record over part of them would read as the whole.");
+                $"Mission {missionId:D} has more than {MaxLeaseEntries} ledger entries; a record over part of them would read as the whole.");
         }
 
         return entries;
@@ -233,7 +233,7 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
     }
 
     // Read from the tool's token, not from the request: the AppContainer is what removes the network.
-    private static string EgressEnforcementOf(MissionRunFacts facts)
+    private static string EgressEnforcementOf(LeaseRunFacts facts)
     {
         // The Linux lease reports itself: the kernel's socket hooks hold the tool to the lease's
         // address list, which is empty for a template with no sensor destination. "enforcing" is
@@ -270,7 +270,7 @@ public sealed class MissionRunRecordAssembler : IMissionRunRecordAssembler
         };
     }
 
-    private static bool? CleanedUp(MissionRunFacts facts)
+    private static bool? CleanedUp(LeaseRunFacts facts)
     {
         if (facts.WorkspacePath is null && facts.JobName is null)
         {

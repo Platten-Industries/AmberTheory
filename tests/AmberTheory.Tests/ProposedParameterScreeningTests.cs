@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using MissionController.Core;
-using MissionController.Core.Models;
+using AmberTheory.Core;
+using AmberTheory.Core.Models;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// The gates that let a model TARGET a governed template without letting it compose a command.

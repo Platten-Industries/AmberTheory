@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Core.Interfaces;
+namespace AmberTheory.Core.Interfaces;
 
 /// <summary>
 /// The result of issuing a secret to the daemon's broker. The grant is an opaque 64-hex token

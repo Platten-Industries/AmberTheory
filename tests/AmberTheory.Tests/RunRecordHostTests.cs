@@ -6,17 +6,17 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Host;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Infrastructure.Linux;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Infrastructure.Linux;
 using AmberTheoryMcp;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Roadmap 3.1 at the hosts: the signing key is checked before the server starts, `doctor` says
@@ -99,13 +99,13 @@ public sealed class RunRecordHostTests : IDisposable
     private string Records => Path.Combine(_dir, "records");
 
     /// <summary>A server with one ended mission in its ledger, a workspace and a run record folder, all under this test's directory.</summary>
-    private async Task<(McpServerHandler Handler, SqliteChainedAuditLedger Ledger, string MissionId)> ServerWithOneMissionAsync()
+    private async Task<(McpServerHandler Handler, SqliteChainedAuditLedger Ledger, string LeaseId)> ServerWithOneLeaseAsync()
     {
         var missionId = Guid.NewGuid();
         var ledger = new SqliteChainedAuditLedger(new SqliteStorageContext(Path.Combine(_dir, "ledger.db")));
-        var facts = new MissionRunFacts
+        var facts = new LeaseRunFacts
         {
-            MissionId = missionId,
+            LeaseId = missionId,
             TemplateId = "net-dns-audit",
             TemplateSha256 = "sha256:" + new string('b', 64),
             Principal = "windows:operator",
@@ -114,7 +114,7 @@ public sealed class RunRecordHostTests : IDisposable
             ExecutionState = "Completed",
             ExitCode = 0
         };
-        await ledger.AppendLogAsync(missionId, facts.TemplateId, MissionRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
+        await ledger.AppendLogAsync(missionId, facts.TemplateId, LeaseRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal);
 
         var merkle = new MerkleTreeEngine();
         var handler = new McpServerHandler(
@@ -122,7 +122,7 @@ public sealed class RunRecordHostTests : IDisposable
             new TemplatePolicyCompiler(),
             ledger,
             workspaceRoot: Workspace,
-            runRecords: new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle)),
+            runRecords: new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle)),
             recordVerifier: new RunRecordLedgerVerifier(ledger, merkle),
             runRecordRoot: Records);
         return (handler, ledger, missionId.ToString("D"));
@@ -150,7 +150,7 @@ public sealed class RunRecordHostTests : IDisposable
     [Fact]
     public async Task AnMcpClient_CanExportOneMissionsRunRecord()
     {
-        var (handler, _, missionId) = await ServerWithOneMissionAsync();
+        var (handler, _, missionId) = await ServerWithOneLeaseAsync();
 
         var listed = await handler.ProcessMessageAsync(new McpJsonRpcMessage
         {
@@ -171,7 +171,7 @@ public sealed class RunRecordHostTests : IDisposable
         Assert.Single(Directory.GetFiles(Path.Combine(Workspace, "exports"), "RUN-RECORD-*.zip"));
 
         // A mission the ledger knows nothing about is refused, not described.
-        Assert.Contains(MissionRunFacts.LedgerAction, await CallAsync(handler, "export_run_record", new { missionId = Guid.NewGuid().ToString("D") }));
+        Assert.Contains(LeaseRunFacts.LedgerAction, await CallAsync(handler, "export_run_record", new { missionId = Guid.NewGuid().ToString("D") }));
     }
 
     /// <summary>
@@ -184,7 +184,7 @@ public sealed class RunRecordHostTests : IDisposable
     [Fact]
     public async Task TheRunRecordTools_WriteAndReadOnlyInTheRecordFolderAndTheWorkspace()
     {
-        var (handler, ledger, missionId) = await ServerWithOneMissionAsync();
+        var (handler, ledger, missionId) = await ServerWithOneLeaseAsync();
         string outside = Path.Combine(_dir, "outside");
 
         foreach (string elsewhere in new[] { outside, @"..\outside", @"\\127.0.0.1\ambertheory-no-such-share\out", @"\\?\" + outside })

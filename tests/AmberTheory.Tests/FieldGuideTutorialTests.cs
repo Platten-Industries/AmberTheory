@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Holds <c>docs/TUTORIAL.md</c> to <c>docs/AmberTheory-Field-Guide.html</c>, so the plain-English guide has
@@ -66,7 +66,7 @@ public class FieldGuideTutorialTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

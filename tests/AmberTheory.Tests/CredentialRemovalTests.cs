@@ -1,10 +1,10 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using MissionController.Infrastructure.Windows.Vault;
+using AmberTheory.Infrastructure.Windows.Vault;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Removing a stored credential has to actually remove it. These cover the guarantees the Settings

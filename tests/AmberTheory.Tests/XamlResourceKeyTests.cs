@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace MissionController.Tests;
+namespace AmberTheory.Tests;
 
 /// <summary>
 /// Every StaticResource / ThemeResource key a view names must exist somewhere the runtime will
@@ -38,7 +38,7 @@ public sealed class XamlResourceKeyTests
     [Fact]
     public void Every_resource_key_a_view_references_is_defined()
     {
-        string ui = Path.Combine(RepositoryRoot(), "src", "MissionController.UI");
+        string ui = Path.Combine(RepositoryRoot(), "src", "AmberTheory.UI");
         var xaml = Directory.EnumerateFiles(ui, "*.xaml", SearchOption.AllDirectories)
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                      && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
@@ -74,7 +74,7 @@ public sealed class XamlResourceKeyTests
         }
 
         Assert.True(missing.Count == 0,
-            "These resource keys are referenced but defined nowhere in MissionController.UI, so the page "
+            "These resource keys are referenced but defined nowhere in AmberTheory.UI, so the page "
             + "that uses them throws XamlParseException the moment it is navigated to:\n  "
             + string.Join("\n  ", missing));
     }
@@ -82,7 +82,7 @@ public sealed class XamlResourceKeyTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "MissionController.sln")))
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AmberTheory.sln")))
         {
             dir = dir.Parent;
         }

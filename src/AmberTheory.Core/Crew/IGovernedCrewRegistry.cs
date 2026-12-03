@@ -2,7 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace MissionController.Core.Crew;
+namespace AmberTheory.Core.Crew;
 
 /// <summary>
 /// Registry for discovering, registering, and retrieving governed multi-agent crew definitions.

@@ -3,10 +3,10 @@ using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using MissionController.Core;
-using MissionController.UI.ViewModels;
+using AmberTheory.Core;
+using AmberTheory.UI.ViewModels;
 
-namespace MissionController.UI.Views;
+namespace AmberTheory.UI.Views;
 
 public sealed partial class WelcomeOnboardingView : Page
 {
@@ -34,7 +34,7 @@ public sealed partial class WelcomeOnboardingView : Page
         {
             1 => "Accept & Continue",
             2 => "Save & Proceed",
-            3 => "Enter Mission Control",
+            3 => "Enter AmberTheory",
             _ => "Continue"
         };
     }

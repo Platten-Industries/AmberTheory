@@ -9,7 +9,7 @@ using Microsoft.UI.Xaml.Input;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 
-namespace MissionController.UI.Effects;
+namespace AmberTheory.UI.Effects;
 
 public static class ButtonPressShader
 {
@@ -155,9 +155,9 @@ public static class ButtonPressShader
                 _glowBrush.MappingMode = CompositionMappingMode.Relative;
                 _glowBrush.EllipseCenter = new Vector2(0.5f, 0.5f);
                 _glowBrush.EllipseRadius = new Vector2(0.72f, 1.35f);
-                _glowBrush.ColorStops.Append(compositor.CreateColorGradientStop(0.0f, Color.FromArgb(150, 255, 255, 255)));
-                _glowBrush.ColorStops.Append(compositor.CreateColorGradientStop(0.34f, Color.FromArgb(72, 76, 194, 255)));
-                _glowBrush.ColorStops.Append(compositor.CreateColorGradientStop(1.0f, Color.FromArgb(0, 76, 194, 255)));
+                _glowBrush.ColorStops.Append(compositor.CreateColorGradientStop(0.0f, Color.FromArgb(150, 255, 250, 230)));
+                _glowBrush.ColorStops.Append(compositor.CreateColorGradientStop(0.34f, Color.FromArgb(72, 255, 183, 0)));
+                _glowBrush.ColorStops.Append(compositor.CreateColorGradientStop(1.0f, Color.FromArgb(0, 255, 183, 0)));
 
                 _glowVisual = compositor.CreateSpriteVisual();
                 _glowVisual.RelativeSizeAdjustment = Vector2.One;
