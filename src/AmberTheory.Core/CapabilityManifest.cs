@@ -112,6 +112,8 @@ public static class CapabilityManifest
             "the Linux lease: exec, file and IPv4 rules vetoed by a BPF-LSM hook, and it fails rather than falling back when the daemon is not enforcing"),
         new("run_code", ToolEnforcement.LinuxKernelLease,
             "the Linux lease, the same as run_command, after a pre-flight rejection of forbidden script primitives"),
+        new("run_task", ToolEnforcement.LinuxKernelLease,
+            "the Linux lease, the same as run_command, holding no more than the envelope the operator approved for the task class in their own terminal; it is refused where the daemon is not enforcing"),
         new("fs_read", ToolEnforcement.ControlPlaneOnly,
             "a handle-based workspace check inside this process - a user-space boundary, not a kernel one"),
         new("fs_write", ToolEnforcement.ControlPlaneOnly,

@@ -49,6 +49,7 @@ Reference, not plan: these describe the tree as it is, and are corrected when th
 | [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md) | How an external agent gets in: `ambertheory-mcp`, the LangGraph adapter, the Copilot / Semantic Kernel adapter. |
 | [AGENT-MANIFEST-BINDING.md](AGENT-MANIFEST-BINDING.md) | Reviewed manifest import, immutable tool/version binding and its dated MCP/kernel proof boundaries. |
 | [A2A-TEMPLATE-BRIDGE.md](A2A-TEMPLATE-BRIDGE.md) | Local authenticated A2A requests mapped to approved template leases; 52-check packaged proof, caller isolation, replay and the remaining federation/cancellation limits. |
+| [TASK-ENVELOPES.md](TASK-ENVELOPES.md) | `run_task`: a lease written for the call inside an envelope the operator approved for its class of task, how an envelope is approved, and what is remembered. Built, not run against a daemon. Added 2026-11-25. |
 | [SCHEMA.md](SCHEMA.md) | The lease's three contracts: BPF map keys and the ring-buffer record byte for byte, the protocol 3 frames and proofs, and the C# records they map to — with what the protocol does not promise. Added 2026-09-20. |
 | [RUNBOOK.md](RUNBOOK.md) | What a kernel and a guest need for the daemon to enforce, copy-paste setup for WSL2, the installed unit, and where a developer's shortcuts diverge from a hardened deployment. Added 2026-09-20. |
 | [MODULE_INFO.md](MODULE_INFO.md) | Every buildable unit: target, references, packages, what it owns, its tests, and whether it ships. |

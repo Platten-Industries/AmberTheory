@@ -27,6 +27,9 @@ public abstract record McpServerCommand
         Usage: ambertheory-mcp [--workspace <dir>] [--egress <a.b.c.d:port,...>] [--ledger-key <file>] [--run-record-key <file>]
                ambertheory-mcp import-agent [--cancellation-pilot] <reviewed-manifest.json>
                ambertheory-mcp --agent <id> --agent-version <approved-contract-sha256>
+               ambertheory-mcp envelope <task-envelope.json> [--approve <sha256>] [--ledger-key <file>]
+               ambertheory-mcp envelope --list
+               ambertheory-mcp envelope --withdraw <task-class> [--ledger-key <file>]
                ambertheory-mcp a2a --configuration <approved-a2a.json>
                ambertheory-mcp doctor [--workspace <dir>] [--egress <a.b.c.d:port,...>] [--ledger-key <file>] [--run-record-key <file>]
                ambertheory-mcp provision [--apply] [--egress <a.b.c.d:port,...>]
@@ -73,9 +76,9 @@ public abstract record McpServerCommand
                               gets any network. With provision, the same list is written into
                               the guest's lease ceiling (/etc/ambertheory/policy.json), which bounds
                               every lease from inside the guest, whoever holds the token.
-          --egress-host <list> The only hostnames a run_command or run_code lease may reach by
-                              name, as name[:port] or *.suffix[:port] separated by commas; the
-                              port defaults to 443. The daemon carries them through a proxy of
+          --egress-host <list> The only hostnames a run_command, run_code or run_task lease may
+                              reach by name, as name[:port] or *.suffix[:port] separated by
+                              commas; the port defaults to 443. The daemon carries them through a proxy of
                               the lease's own and signs every host reached into the receipt.
                               It takes effect only once `provision --apply --egress-host` has
                               written the same list into the guest's lease ceiling.
@@ -104,6 +107,13 @@ public abstract record McpServerCommand
                               tools and nested orchestration are refused on this endpoint.
           --agent-version     Required with --agent; pins the exact contract returned on import.
                               Both Community and commercially licensed Corporate use this gate.
+          envelope            Review a task envelope: print the most a run_task lease for its task
+                              class may hold, and the envelope's SHA-256. Changes nothing. With
+                              --approve <sha256> - the hash the review printed - put exactly that
+                              envelope in force and record the approval in the audit ledger; one
+                              already in force for the class is replaced. --list shows what is in
+                              force, and --withdraw <task-class> takes one out. No MCP tool does
+                              any of this: an approval is yours to give, in your own terminal.
 
         """;
 
@@ -156,6 +166,11 @@ public abstract record McpServerCommand
             if (args.Count != (pilot ? 3 : 2) || args[^1].StartsWith('-') || !File.Exists(args[^1]))
                 return new UsageError("import-agent requires one existing reviewed manifest file.");
             return new ImportAgent(Path.GetFullPath(args[^1]), pilot);
+        }
+
+        if (args.Count > 0 && args[0] == "envelope")
+        {
+            return ParseEnvelope(args.Skip(1).ToArray());
         }
 
         var given = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -342,6 +357,102 @@ public abstract record McpServerCommand
     }
 
     /// <summary>
+    /// `envelope`: one file to review, the same file with --approve to put it in force, --list, or
+    /// --withdraw. Each is one act, so a line that mixes them is refused rather than read as the first.
+    /// </summary>
+    private static McpServerCommand ParseEnvelope(IReadOnlyList<string> rest)
+    {
+        string? file = null;
+        var given = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int i = 0; i < rest.Count; i++)
+        {
+            string arg = rest[i];
+            if (arg == "--list")
+            {
+                if (!given.TryAdd(arg, string.Empty))
+                {
+                    return new UsageError("--list was given more than once.");
+                }
+
+                continue;
+            }
+
+            if (arg is "--approve" or "--withdraw" or "--ledger-key")
+            {
+                string? value = i + 1 < rest.Count && !rest[i + 1].StartsWith('-') ? rest[++i] : null;
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    return new UsageError(arg switch
+                    {
+                        "--approve" => "--approve needs the SHA-256 the review printed.",
+                        "--withdraw" => "--withdraw needs a task class.",
+                        _ => "--ledger-key needs the key file's path.",
+                    });
+                }
+
+                if (!given.TryAdd(arg, value))
+                {
+                    return new UsageError($"{arg} was given more than once.");
+                }
+
+                continue;
+            }
+
+            if (arg.StartsWith('-'))
+            {
+                return new UsageError($"unknown option '{arg}' for `envelope`.");
+            }
+
+            if (file is not null)
+            {
+                return new UsageError("`envelope` takes one envelope file.");
+            }
+
+            file = arg;
+        }
+
+        bool list = given.ContainsKey("--list");
+        given.TryGetValue("--approve", out string? approve);
+        given.TryGetValue("--withdraw", out string? withdraw);
+        if ((list ? 1 : 0) + (withdraw is null ? 0 : 1) + (file is null ? 0 : 1) != 1 || (approve is not null && file is null))
+        {
+            return new UsageError("`envelope` takes one envelope file (with or without --approve), or --list, or --withdraw <task-class>.");
+        }
+
+        if (file is not null && !File.Exists(file))
+        {
+            return new UsageError($"envelope file '{file}' does not exist.");
+        }
+
+        if (approve is not null && (approve.Length != 64 || approve.Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f'))))
+        {
+            return new UsageError("--approve takes the envelope's SHA-256 as the review printed it: 64 lower-case hex digits.");
+        }
+
+        if (withdraw is not null && !LeaseEnvelope.IsTaskClass(withdraw))
+        {
+            return new UsageError($"'{withdraw}' is not a task class.");
+        }
+
+        // Only an act that writes the ledger has a use for its key.
+        string? ledgerKey = null;
+        if (given.TryGetValue("--ledger-key", out string? keyPath))
+        {
+            if (approve is null && withdraw is null)
+            {
+                return new UsageError("--ledger-key belongs with --approve or --withdraw, which write the audit ledger.");
+            }
+
+            if (CheckKeyFile(keyPath, "--ledger-key", LedgerKeyFile.Problem, out ledgerKey) is UsageError keyError)
+            {
+                return keyError;
+            }
+        }
+
+        return new Envelope(file is null ? null : Path.GetFullPath(file), approve, list, withdraw, ledgerKey);
+    }
+
+    /// <summary>
     /// Fills in the ledger key from <see cref="LedgerKeyFile.EnvironmentVariable"/> when --ledger-key was
     /// not given. Kept out of <see cref="Parse"/>, which stays a function of its arguments, and so of
     /// nothing set on the machine that runs the tests.
@@ -350,6 +461,19 @@ public abstract record McpServerCommand
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(environment);
+        if (command is Envelope { LedgerKeyPath: null, WritesLedger: true } envelope)
+        {
+            string? keyPath = environment(LedgerKeyFile.EnvironmentVariable);
+            if (string.IsNullOrWhiteSpace(keyPath))
+            {
+                return command;
+            }
+
+            return CheckKeyFile(keyPath, LedgerKeyFile.EnvironmentVariable, LedgerKeyFile.Problem, out string? keyFull) is UsageError keyError
+                ? keyError
+                : envelope with { LedgerKeyPath = keyFull };
+        }
+
         if (command is not (Serve { LedgerKeyPath: null } or Doctor { LedgerKeyPath: null }))
         {
             return command;
@@ -450,6 +574,17 @@ public abstract record McpServerCommand
         string? RunRecordKeyPath = null, string? AgentId = null, string? AgentVersion = null) : McpServerCommand;
 
     public sealed record ImportAgent(string Path, bool CancellationPilot = false) : McpServerCommand;
+
+    /// <summary>
+    /// Review, approve, list or withdraw a task envelope. With only <see cref="Path"/> it reviews and
+    /// changes nothing; <see cref="ApproveSha256"/> is the hash that review printed, so what is put in
+    /// force is what the operator read and not whatever the file holds by then.
+    /// </summary>
+    public sealed record Envelope(string? Path, string? ApproveSha256 = null, bool List = false,
+        string? WithdrawTaskClass = null, string? LedgerKeyPath = null) : McpServerCommand
+    {
+        public bool WritesLedger => ApproveSha256 is not null || WithdrawTaskClass is not null;
+    }
 
     private static McpServerCommand Built(bool doctor, string? workspaceRoot, McpEgressPolicy egress, string? ledgerKey, string? runRecordKey) =>
         doctor

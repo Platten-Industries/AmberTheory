@@ -150,6 +150,23 @@ public sealed class SqliteStorageContext
                     RevokedBy TEXT NOT NULL,
                     RevokedAtUtc TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS TaskEnvelopes (
+                    TaskClass TEXT PRIMARY KEY,
+                    EnvelopeSha256 TEXT NOT NULL,
+                    EnvelopeJson TEXT NOT NULL,
+                    ApprovedBy TEXT NOT NULL,
+                    ApprovedAtUtc TEXT NOT NULL
+                );
+
+                CREATE TABLE IF NOT EXISTS TaskTemplates (
+                    TaskKey TEXT PRIMARY KEY,
+                    EnvelopeSha256 TEXT NOT NULL,
+                    TemplateSha256 TEXT NOT NULL,
+                    TemplateJson TEXT NOT NULL,
+                    LeaseId TEXT NOT NULL,
+                    RecordedAtUtc TEXT NOT NULL
+                );
             ";
             cmd.ExecuteNonQuery();
 
@@ -195,11 +212,14 @@ public sealed class SqliteStorageContext
             // - Unredacted: the retention sweep's TimestampUtc range. A row leaves the index when it
             //   is redacted, so a sweep costs what is left to erase, not the whole history.
             // - Created: the retention sweep's CreatedAtUtc range over mission payloads.
+            // - Envelope: the templates remembered under one envelope, newest last, so forgetting an
+            //   envelope's and trimming to the newest few each read only that envelope's rows, in order.
             using var indexCmd = conn.CreateCommand();
             indexCmd.CommandText = @"
                 CREATE INDEX IF NOT EXISTS IDX_AuditLedger_Lease ON AuditLedger(LeaseId);
                 CREATE INDEX IF NOT EXISTS IDX_AuditLedger_Unredacted ON AuditLedger(TimestampUtc) WHERE RedactedAtUtc IS NULL;
                 CREATE INDEX IF NOT EXISTS IDX_LeaseRuns_Created ON LeaseRuns(CreatedAtUtc);
+                CREATE INDEX IF NOT EXISTS IDX_TaskTemplates_Envelope ON TaskTemplates(EnvelopeSha256, RecordedAtUtc);
             ";
             indexCmd.ExecuteNonQuery();
         }

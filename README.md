@@ -136,11 +136,12 @@ Policy matches on inode identity, not path strings — full-path resolution in B
 
 ## `ambertheory-mcp` — governed execution for agent clients
 
-[`src/ambertheory-mcp`](src/ambertheory-mcp) is a Model Context Protocol server that exposes AmberTheory's governance to any MCP-speaking agent (Claude Code, IDE agents, orchestrators). Fourteen tools, and they do not all sit at the same depth — the distinction matters, because an agent decides what is safe to attempt from the description it is given:
+[`src/ambertheory-mcp`](src/ambertheory-mcp) is a Model Context Protocol server that exposes AmberTheory's governance to any MCP-speaking agent (Claude Code, IDE agents, orchestrators). Fifteen tools, and they do not all sit at the same depth — the distinction matters, because an agent decides what is safe to attempt from the description it is given:
 
 | Tool | Enforced by |
 | :--- | :--- |
 | `run_command`, `run_code` | The Linux lease daemon. **Demonstrated end to end on 2026-09-26**, against the kernel program that ships — a recorded run drove `ambertheory-mcp` over stdio as a client does, and the kernel refused both an undeclared exec and a connect outside the lease while the permitted command ran as `nobody` ([evidence](native/ambertheory-agent/evidence/last-hop-probe.json)) |
+| `run_task` | The same Linux lease, with one more bound in front of it: a *task envelope* the operator approved for the task's class, by its SHA-256, with `ambertheory-mcp envelope` in their own terminal. A lease that would hold an executable or hostname outside the envelope is refused before it is requested, and no tool on the server approves or widens one. **Built, and not yet run against a daemon**: tested on the Windows side against stand-ins ([`TaskEnvelopeTests`](tests/AmberTheory.Tests/TaskEnvelopeTests.cs)). See [docs/TASK-ENVELOPES.md](docs/TASK-ENVELOPES.md) |
 | `fs_read`, `fs_write` | Windows control plane. Confined by canonical-path containment to a governed workspace root — a user-space boundary, not a kernel one |
 | `diagnose_system`, `investigate_system`, `run_agent_brain`, `run_governed_crew` | The full 1:1:1 mission pipeline: validated argument binding, Job Object clamps, restricted token, ACL jail, DLP, audit ledger, Layer-2 cognitive planning, and multi-agent crew execution |
 | `get_substrate_health`, `list_diagnostic_templates`, `search_incident_memory`, `list_governed_crews` | Read-only queries against the local host, catalog, memory, and crew registry |

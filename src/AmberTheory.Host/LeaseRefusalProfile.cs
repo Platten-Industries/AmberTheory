@@ -113,30 +113,67 @@ public sealed record LeaseRefusalProfile(
             outcome?.ViolationsByHook);
     }
 
+    /// <summary>What bounds a run_command request's hosts: the list the operator started this server with.</summary>
+    public const string OperatorPolicy = "this server's egress host policy";
+
     /// <summary>
-    /// The missing host rules a caller could name today: those the operator's own host policy already
-    /// contains. The rest were refused by a lease and would be refused again by this server.
+    /// The run reached for no host and no executable its lease did not hold, and the account of that
+    /// is whole. Refusals on hooks no lease can lift do not count against it: a resolver's netlink
+    /// probe is refused in every lease and says nothing about this one. Unknown is not nothing.
     /// </summary>
-    public IReadOnlyList<string> HostRulesInside(McpEgressPolicy policy)
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool LacksNothing => MissingHostRules.Count == 0 && RefusedExecInodes.Count == 0 && ProxyRefusalsNotNamed == 0
+        && ExecRefusalsNotNamed == 0;
+
+    /// <summary>
+    /// Connections and datagrams the kernel refused while the lease was live, or null when its tally
+    /// is not known. A lease that names no host has no proxy, so nothing names what it dialled: this
+    /// count is then the only account that the run reached for a network it did not have.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public ulong? KernelNetworkRefusals => KernelRefusalsByHook is { } tally
+        ? tally.GetValueOrDefault((uint)KernelViolationHook.Connect) + tally.GetValueOrDefault((uint)KernelViolationHook.SendDatagram)
+        : null;
+
+    /// <summary>
+    /// The missing host rules a caller could name today: those <paramref name="mayName"/> admits. The
+    /// rest were refused by a lease and would be refused again before one was asked for.
+    /// </summary>
+    public IReadOnlyList<string> HostRulesInside(Func<string, bool> mayName)
     {
-        ArgumentNullException.ThrowIfNull(policy);
-        return MissingHostRules.Where(rule => policy.AuthorizeHosts(new[] { rule }).Refusal is null).ToArray();
+        ArgumentNullException.ThrowIfNull(mayName);
+        return MissingHostRules.Where(mayName).ToArray();
     }
 
-    /// <summary>The profile as lines for a person or an agent to read, in the order a lease is written.</summary>
-    public IEnumerable<string> Describe(McpEgressPolicy policy)
+    /// <summary>The same against the operator's own host policy, which is what bounds run_command.</summary>
+    public IReadOnlyList<string> HostRulesInside(McpEgressPolicy policy) => HostRulesInside(InPolicy(policy));
+
+    public IEnumerable<string> Describe(McpEgressPolicy policy) => Describe(OperatorPolicy, InPolicy(policy));
+
+    /// <summary>A rule the operator's host policy contains, asked of it the way a request is.</summary>
+    public static Func<string, bool> InPolicy(McpEgressPolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        return rule => policy.AuthorizeHosts(new[] { rule }).Refusal is null;
+    }
+
+    /// <summary>
+    /// The profile as lines for a person or an agent to read, in the order a lease is written.
+    /// <paramref name="scope"/> names what bounds the caller's next request, and <paramref name="mayName"/> is it.
+    /// </summary>
+    public IEnumerable<string> Describe(string scope, Func<string, bool> mayName)
     {
         if (KernelRefusalsByHook is { Count: > 0 } tally)
         {
             yield return "kernel refusals by hook: " + string.Join(", ", tally.Select(entry => $"{HookName(entry.Key)}={entry.Value}"));
         }
 
-        var inside = HostRulesInside(policy);
+        var inside = HostRulesInside(mayName);
         foreach (string rule in MissingHostRules)
         {
             yield return inside.Contains(rule)
-                ? $"host not in this lease: {rule} - inside this server's egress host policy, so a request may name it in allowedEgressHosts"
-                : $"host not in this lease: {rule} - outside this server's egress host policy, so a request naming it is refused before any lease";
+                ? $"host not in this lease: {rule} - inside {scope}, so a request may name it in allowedEgressHosts"
+                : $"host not in this lease: {rule} - outside {scope}, so a request naming it is refused before any lease";
         }
 
         // Bounded, like the list of refusals above it: these lines go into the calling agent's context,

@@ -27,16 +27,7 @@ public sealed class LeaseRefusalProfileTests
     private const string Token = "stand-in-token-for-the-refusal-profile-tests";
     private const string NotInLease = ": " + LeaseRefusalProfile.HostNotInLease;
 
-    private static readonly LeaseOutcome Installed = new(
-        CgroupId: 5542,
-        CgroupPath: "/sys/fs/cgroup/ambertheory_leases/mission_probe-egress-a",
-        Enforcing: true,
-        Jailed: true,
-        ReadOnlyFs: false,
-        Workspace: "/var/lib/ambertheory/missions/probe-egress-a",
-        WorkspaceCreated: true,
-        WorkspaceRemoved: true,
-        WorkloadUid: 2000001);
+    private static readonly LeaseOutcome Installed = LeaseStandIns.Installed;
 
     private static LeaseViolationEvent Refused(KernelViolationHook hook, ulong detail, bool expired = false) =>
         new(5542, 781, hook, detail, "denied", "sh", DateTime.UnixEpoch, LeaseExpired: expired);
@@ -319,7 +310,7 @@ public sealed class LeaseRefusalProfileTests
     public async Task ASecondRequestBuiltFromTheFirstRunsReceiptIsNotRefused()
     {
         var policy = McpEgressPolicy.None.WithHosts("example.com,pypi.org");
-        var ledger = new Rows();
+        var ledger = new LedgerRows();
         var proxy = new ProxyStandIn("example.com:443", "pypi.org:443");
         var handler = new McpServerHandler(proxy, new TemplatePolicyCompiler(), ledger, egressPolicy: policy);
 
@@ -332,7 +323,7 @@ public sealed class LeaseRefusalProfileTests
         // From the record alone: the row the run left, not the text the tool printed.
         string row = Assert.Single(ledger.Of("LEASE_REFUSAL_PROFILE"));
         using var recorded = JsonDocument.Parse(row);
-        string[] lacked = recorded.RootElement.GetProperty("HostRulesInsideOperatorPolicy").EnumerateArray().Select(rule => rule.GetString()!).ToArray();
+        string[] lacked = recorded.RootElement.GetProperty("HostRulesInsideScope").EnumerateArray().Select(rule => rule.GetString()!).ToArray();
         Assert.Equal(new[] { "pypi.org:443" }, lacked);
 
         var second = await CallAsync(handler, proxy.Leases[0].AllowedEgressHosts!.Concat(lacked).ToArray());
@@ -345,12 +336,12 @@ public sealed class LeaseRefusalProfileTests
         // The same workload reaching for a name the operator never listed. It is told so, the record
         // offers nothing, and a request that names it anyway never becomes a lease.
         var hostile = new ProxyStandIn("example.com:443", "evil.example:443");
-        var hostileLedger = new Rows();
+        var hostileLedger = new LedgerRows();
         var guarded = new McpServerHandler(hostile, new TemplatePolicyCompiler(), hostileLedger, egressPolicy: policy);
         var attempt = await CallAsync(guarded, new[] { "example.com" });
         Assert.Contains("host not in this lease: evil.example:443 - outside this server's egress host policy", attempt.Text);
         using var attempted = JsonDocument.Parse(Assert.Single(hostileLedger.Of("LEASE_REFUSAL_PROFILE")));
-        Assert.Empty(attempted.RootElement.GetProperty("HostRulesInsideOperatorPolicy").EnumerateArray());
+        Assert.Empty(attempted.RootElement.GetProperty("HostRulesInsideScope").EnumerateArray());
         Assert.Equal("evil.example:443", attempted.RootElement.GetProperty("Profile").GetProperty("MissingHostRules")[0].GetString());
 
         var insisted = await CallAsync(guarded, new[] { "example.com", "evil.example" });
@@ -397,7 +388,7 @@ public sealed class LeaseRefusalProfileTests
         }
 
         // The control: on the path where the caller writes the request, the refusal earns a profile.
-        string own = await TextAsync(new McpServerHandler(new ExecRefused(), new TemplatePolicyCompiler(), new Rows()), "run_command", new { command = "/bin/sh" });
+        string own = await TextAsync(new McpServerHandler(new ExecRefused(), new TemplatePolicyCompiler(), new LedgerRows()), "run_command", new { command = "/bin/sh" });
         Assert.Contains("[AMBERTHEORY REFUSAL PROFILE]", own);
         Assert.Contains("executable not in this lease: inode 1633 - the kernel reports the inode, not a path", own);
 
@@ -451,43 +442,6 @@ public sealed class LeaseRefusalProfileTests
         public void Dispose() { }
     }
 
-    /// <summary>
-    /// A workload that dials a fixed list of hosts through a proxy holding the lease's rules: what a
-    /// rule covers is carried, the rest is refused in the daemon's words, and one refusal fails the run.
-    /// </summary>
-    private sealed class ProxyStandIn(params string[] dialled) : ILeasedExecutor
-    {
-        public List<LeaseSpec> Leases { get; } = new();
-
-        public Task<ProcessExecutionResult> ExecuteLeasedAsync(
-            LeaseSpec lease, string command, IReadOnlyList<string> argv, IProgress<string>? stdout = null,
-            IProgress<string>? stderr = null, IProgress<LeaseViolationEvent>? violations = null, CancellationToken ct = default)
-        {
-            Leases.Add(lease);
-            var rules = (lease.AllowedEgressHosts ?? []).Select(entry => EgressHostRule.TryParse(entry, out var rule) ? rule : null).ToArray();
-            bool Carried(string target) => EgressHostRule.TryParse(target, out var asked) && rules.Any(rule => rule is not null && rule.Covers(asked));
-            string[] refused = dialled.Where(target => !Carried(target)).ToArray();
-
-            return Task.FromResult(new ProcessExecutionResult(
-                ExitCode: refused.Length == 0 ? 0 : 56,
-                StandardOutput: string.Empty,
-                StandardError: string.Empty,
-                TimedOut: false,
-                FinalMetrics: JobResourceMetrics.Unavailable,
-                TerminalReason: "ExplicitExit",
-                Lease: Installed with
-                {
-                    ViolationsCounted = 0,
-                    ViolationsReported = 0,
-                    ViolationsComplete = true,
-                    ViolationsByHook = new SortedDictionary<uint, ulong>(),
-                    EgressHosts = dialled.Where(Carried).Order(StringComparer.Ordinal).ToArray(),
-                    EgressRefused = (ulong)refused.Length,
-                    EgressRefusals = refused.Select(target => target + NotInLease).ToArray(),
-                }));
-        }
-    }
-
     /// <summary>A tool whose second exec the kernel refused, with the record the kernel makes of it.</summary>
     private sealed class ExecRefused : ILeasedExecutor
     {
@@ -506,26 +460,5 @@ public sealed class LeaseRefusalProfileTests
                     ViolationsByHook = new SortedDictionary<uint, ulong> { [1] = 1 },
                 }));
         }
-    }
-
-    private sealed class Rows : IAuditLedger
-    {
-        private readonly List<(string Action, string Details)> _rows = new();
-
-        public string[] Of(string action)
-        {
-            lock (_rows) return _rows.Where(row => row.Action == action).Select(row => row.Details).ToArray();
-        }
-
-        public Task AppendLogAsync(Guid missionId, string templateId, string action, string details, string operatorIdentity, CancellationToken cancellationToken = default)
-        {
-            lock (_rows) _rows.Add((action, details));
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<AuditLogEntry>> GetAuditLogsAsync(Guid? missionId = null, int limit = 100, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<AuditLogEntry>>(Array.Empty<AuditLogEntry>());
-
-        public Task<bool> VerifyLedgerIntegrityAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
     }
 }
