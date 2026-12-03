@@ -97,8 +97,8 @@ ambertheory-mcp envelope --withdraw release-notes
   one is forgotten. `--withdraw` takes the class out of force.
 - **The server reads the store on every call**, so an approval is in force for the next `run_task`
   without a restart.
-- **The list reads each row the way `run_task` does.** A row somebody edited in the database is
-  shown as `NOT IN FORCE`, not as an approval.
+- **The list reads each row the way `run_task` does.** A row whose text no longer matches the hash
+  stored beside it is shown as `NOT IN FORCE`, not as an approval.
 - **A database that cannot be read is said to be unreadable.** Only one older than the envelope
   tables is reported as holding nothing.
 
@@ -121,9 +121,10 @@ ambertheory-mcp envelope --withdraw release-notes
 
 ## The record
 
-- `TASK_ADMITTED` is written before the lease is requested: the class, the envelope's hash, the
-  template's hash and text, and whether it came from the request, from memory, or was the command
-  alone. `TASK_REFUSED` and `TEMPLATE_REMEMBERED` are the other two rows.
+- `TASK_ADMITTED` is written before the lease is requested: the class, the command and its
+  arguments, the envelope's hash, the template's hash and text, and whether it came from the
+  request, from memory, or was the command alone. `TASK_REFUSED` and `TEMPLATE_REMEMBERED` are the
+  other two rows.
 - The run facts name the template by `sha256:<digest>`, and the digest is the same for every run of
   that template. The tool result carries it too.
 - The lease is a bound one. The guest signs, beside the outcome, an execution context whose
@@ -133,8 +134,13 @@ ambertheory-mcp envelope --withdraw release-notes
 ## What stays open
 
 - **Who approved.** On the stdio bridge any process running as the operator can run
-  `ambertheory-mcp envelope`. The command is not reachable from an MCP session, and every envelope in
-  force has a ledger row; that is short of proof that a person approved it.
+  `ambertheory-mcp envelope`. The command is not reachable from an MCP session, and every envelope it
+  approves has a ledger row; that is short of proof that a person approved it.
+- **The store does not check the ledger.** A row is in force when its text matches the hash stored
+  beside it. A process that can write the host's database can therefore put an envelope in force
+  with no `ENVELOPE_APPROVED` row, and without the ledger key the command asks for on a keyed
+  ledger. No MCP tool writes there. Closing this means `run_task` also requiring the class's newest
+  approval row in the ledger to name the same hash.
 - **An approval does not expire.** An envelope stays in force until it is replaced or withdrawn,
   whatever changes in the guest. It names executables by path and not by content: nothing here
   notices a different binary at an approved path.
@@ -155,14 +161,16 @@ ambertheory-mcp envelope --withdraw release-notes
 Without root, in [`TaskEnvelopeTests`](../tests/AmberTheory.Tests/TaskEnvelopeTests.cs): the
 template's canonical text and digest; every way an envelope file is refused; admission inside and
 outside the envelope, with wildcards and with a remembered lease wider than the envelope; a stored
-envelope edited in the database, as the server and as the list read it; the command line, a review
+envelope whose text or hash was edited in the database, as the server and as the list read it; the
+command line, a review
 that creates nothing, an approval with a stale hash, and a file that is not a database; a fault
 below the store reported as an error and not as a refusal; a lease with no host rule, whose refused
 connection is counted and not named; and the whole loop through `run_task` - a narrow lease
 refused, the request that names what it lacked admitted, the lease remembered as what it used, and
 the same call run under it.
 
-Each of seventeen guards was removed in turn and a test failed for each.
+On the tree this was written on (2026-11-25), each of seventeen guards was removed in turn and a
+test failed for each. That exercise has not been repeated since the code was renamed.
 
 Under root, nothing yet. What a root run has to show is that a lease holding several executables
 and hostname rules is installed as written, that the guest's signed context carries the envelope's

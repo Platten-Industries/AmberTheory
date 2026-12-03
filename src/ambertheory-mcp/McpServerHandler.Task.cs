@@ -126,11 +126,14 @@ public partial class McpServerHandler
             ExecutionContext = new LeaseExecutionContext(envelope.TaskClass, envelope.Sha256, "local", "stdio", missionId.ToString("N")),
         };
 
-        // Durable before any effect, as an agent's admission is: no row, no run.
+        // Durable before any effect, as an agent's admission is: no row, no run. The row names the
+        // command and its arguments, as run_command's admission does: taskKey is only their hash, and
+        // a server that dies between the daemon starting the task and the execution row would
+        // otherwise leave a ledger that says something was admitted and cannot say what.
         await AppendScrubbedLogAsync(missionId, ledgerTool, "TASK_ADMITTED",
             JsonSerializer.Serialize(new
             {
-                taskClass, taskKey, envelopeSha256 = envelope.Sha256, templateSha256 = admitted.Template.Sha256,
+                taskClass, taskKey, command, args = argv, envelopeSha256 = envelope.Sha256, templateSha256 = admitted.Template.Sha256,
                 basis = admitted.Basis, template = admitted.Template.CanonicalJson,
             }), actor, ct);
 

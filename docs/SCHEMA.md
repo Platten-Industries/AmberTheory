@@ -391,8 +391,10 @@ know, a schema it does not speak, a file that is not root's, and one that group 
 What bounds a `run_task` lease ([TASK-ENVELOPES.md](TASK-ENVELOPES.md)), kept in the host's ledger
 database so that an approval and its ledger row commit in one transaction. Created by
 [`SqliteStorageContext`](../src/AmberTheory.Infrastructure.Data/SqliteStorageContext.cs), read and
-written only through [`TaskEnvelopeStore`](../src/AmberTheory.Host/TaskEnvelopeStore.cs). Nothing read
-from either table is trusted for being there.
+written only through [`TaskEnvelopeStore`](../src/AmberTheory.Host/TaskEnvelopeStore.cs). A row's text
+is checked again on every read, but the store does not consult the ledger: a writer of this database
+can put an envelope in force that no ledger row records ([TASK-ENVELOPES.md](TASK-ENVELOPES.md), *What
+stays open*).
 
 | Table | Columns | Written by |
 | --- | --- | --- |
@@ -400,8 +402,10 @@ from either table is trusted for being there.
 | `TaskTemplates` | `TaskKey` (primary key), `EnvelopeSha256`, `TemplateSha256`, `TemplateJson`, `LeaseId`, `RecordedAtUtc` | `run_task`, after a run it remembers. `TaskKey` is the SHA-256 of the envelope's hash, the task class, the command and its arguments, so nothing remembered under one envelope is read under another, and replacing or withdrawing an envelope deletes its rows. The newest 256 are kept per envelope. A remembered template goes through admission again every time it is used |
 
 `IDX_TaskTemplates_Envelope`, on `TaskTemplates(EnvelopeSha256, RecordedAtUtc)`, serves forgetting an
-envelope's templates and trimming them to the newest; every statement of the store is planned against
-the schema in [`StorageIndexTests`](../tests/AmberTheory.Tests/StorageIndexTests.cs).
+envelope's templates and trimming them to the newest. The store's five named statements are planned
+against the schema in [`StorageIndexTests`](../tests/AmberTheory.Tests/StorageIndexTests.cs); its inline
+ones (the read of one envelope's hash by primary key, the two upserts and the delete of one envelope)
+are not.
 
 ---
 

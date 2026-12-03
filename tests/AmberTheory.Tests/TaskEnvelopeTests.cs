@@ -323,7 +323,9 @@ public sealed class TaskEnvelopeTests : IDisposable
         Assert.Equal(Approver, row.OperatorIdentity);
         Assert.True(await ledger.VerifyLedgerIntegrityAsync());
 
-        // A row edited in the database is not an envelope anybody approved, whichever way it was edited.
+        // A row whose text and stored hash no longer agree is not an envelope anybody approved. Each
+        // edit below leaves them disagreeing. A row replaced whole, text and hash together, would
+        // read as in force: the store does not consult the ledger (TASK-ENVELOPES.md, What stays open).
         foreach (string edit in new[]
         {
             "UPDATE TaskEnvelopes SET EnvelopeJson = replace(EnvelopeJson, 'example.com', 'evil.example');",
@@ -684,6 +686,14 @@ public sealed class TaskEnvelopeTests : IDisposable
 
         // Admission is in the ledger before anything ran, and a refused run is not remembered.
         Assert.True(Array.IndexOf(rows.Actions, "TASK_ADMITTED") < Array.IndexOf(rows.Actions, "EXECUTED_LEASABLE_COMMAND"));
+        // That row says what was admitted to run, not only a hash of it: it is the only row there is
+        // if the server stops before the execution row.
+        using (var admission = JsonDocument.Parse(rows.Of("TASK_ADMITTED")[0]))
+        {
+            Assert.Equal("/usr/bin/curl", admission.RootElement.GetProperty("command").GetString());
+            Assert.Equal(argv, admission.RootElement.GetProperty("args").EnumerateArray().Select(argument => argument.GetString()).ToArray());
+        }
+
         Assert.Empty(rows.Of("TEMPLATE_REMEMBERED"));
 
         var second = await RunTaskAsync(handler, new { taskClass = "release-notes", command = "/usr/bin/curl", args = argv, allowedEgressHosts = new[] { "example.com", "pypi.org" } });

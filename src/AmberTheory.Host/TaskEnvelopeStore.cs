@@ -29,15 +29,16 @@ public sealed class EnvelopeNotInForceException(string message, Exception? inner
 /// <summary>
 /// The envelopes the operator approved, and the lease each task last ran under without a refusal.
 ///
-/// Two tables, two kinds of fact. An envelope row is a decision: it is written only by the approval
-/// command, in the same transaction as the ledger row that records it, so there is no envelope in
-/// force that the ledger does not know of. A remembered template is a measurement taken under one of
-/// those decisions. It is keyed by the task and the envelope's hash together, so replacing or
-/// withdrawing an envelope leaves every template remembered under it unreachable, and they are
-/// deleted with it.
+/// Two tables, two kinds of fact. An envelope row is a decision: the approval command writes it in
+/// the same transaction as the ledger row that records it, so an approval never exists without its
+/// ledger row. A remembered template is a measurement taken under one of those decisions. It is
+/// keyed by the task and the envelope's hash together, so replacing or withdrawing an envelope
+/// leaves every template remembered under it unreachable, and they are deleted with it.
 ///
-/// Nothing read from here is trusted for being here. An envelope is parsed and hashed again on every
-/// read, and a remembered template goes through admission like a request.
+/// A row's text is not trusted for being here: an envelope is parsed and hashed again on every read,
+/// and a remembered template goes through admission like a request. That catches a row whose text
+/// no longer matches the hash stored beside it. It does not consult the ledger: whoever can write
+/// this database can put a whole row in force, text and hash together, that no ledger row records.
 /// </summary>
 public sealed class TaskEnvelopeStore
 {
@@ -163,9 +164,10 @@ public sealed class TaskEnvelopeStore
     }
 
     /// <summary>
-    /// The envelope in force for a class, or null. A row that no longer hashes to what it says it is
-    /// throws <see cref="EnvelopeNotInForceException"/>: an envelope somebody edited in the database
-    /// is not one anybody approved. Anything else thrown here is a fault, not that verdict.
+    /// The envelope in force for a class, or null. A row whose text no longer hashes to the hash
+    /// stored beside it throws <see cref="EnvelopeNotInForceException"/>: an envelope whose text or
+    /// hash somebody edited is not one anybody approved. A row replaced whole, text and hash
+    /// together, is not caught here. Anything else thrown here is a fault, not that verdict.
     /// </summary>
     public LeaseEnvelope? Find(string taskClass)
     {
