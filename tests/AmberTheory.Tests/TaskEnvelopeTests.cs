@@ -19,12 +19,6 @@ namespace AmberTheory.Tests;
 /// about a task was measured and can widen nothing. The proxy and the daemon are stand-ins; that a
 /// real lease holds what it names is the daemon probe's to show, not this file's.
 /// </summary>
-// Runs with no other class beside it, in the suite's one serial collection, for what SQLite's
-// connection pools are: the whole process's. This class closes them to compare a database's bytes,
-// which checkpoints any other class's database under it; and a pool another class closes under one of
-// these queries makes it throw. Measured 2026-11-25, with one thread clearing the pools in a loop:
-// about 1 store read in 4,000 threw ObjectDisposedException. A full run failed here that way once.
-[Collection(SerialProcessSpawning.Name)]
 public sealed class TaskEnvelopeTests : IDisposable
 {
     private const string ReleaseNotes = """
@@ -54,7 +48,7 @@ public sealed class TaskEnvelopeTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_dir);
         try
         {
             Directory.Delete(_dir, recursive: true);
@@ -550,7 +544,8 @@ public sealed class TaskEnvelopeTests : IDisposable
     public async Task AReviewLooksAtAnExistingDatabaseWithoutChangingIt()
     {
         string db = Path.Combine(_dir, "older.db");
-        using (var older = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = db }.ToString()))
+        // Unpooled, like the command's own look at it: once each is done, nothing holds the file.
+        using (var older = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = db, Pooling = false }.ToString()))
         {
             older.Open();
             using var create = older.CreateCommand();
@@ -558,7 +553,6 @@ public sealed class TaskEnvelopeTests : IDisposable
             create.ExecuteNonQuery();
         }
 
-        SqliteConnection.ClearAllPools();
         byte[] before = File.ReadAllBytes(db);
         string file = Path.Combine(_dir, "release-notes.json");
         File.WriteAllText(file, ReleaseNotes);
@@ -569,9 +563,13 @@ public sealed class TaskEnvelopeTests : IDisposable
 
         Assert.Contains("No envelope is in force for this class.", said.ToString());
         Assert.Contains("No task envelope is in force", said.ToString());
-        SqliteConnection.ClearAllPools();
         Assert.Equal(before, File.ReadAllBytes(db));
         Assert.Equal(new[] { db }, Directory.GetFiles(_dir, "older.db*"));
+        // Nor is the file left held: it opens for whoever wants it to themselves, which one pooled
+        // connection of the look's would refuse.
+        using (new FileStream(db, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+        }
 
         // The same against a database this build made, which is in WAL mode: the envelope in force
         // is read, and the database's bytes are as they were. What SQLite may leave beside it is an
@@ -579,7 +577,7 @@ public sealed class TaskEnvelopeTests : IDisposable
         string current = Path.Combine(_dir, "current.db");
         var (_, store, ledger) = Database("current.db");
         await store.ApproveAsync(LeaseEnvelope.Parse(ReleaseNotes), Approver, ledger);
-        SqliteConnection.ClearAllPools();
+        SqliteStorageContext.ReleasePool(current);
         byte[] approved = File.ReadAllBytes(current);
 
         var read = new StringWriter();
@@ -587,7 +585,6 @@ public sealed class TaskEnvelopeTests : IDisposable
         Assert.Equal(0, await EnvelopeCommand.RunAsync(new McpServerCommand.Envelope(null, List: true), read, current, Approver));
         Assert.Contains("This envelope is already in force.", read.ToString());
         Assert.Contains("release-notes  sha256", read.ToString());
-        SqliteConnection.ClearAllPools();
         Assert.Equal(approved, File.ReadAllBytes(current));
     }
 
@@ -619,12 +616,9 @@ public sealed class TaskEnvelopeTests : IDisposable
             Assert.DoesNotContain("Approved", said.ToString());
         }
 
-        // The approval got as far as opening the file to write. SqliteStorageContext.CreateConnection
-        // does not close a connection whose first statement throws, so that handle goes with the
-        // collector and not with the call.
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        SqliteConnection.ClearAllPools();
+        // The approval got as far as opening the file to write, and the connection that found it
+        // was no database went back to this database's pool.
+        SqliteStorageContext.ReleasePool(db);
         Assert.Equal(before, File.ReadAllBytes(db));
     }
 

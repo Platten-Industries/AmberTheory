@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
 using AmberTheory.Host;
@@ -243,7 +242,7 @@ public sealed class RunRecordHostTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_dir);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }

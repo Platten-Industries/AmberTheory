@@ -64,7 +64,9 @@ public sealed class TaskEnvelopeStore
 
     private TaskEnvelopeStore(string readOnlyPath) => _open = () =>
     {
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = readOnlyPath, Mode = SqliteOpenMode.ReadOnly }.ToString());
+        // Unpooled, so no handle outlives the look: a review that left the file held would be the one
+        // thing it did to a database it says it does not change.
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = readOnlyPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
         connection.Open();
         return connection;
     };

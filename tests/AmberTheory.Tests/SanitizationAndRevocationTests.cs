@@ -152,7 +152,7 @@ public class SanitizationAndRevocationTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -217,7 +217,7 @@ public class SanitizationAndRevocationTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -279,7 +279,7 @@ public class SanitizationAndRevocationTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))

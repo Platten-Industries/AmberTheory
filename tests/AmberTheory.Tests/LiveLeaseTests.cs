@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core;
 using AmberTheory.Core.Enums;
 using AmberTheory.Core.Interfaces;
@@ -202,7 +201,7 @@ public sealed class LiveLeaseTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqlitePools.ReleaseUnder(dir);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             try { Directory.Delete(dir, recursive: true); } catch { /* the pool may still hold the db */ }
@@ -408,7 +407,7 @@ public sealed class LiveLeaseTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqlitePools.ReleaseUnder(dir);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             try { Directory.Delete(dir, recursive: true); } catch { /* the pool may still hold the db */ }

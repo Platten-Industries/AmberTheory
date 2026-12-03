@@ -89,7 +89,7 @@ public class RevocationDurabilityTests
 
     private static void Delete(string dbPath)
     {
-        SqliteConnection.ClearAllPools();
+        SqliteStorageContext.ReleasePool(dbPath);
         try { File.Delete(dbPath); } catch { /* the pool may still hold it; the temp folder is swept anyway */ }
     }
 

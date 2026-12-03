@@ -44,10 +44,10 @@ internal static class ManagedLedgerAudit
 
         byte[] key = LedgerKeyFile.Read(Path.Combine(stateDirectory, "ledger.key"));
         string directory = Path.Combine(Path.GetTempPath(), "ambertheory-ledger-audit-" + Guid.NewGuid().ToString("N"));
+        string snapshot = Path.Combine(directory, "ledger.db");
         try
         {
             Directory.CreateDirectory(directory);
-            string snapshot = Path.Combine(directory, "ledger.db");
             // SQLite's own backup from a read-only handle: the service may be writing, a file copy can
             // miss its write-ahead log, and nothing here may open the service's database for write.
             using (var source = Open(Path.Combine(stateDirectory, "ledger.db"), SqliteOpenMode.ReadOnly))
@@ -100,10 +100,12 @@ internal static class ManagedLedgerAudit
         finally
         {
             CryptographicOperations.ZeroMemory(key);
-            // The snapshot's pooled handles must close before its directory can go. Removal is best
-            // effort: the copy sits in the elevated auditor's own temp directory, and a leftover file
-            // must not turn a measured verdict into an exception.
-            SqliteConnection.ClearAllPools();
+            // The snapshot's pooled handles must close before its directory can go, and the snapshot's
+            // only: the driver's pools are the whole process's, and emptying all of them closes
+            // connections that whatever else is running here is in the middle of using. Removal is
+            // best effort: the copy sits in the elevated auditor's own temp directory, and a leftover
+            // file must not turn a measured verdict into an exception.
+            SqliteStorageContext.ReleasePool(snapshot);
             try { if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }

@@ -7,7 +7,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
@@ -39,7 +38,7 @@ public class McpRunRecordTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqliteStorageContext.ReleasePool(_dbPath);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         try { File.Delete(_dbPath); } catch (IOException) { }

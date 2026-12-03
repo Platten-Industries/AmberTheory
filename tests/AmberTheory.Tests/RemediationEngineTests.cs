@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Enums;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
@@ -67,7 +66,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -129,7 +128,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -185,7 +184,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -242,7 +241,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -300,7 +299,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -356,7 +355,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -411,7 +410,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -531,7 +530,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -596,7 +595,7 @@ public class RemediationEngineTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))

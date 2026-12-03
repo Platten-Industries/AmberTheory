@@ -25,7 +25,7 @@ public sealed class StorageIndexTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_dir);
         try
         {
             Directory.Delete(_dir, recursive: true);
@@ -76,7 +76,8 @@ public sealed class StorageIndexTests : IDisposable
     public void ADatabaseOlderThanTheRedactionColumns_OpensAndGainsItsIndexes()
     {
         string path = Path.Combine(_dir, "old.db");
-        using (var old = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString()))
+        // Unpooled, so nothing of this connection is left on the file when the context opens it.
+        using (var old = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
         {
             old.Open();
             using var cmd = old.CreateCommand();
@@ -91,7 +92,6 @@ public sealed class StorageIndexTests : IDisposable
                 VALUES ('2026-01-01T00:00:00.0000000Z', 'm', 't', 'A', 'd', 'o', 'p', 'e');";
             cmd.ExecuteNonQuery();
         }
-        SqliteConnection.ClearAllPools();
 
         var context = new SqliteStorageContext(path);
 

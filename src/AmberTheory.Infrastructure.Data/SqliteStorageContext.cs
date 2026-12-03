@@ -32,16 +32,38 @@ public sealed class SqliteStorageContext
             Directory.CreateDirectory(dir);
         }
 
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = path,
-            Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared
-        };
-
-        _connectionString = builder.ToString();
+        _connectionString = ConnectionStringFor(path);
         DatabasePath = path;
         InitializeDatabase();
+    }
+
+    // Spelled in one place, because the driver finds a database's pool by its connection string:
+    // ReleasePool has to name the very pool this constructor's connections go into.
+    private static string ConnectionStringFor(string path) => new SqliteConnectionStringBuilder
+    {
+        DataSource = path,
+        Mode = SqliteOpenMode.ReadWriteCreate,
+        Cache = SqliteCacheMode.Shared
+    }.ToString();
+
+    /// <summary>
+    /// Closes the idle pooled connections of the database at <paramref name="dbPath"/>, and of no
+    /// other, so that its file can be deleted, replaced or compared byte for byte.
+    ///
+    /// The driver's pools belong to the process, and its ClearAllPools empties every one of them. A
+    /// query another thread has in flight on another database then throws ObjectDisposedException
+    /// (measured 2026-11-25: 13 of 53,243 reads, with one thread clearing in a loop), and a database
+    /// whose last idle connection is closed for it has its write-ahead log checkpointed under
+    /// whoever was using it. Only the caller knows which database it has finished with, so that is
+    /// the one it names. The path is spelled as the constructor was given it.
+    /// </summary>
+    public static void ReleasePool(string dbPath)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(dbPath);
+
+        // Never opened: the object is only how the driver is told which pool is meant.
+        using var named = new SqliteConnection(ConnectionStringFor(dbPath));
+        SqliteConnection.ClearPool(named);
     }
 
     /// <summary>
@@ -68,10 +90,22 @@ public sealed class SqliteStorageContext
         // first REFERENCES anyone writes is enforced, where SQLite's default would ignore it. The
         // audit ledger must never gain one: it records tool calls and brain sessions that have no
         // Missions row, and a cascading delete would cut links out of the hash chain.
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;";
-        cmd.ExecuteNonQuery();
+        try
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText =
+                "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;";
+            cmd.ExecuteNonQuery();
+        }
+        catch
+        {
+            // Not handed out, so nobody else will close it. A file that is not a database is found
+            // out here, by the first statement, with the file already open: left as it was, this
+            // connection held the file until the collector reached it. Disposed, it goes back to
+            // this database's pool, which is where ReleasePool finds it.
+            conn.Dispose();
+            throw;
+        }
 
         return conn;
     }

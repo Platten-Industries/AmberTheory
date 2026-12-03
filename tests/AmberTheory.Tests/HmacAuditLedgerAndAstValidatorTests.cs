@@ -29,6 +29,8 @@ public class HmacAuditLedgerAndAstValidatorTests : IDisposable
 
     public void Dispose()
     {
+        // Its pooled connections hold the file until they are released; nothing else closes them.
+        SqliteStorageContext.ReleasePool(_tempDbPath);
         if (File.Exists(_tempDbPath))
         {
             try { File.Delete(_tempDbPath); } catch { }

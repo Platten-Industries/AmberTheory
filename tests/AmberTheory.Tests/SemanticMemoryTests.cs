@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Infrastructure.Data;
 using AmberTheory.Infrastructure.Data.Vector;
 using Xunit;
@@ -69,7 +68,7 @@ public class SemanticMemoryTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
 

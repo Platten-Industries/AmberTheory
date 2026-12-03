@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Host;
 using AmberTheory.Infrastructure.Data;
 using AmberTheory.Infrastructure.Data.Audit;
@@ -38,7 +37,7 @@ public sealed class LedgerKeyingTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_dir);
         try
         {
             Directory.Delete(_dir, recursive: true);

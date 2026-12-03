@@ -6,7 +6,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
 using AmberTheory.Infrastructure.Data;
@@ -39,7 +38,7 @@ public class RunRecordLedgerAgreementTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_dir);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         foreach (string db in _dbs)

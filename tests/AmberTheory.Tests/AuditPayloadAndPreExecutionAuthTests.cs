@@ -38,6 +38,8 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
 
     public void Dispose()
     {
+        // Its pooled connections hold the file until they are released; nothing else closes them.
+        SqliteStorageContext.ReleasePool(_dbPath);
         if (File.Exists(_dbPath))
         {
             try { File.Delete(_dbPath); } catch { }

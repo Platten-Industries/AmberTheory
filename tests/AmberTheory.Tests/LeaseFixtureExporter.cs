@@ -62,7 +62,8 @@ internal static class LeaseFixtureExporter
             .ToHashSet();
 
         var written = new List<string>();
-        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly }.ToString());
+        // Unpooled: an export is a look, and no handle of it stays on the database when it is done.
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
         await using (connection)
         {
             await connection.OpenAsync();
