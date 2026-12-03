@@ -1035,6 +1035,22 @@ public partial class McpServerHandler
                 outputSb.AppendLine(omitted);
         }
 
+        // What the lease lacked, on the one path where the caller wrote the request and can write
+        // another. A template's lease is the operator's to widen, so its caller is told what was
+        // refused and not what to ask for. Outside the delimited block: these are AmberTheory's lines.
+        var refused = approvedLease is null ? LeaseRefusalProfile.From(execResult.Lease, violations) : null;
+        if (refused is { IsEmpty: false })
+        {
+            outputSb.AppendLine("\n[AMBERTHEORY REFUSAL PROFILE] what this lease was refused, as the guest reported it. " +
+                                "Every name below was chosen by the leased process: it records an attempt, not a need.");
+            foreach (string line in refused.Describe(_egressPolicy))
+            {
+                outputSb.AppendLine(Scrub("  " + line, facts));
+            }
+
+            outputSb.AppendLine("  A run stops at its first refusal on each path, so a wider lease may still be refused something this run never reached.");
+        }
+
         outputSb.AppendLine($"[Process Exited with code {execResult.ExitCode}]");
         if (approvedLease is not null)
             outputSb.AppendLine(JsonSerializer.Serialize(new { agentLease = execResult.Lease }));
@@ -1047,6 +1063,20 @@ public partial class McpServerHandler
             $"Command='{command}' Args='{argumentsForLog}' ExitCode={execResult.ExitCode} Violations={violations.Total}",
             actor,
             ct);
+
+        if (refused is { IsEmpty: false })
+        {
+            // A row of its own, so the record of a refused run says what was lacked without a reader
+            // parsing the tool's text. It is an account of attempts, and nothing reads it as a grant:
+            // the request that follows it is judged by the egress policy above like any other.
+            await AppendScrubbedLogAsync(
+                missionId,
+                ledgerTool,
+                "LEASE_REFUSAL_PROFILE",
+                JsonSerializer.Serialize(new { Profile = refused, HostRulesInsideOperatorPolicy = refused.HostRulesInside(_egressPolicy) }),
+                actor,
+                ct);
+        }
 
         facts.TemplateSha256 = LeaseRunFacts.HashLease(lease);
         facts.DeclaredEgress = allowNetwork
