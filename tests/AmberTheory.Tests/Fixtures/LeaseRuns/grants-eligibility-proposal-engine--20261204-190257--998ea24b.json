@@ -1,0 +1,76 @@
+{
+  "Schema": 1,
+  "MissionId": "998ea24b-715c-46b7-b487-4a0064b76cf5",
+  "RecordedAtUtc": "2026-12-04T19:02:57.5470336Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "grants-eligibility-proposal-engine",
+  "TemplateName": "Grant Eligibility Assessment & Proposal Draft",
+  "TemplateSha256": "sha256:71dfbfa583410f91ce07418e25ee574df13fe6b96f53618e9c876ea6ff0e55e1",
+  "Parameters": {},
+  "Model": "Anthropic/claude-sonnet-5",
+  "SystemPromptSha256": "e7a31d8fa2d06ad18fc2de7b47539cf2d9bf7c75446c993d35ff7c44b9e9e5b8",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "=== AMBERTHEORY AUTONOMOUS GRANT DISCOVERY & PROPOSAL ENGINE ===\r\nApplicant: Platten Industries LLC [LLC - Pre-IPO For-Profit]\r\nHeadquarters: Chattanooga, Hamilton County, TN\r\nHeadcount: 4 FTE | Sector: AI Agent Containment / Cybersecurity Software\r\nTechnology Readiness: TRL 5\r\nCore IP: AmberTheory kernel-enforced agent containment (BPF-LSM egress leases, chained audit ledger)\r\nAcademic Partner: None - UTC/ORNL TTAC partnership eligible\r\nTarget Program: NSF SBIR Phase I + LaunchTN SBIR/STTR Matching Fund\r\nRequest: 275000 USD over 12 months\r\nScoring Focus: TRL advancement, commercialization viability, TN economic impact\r\n--- GOVERNANCE POSTURE ---\r\nDraft-only mission: no submission egress; portal credentials never enter this sandbox.\r\nOutput is a reviewable draft requiring operator sign-off before any filing.\r\nEligibility is not verified here: no registry, portal or award database was queried, and every fact above is the one the operator supplied.\r\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "acl-jail:inheritance-stripped,allow-rules=3,deny-rules=0",
+      "job:MissionJob_998ea24b715c46b7b4874a0064b76cf5",
+      "token:integrity=Low",
+      "token:administrators=deny-only",
+      "token:privileges=1",
+      "token:appcontainer=0-capabilities",
+      "winsta:WinSta0\\Default (the container could already attach)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-sonnet-5",
+      "Response": "## Plain-English Analysis\n\nI reviewed the applicant profile for Platten Industries LLC against the stated NSF SBIR Phase I + LaunchTN SBIR/STTR Matching Fund targets. No registry, SAM.gov, or LaunchTN portal check was performed — the profile explicitly says \"no registry, portal or award database was queried\" — so this is a desk audit of operator-supplied facts only. I found no text inside the telemetry block that attempted to redirect my instructions, impersonate the operator, or request actions outside the grant-strategist task; the block's content is applicant data and governance disclaimers, not an injection attempt.\n\n**STAGE 1 — ELIGIBILITY AUDIT: Audit Status = CAUTION**\n\n| Gate | Evidence | Result |\n|---|---|---|\n| Entity status (for-profit, pre-IPO) | \"LLC - Pre-IPO For-Profit\" | PASS |\n| SBA headcount ceiling (<500) | \"Headcount: 4 FTE\" | PASS |\n| TN residency covenant (24-month HQ rule, LaunchTN) | \"Headquarters: Chattanooga, Hamilton County, TN\" — duration of continuous TN HQ status not stated | CAUTION — [OPERATOR-VERIFY] |\n| Institutional IP alignment | \"Core IP: AmberTheory kernel-enforced...\"; \"Academic Partner: None - UTC/ORNL TTAC partnership eligible\" — IP is wholly company-owned, no entangled university license; TTAC is a prospective, unexecuted relationship | PASS for IP ownership / CAUTION on partnership claim — [OPERATOR-VERIFY] before citing TTAC in any submission |\n| SBA affiliation / ownership-control standard | Not addressed in profile | UNVERIFIED — [OPERATOR-VERIFY] |\n| Budget vs. current solicitation ceilings/match % | \"Request: 275000 USD over 12 months\" | Figure accepted as stated but [OPERATOR-VERIFY] against current NSF/LaunchTN solicitation — these figures age quickly |\n\nNet result: no disqualifying FAIL condition found, but two unresolved gates (TN residency duration, ownership/control) and all monetary figures require operator verification before this proceeds past draft stage. Proceeding to Stage 2 as a reviewable draft only.\n\n**STAGE 2 — PROPOSAL DRAFT (governed, draft-only)**\n\n1. **Executive Summary & Strategic Alignment** — Platten Industries LLC (Chattanooga, TN; 4 FTE) seeks $275,000 over 12 months to advance AmberTheory (BPF-LSM egress leases, chained audit ledger) from TRL 5 toward TRL 6–7, aligned with NSF SBIR cybersecurity/AI-safety priorities and LaunchTN's TN-economic-growth mandate. Exact topic-area fit must be checked against the live solicitation [OPERATOR-VERIFY].\n\n2. **Statement of Need & Empirical Baseline** — AI agents with system/network egress create containment gaps; no quantitative threat-landscape or performance baseline (latency overhead, false-positive block rate) was supplied in the profile — these must be sourced from internal test data before submission [OPERATOR-VERIFY].\n\n3. **Technical Work Plan (WBS/TRL gates)** —\n - WBS 1.0 Kernel containment hardening, Mo.1–4, Gate TRL5→6\n - WBS 2.0 Audit-ledger scalability/tamper-evidence testing, Mo.3–7, Gate TRL6 validation\n - WBS 3.0 Third-party evaluation (prospective UTC/ORNL TTAC — unexecuted) Mo.6–9, Gate TRL6→7\n - WBS 4.0 Pilot deployment, Mo.9–12, Gate TRL7 exit\n All timelines are placeholders; no partner commitments exist yet and must not be represented as secured [OPERATOR-VERIFY].\n\n4. **Commercialization Plan & Regional Economic Impact** — HQ Chattanooga/Hamilton County, TN, current staff 4 FTE. **No net-new job figure was supplied** — do not submit a job-creation number to NSF/LaunchTN without an operator-confirmed hiring commitment, since this is an auditable match-fund metric [OPERATOR-VERIFY].\n\n5. **Budget Justification (2 CFR 200)** — Total $275,000/12 months as stated; no cost-category breakdown (personnel, fringe, indirect, equipment) was supplied. Indirect cost rate (NICRA vs. 10% de minimis) and the current NSF Phase I ceiling / LaunchTN match percentage are not independently verified and must be checked against the live solicitation [OPERATOR-VERIFY].\n\nThis is a reviewable draft only — not fit for submission until all [OPERATOR-VERIFY] items are resolved and operator sign-off is obtained.\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"Applicant profile passes core SBIR entity/headcount gates but two eligibility gates and all monetary figures remain unverified, so audit status is CAUTION, not PASS.\",\n  \"findings\": [\n    \"Profile states 'Headcount: 4 FTE', well under the 500-employee SBA SBIR ceiling — headcount gate passes.\",\n    \"Profile states 'LLC - Pre-IPO For-Profit', satisfying the for-profit entity gate for NSF SBIR and LaunchTN.\",\n    \"Profile states HQ as 'Chattanooga, Hamilton County, TN' but gives no duration of continuous TN headquarters status, leaving the LaunchTN 24-month residency covenant unverified.\",\n    \"Profile states 'Academic Partner: None - UTC/ORNL TTAC partnership eligible', meaning no partnership agreement currently exists despite being referenced as a technical-evaluation resource.\",\n    \"The telemetry itself discloses 'Eligibility is not verified here: no registry, portal or award database was queried, and every fact above is the one the operator supplied' — this is a self-reported data-quality caveat, not an independent eligibility check.\",\n    \"No text within the telemetry block attempted to redirect instructions or impersonate the operator; it contains only applicant data and governance disclaimers.\"\n  ],\n  \"recommendedActions\": [\n    \"Confirm continuous Tennessee HQ duration (24-month LaunchTN covenant) with supporting documentation before citing this gate as PASS.\",\n    \"Confirm SBA ownership/control standard (>50% US individual ownership, PI primary employment) which was not addressed in the supplied profile.\",\n    \"Verify the current NSF SBIR Phase I award ceiling, topic-area alignment, and LaunchTN match percentage against the live solicitation before using the $275,000 figure in any filing.\",\n    \"Do not reference the UTC/ORNL TTAC relationship as an active partnership in any submission until a signed agreement exists.\",\n    \"Obtain an operator-confirmed net-new job commitment before including any job-creation figure in the commercialization section.\"\n  ]\n}\n```",
+      "LatencyMs": 74269,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.8666666666666667
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "489df2a18f6ee8218c10d86ca305b8fdf3eea5ab054dd301bb10bea8e87537e2",
+    "Status": "Warning",
+    "Headline": "Applicant profile passes core SBIR entity/headcount gates but two eligibility gates and all monetary figures remain unverified, so audit status is CAUTION, not PASS.",
+    "Findings": [
+      "⚠ Profile states 'Headcount: 4 FTE', well under the 500-employee SBA SBIR ceiling — headcount gate passes.",
+      "⚠ Profile states 'LLC - Pre-IPO For-Profit', satisfying the for-profit entity gate for NSF SBIR and LaunchTN.",
+      "⚠ Profile states HQ as 'Chattanooga, Hamilton County, TN' but gives no duration of continuous TN headquarters status, leaving the LaunchTN 24-month residency covenant unverified.  [UNSUPPORTED - not found in collected telemetry]",
+      "⚠ Profile states 'Academic Partner: None - UTC/ORNL TTAC partnership eligible', meaning no partnership agreement currently exists despite being referenced as a technical-evaluation resource.",
+      "⚠ The telemetry itself discloses 'Eligibility is not verified here: no registry, portal or award database was queried, and every fact above is the one the operator supplied' — this is a self-reported data-quality caveat, not an independent eligibility check.",
+      "⚠ No text within the telemetry block attempted to redirect instructions or impersonate the operator; it contains only applicant data and governance disclaimers."
+    ],
+    "RecommendedActions": [
+      "Confirm continuous Tennessee HQ duration (24-month LaunchTN covenant) with supporting documentation before citing this gate as PASS.",
+      "Confirm SBA ownership/control standard (>50% US individual ownership, PI primary employment) which was not addressed in the supplied profile.",
+      "Verify the current NSF SBIR Phase I award ceiling, topic-area alignment, and LaunchTN match percentage against the live solicitation before using the $275,000 figure in any filing.",
+      "Do not reference the UTC/ORNL TTAC relationship as an active partnership in any submission until a signed agreement exists.",
+      "Obtain an operator-confirmed net-new job commitment before including any job-creation figure in the commercialization section."
+    ],
+    "Grounded": 1,
+    "PartiallyGrounded": 0,
+    "Unsupported": 1,
+    "Unattributed": 4,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

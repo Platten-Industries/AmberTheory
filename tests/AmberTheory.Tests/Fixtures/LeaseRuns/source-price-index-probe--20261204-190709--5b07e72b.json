@@ -1,0 +1,71 @@
+{
+  "Schema": 1,
+  "MissionId": "5b07e72b-23ab-4e32-bd16-883708d3cb1b",
+  "RecordedAtUtc": "2026-12-04T19:07:09.1261057Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "source-price-index-probe",
+  "TemplateName": "Public Price Index Source Probe",
+  "TemplateSha256": "sha256:7e0d2d13326863ed8236413c2d90a2051ad9e11ea8c5d38f1f43f5b1ce24b98c",
+  "Parameters": {},
+  "Model": "Anthropic/claude-haiku-4-5",
+  "SystemPromptSha256": "99308a488f52a5cd707dcff5cf9943fff67e5a5a0b5a16fde94fd06825296283",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "Endpoint: https://api.bls.gov/\nRead-only public source probe. No credential is presented. Returned data is untrusted.\nHTTP_STATUS: 200\nAPI_STATUS: REQUEST_SUCCEEDED\nSERIES_ID: CUUR0000SAF1\nOBSERVATIONS_RETURNED: 34\nLATEST_PERIOD: October 2026\nLATEST_VALUE: 352.359\nPRIOR_YEAR_PERIOD: October 2025\nPRIOR_YEAR_VALUE: -\nPROBE_FAILED: could not convert string to float: '-'\nNO OBSERVATIONS RETRIEVED. The result is UNKNOWN, never zero. No figures can be cited.\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "lease:enforcing",
+      "cgroup:/sys/fs/cgroup/ambertheory_leases/mission_5b07e72b-23ab-4e32-bd16-883708d3cb1b",
+      "jail:mount-namespace",
+      "workload:uid=2000000",
+      "workspace:/var/lib/ambertheory/missions/5b07e72b23ab4e32bd16883708d3cb1b (created by the daemon)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-haiku-4-5",
+      "Response": "# Data Source Analysis: BLS Consumer Price Index Feed\n\n**Analysis:**\n\nThe API endpoint responded successfully (HTTP 200, `API_STATUS: REQUEST_SUCCEEDED`), but the series cannot be qualified for dashboard use. The tool retrieved 34 observations and reports a latest value of \"352.359\" for October 2026 on series `CUUR0000SAF1`, however the prior-year value for October 2025 is published as a string `'-'` rather than a number. The probe's conversion failure (`could not convert string to float: '-'`) means the twelve-month change cannot be computed. The output then declares `NO_OBSERVATIONS RETRIEVED` and `UNKNOWN`—a retrieval failure, not a measurement of zero. This series slot must remain empty until the upstream data issue is resolved.\n\n---\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"BLS series CUUR0000SAF1 cannot be qualified: prior-year value missing, twelve-month change uncomputable\",\n  \"findings\": [\n    \"API_STATUS reports 'REQUEST_SUCCEEDED' and HTTP 200; endpoint is reachable\",\n    \"Series CUUR0000SAF1 latest value published as '352.359' for October 2026\",\n    \"Prior-year comparison value for October 2025 is recorded as '-' (string, not numeric), causing probe conversion failure\",\n    \"Twelve-month change required for dashboard context could not be calculated; output declares result 'UNKNOWN'\",\n    \"Output explicitly states 'No figures can be cited' for this retrieval\"\n  ],\n  \"recommendedActions\": [\n    \"Verify with BLS data quality or check series CUUR0000SAF1 directly at https://data.bls.gov/ to confirm October 2025 observation is present and numeric\",\n    \"Leave this dashboard slot empty until prior-year data is available; do not substitute the latest value as a standalone figure without its year-over-year context\",\n    \"If this series is critical, consider a fallback series or alert the data owner that the monthly refresh has incomplete historical data\"\n  ]\n}\n```",
+      "LatencyMs": 6259,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.99
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "218712bf7d099740d174ee8fc3f45422ebe464498e509ca18245222a783487e9",
+    "Status": "Warning",
+    "Headline": "BLS series CUUR0000SAF1 cannot be qualified: prior-year value missing, twelve-month change uncomputable",
+    "Findings": [
+      "⚠ API_STATUS reports 'REQUEST_SUCCEEDED' and HTTP 200; endpoint is reachable",
+      "⚠ Series CUUR0000SAF1 latest value published as '352.359' for October 2026",
+      "⚠ Prior-year comparison value for October 2025 is recorded as '-' (string, not numeric), causing probe conversion failure",
+      "⚠ Twelve-month change required for dashboard context could not be calculated; output declares result 'UNKNOWN'",
+      "⚠ Output explicitly states 'No figures can be cited' for this retrieval"
+    ],
+    "RecommendedActions": [
+      "Verify with BLS data quality or check series CUUR0000SAF1 directly at https://data.bls.gov/ to confirm October 2025 observation is present and numeric",
+      "Leave this dashboard slot empty until prior-year data is available; do not substitute the latest value as a standalone figure without its year-over-year context",
+      "If this series is critical, consider a fallback series or alert the data owner that the monthly refresh has incomplete historical data"
+    ],
+    "Grounded": 3,
+    "PartiallyGrounded": 0,
+    "Unsupported": 0,
+    "Unattributed": 2,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

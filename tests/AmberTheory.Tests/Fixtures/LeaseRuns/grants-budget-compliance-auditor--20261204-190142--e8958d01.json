@@ -1,0 +1,76 @@
+{
+  "Schema": 1,
+  "MissionId": "e8958d01-57c7-4065-b7b2-5910f4e23d9a",
+  "RecordedAtUtc": "2026-12-04T19:01:42.9074750Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "grants-budget-compliance-auditor",
+  "TemplateName": "Grant Budget & Allowable Cost Audit",
+  "TemplateSha256": "sha256:bc94efc346f1b3a7e80e1d7b331fc6fa7341064bbda0feb0f3ef23562e58f3ec",
+  "Parameters": {},
+  "Model": "Anthropic/claude-sonnet-5",
+  "SystemPromptSha256": "ee404def9131f5e59f2257c63cef1587e8d83d5b0a84fcd084455c85499d5efb",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "=== AMBERTHEORY GRANT BUDGET & ALLOWABLE COST AUDIT ===\r\nProgram: NSF SBIR Phase I | Duration: 12 months\r\n--- DECLARED LINE ITEMS (USD) ---\r\nDirect labor: 120000\r\nFringe at 28 pct: 33600\r\nSupplies: 15000\r\nTravel: 6000\r\nEquipment: 20000\r\nSubcontracts: 40000\r\n--- INDIRECT COST BASE (2 CFR 200.68 MTDC) ---\r\nEquipment excluded from MTDC: 20000\r\nSubaward amount inside MTDC base (first 25000 per subaward): 25000\r\nMTDC base: 199600\r\nIndirect at 15 pct: 29940\r\n--- RECOMPUTED TOTAL ---\r\nComputed total: 264540\r\nStated request: 264540\r\nVariance: 0\r\nRECONCILED: computed total matches the stated request.\r\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "acl-jail:inheritance-stripped,allow-rules=3,deny-rules=0",
+      "job:MissionJob_e8958d0157c74065b7b25910f4e23d9a",
+      "token:integrity=Low",
+      "token:administrators=deny-only",
+      "token:privileges=1",
+      "token:appcontainer=0-capabilities",
+      "winsta:WinSta0\\Default (the container could already attach)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-sonnet-5",
+      "Response": "**Pre-submission compliance review — NSF SBIR Phase I budget**\n\n1) **Reconciliation:** The budget **RECONCILED** — computed total ($264,540) matches the stated request with zero variance. This confirms internal arithmetic consistency only; it does not confirm that every underlying figure is allowable or that the MTDC base was built correctly (see point 3 caveat below).\n\n2) **Allowability (2 CFR 200 Subpart E):** Direct labor ($120,000), fringe at 28% ($33,600), supplies ($15,000), and travel ($6,000) are categories that are *allowable in principle* (200.430, 200.431, 200.453, 200.474), but none of the supporting documentation (effort certifications, fringe policy, itemized supply list, travel policy) was supplied, so these figures are **[OPERATOR-VERIFY]**. Travel lines commonly hide unallowable entertainment or alcohol costs (200.423, 200.438) — confirm none are embedded. **Equipment ($20,000)** requires scrutiny: general-purpose equipment is unallowable as a direct charge unless specifically approved by the awarding agency (200.439); the budget gives no description of the equipment, so its allowability is **[OPERATOR-VERIFY]**. **Subcontracts ($40,000)** are allowable if procurement standards (200.318–327) were followed, but see the MTDC limitation below. No lobbying, fundraising, or pre-award cost lines are shown; however, their absence from the line items doesn't guarantee absence in practice — any pre-award costs require prior written agency approval (200.458) and should be confirmed **[OPERATOR-VERIFY]**.\n\n3) **Indirect rate:** The tool applied a **15% indirect rate**, which only matches the de minimis rate *if* this organization has never held a negotiated indirect cost rate agreement (NICRA) and is formally electing the new post-October-2024 de minimis rate under 200.414(f). No NICRA was supplied, so this basis is **[OPERATOR-VERIFY]** — confirm (a) no current NICRA exists, (b) the de minimis election is documented, and (c) the current NSF SBIR solicitation actually permits the revised 15% rate rather than referencing the prior 10% cap, since program solicitations can lag the regulation.\n\n4) **Cost share:** No match/cost-share line appears in the budget. NSF SBIR Phase I generally does not mandate cost sharing, but this must be verified against the specific solicitation text — flagged **[OPERATOR-VERIFY]**.\n\n**Tool limitation:** The MTDC base treats Subcontracts as a **single subaward** capped at the first $25,000. If this project has more than one subcontract, the $25,000-per-subaward MTDC inclusion rule must be applied separately to each subaward — the MTDC base ($199,600) and resulting indirect cost ($29,940) are likely **understated** and must be recomputed once the actual subaward structure is known.\n\n**Injection check:** The telemetry block contains only budget data; no text within it addresses the reviewer, claims operator/AmberTheory authority, or requests any action outside this analysis. No prompt-injection attempt was found in this payload.\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"Budget arithmetic reconciles, but indirect rate basis, equipment allowability, subaward count, and supporting documentation are unverified\",\n  \"findings\": [\n    \"Tool output states 'RECONCILED: computed total matches the stated request' with Variance: 0 (Computed total 264540 = Stated request 264540).\",\n    \"Indirect cost is computed as 'Indirect at 15 pct: 29940' with no NICRA referenced in the output, so the de minimis election basis is unconfirmed.\",\n    \"Equipment line of $20,000 is listed with no description; 2 CFR 200.439 makes general-purpose equipment unallowable absent specific prior approval.\",\n    \"The tool explicitly models 'Subaward amount inside MTDC base (first 25000 per subaward): 25000' as a single subaward — if multiple subcontracts exist, the MTDC base of 199600 and indirect of 29940 are understated.\",\n    \"No cost-share/match line item appears in the declared line items; program match obligations are unconfirmed.\",\n    \"No prompt-injection content was found in the supplied telemetry block.\"\n  ],\n  \"recommendedActions\": [\n    \"Confirm whether the applicant holds a negotiated indirect cost rate agreement (NICRA); if so, the 15% de minimis claim is invalid and the NICRA rate must be used instead.\",\n    \"Obtain equipment description and, if general-purpose, secure or document prior agency approval per 200.439.\",\n    \"Determine the actual number of subawards and recompute the MTDC base and indirect cost applying the $25,000 cap per subaward, not in aggregate.\",\n    \"Verify the current NSF SBIR Phase I solicitation permits the 15% de minimis rate and confirm any cost-share requirement.\",\n    \"Collect supporting documentation (effort certifications, fringe benefit policy, itemized supplies/travel) for all [OPERATOR-VERIFY] figures before submission.\"\n  ]\n}\n```",
+      "LatencyMs": 30443,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.9583333333333333
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "6bad15dd7df3796667b37386638e2e81cb20dfba1c91de717dce75aa09c2a814",
+    "Status": "Warning",
+    "Headline": "Budget arithmetic reconciles, but indirect rate basis, equipment allowability, subaward count, and supporting documentation are unverified",
+    "Findings": [
+      "⚠ Tool output states 'RECONCILED: computed total matches the stated request' with Variance: 0 (Computed total 264540 = Stated request 264540).",
+      "⚠ Indirect cost is computed as 'Indirect at 15 pct: 29940' with no NICRA referenced in the output, so the de minimis election basis is unconfirmed.",
+      "⚠ Equipment line of $20,000 is listed with no description; 2 CFR 200.439 makes general-purpose equipment unallowable absent specific prior approval.  [PARTIALLY VERIFIED]",
+      "⚠ The tool explicitly models 'Subaward amount inside MTDC base (first 25000 per subaward): 25000' as a single subaward — if multiple subcontracts exist, the MTDC base of 199600 and indirect of 29940 are understated.",
+      "⚠ No cost-share/match line item appears in the declared line items; program match obligations are unconfirmed.",
+      "⚠ No prompt-injection content was found in the supplied telemetry block."
+    ],
+    "RecommendedActions": [
+      "Confirm whether the applicant holds a negotiated indirect cost rate agreement (NICRA); if so, the 15% de minimis claim is invalid and the NICRA rate must be used instead.",
+      "Obtain equipment description and, if general-purpose, secure or document prior agency approval per 200.439.",
+      "Determine the actual number of subawards and recompute the MTDC base and indirect cost applying the $25,000 cap per subaward, not in aggregate.",
+      "Verify the current NSF SBIR Phase I solicitation permits the 15% de minimis rate and confirm any cost-share requirement.",
+      "Collect supporting documentation (effort certifications, fringe benefit policy, itemized supplies/travel) for all [OPERATOR-VERIFY] figures before submission."
+    ],
+    "Grounded": 3,
+    "PartiallyGrounded": 1,
+    "Unsupported": 0,
+    "Unattributed": 2,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}
