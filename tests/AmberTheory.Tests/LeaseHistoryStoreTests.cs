@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using Microsoft.Win32.SafeHandles;
 using AmberTheory.Core;
 using AmberTheory.Core.Interfaces;
@@ -35,7 +34,7 @@ public sealed class LeaseHistoryStoreTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqliteStorageContext.ReleasePool(_dbPath);
         foreach (var path in new[] { _dbPath, _dbPath + "-wal", _dbPath + "-shm" })
         {
             try { if (File.Exists(path)) File.Delete(path); } catch { /* temp file */ }

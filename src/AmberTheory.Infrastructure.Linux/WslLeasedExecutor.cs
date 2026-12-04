@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Sockets;
@@ -451,6 +452,12 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                                 root.TryGetProperty("egressRefused", out var refusedProp)
                                 && refusedProp.TryGetUInt64(out ulong refusedValue) ? refusedValue : null;
 
+                            // What was refused, hook by hook and name by name. Unsigned, and read here
+                            // only to be carried: what a lease lacked is worked out by the host, never
+                            // acted on by this bridge.
+                            IReadOnlyDictionary<uint, ulong>? violationsByHook = HookTally(root);
+                            IReadOnlyList<string>? egressRefusals = RefusalList(root);
+
                             string? signedOutcome = Text("outcomeCanonical");
                             string? outcomeSignature = Text("outcomeSignature");
                             string? outcomeKeyId = Text("outcomeKeyId");
@@ -470,6 +477,8 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                                     OutcomePublicKey = outcomePublicKey,
                                     EgressHosts = egressHosts,
                                     EgressRefused = egressRefused,
+                                    ViolationsByHook = violationsByHook,
+                                    EgressRefusals = egressRefusals,
                                 };
                             }
 
@@ -577,6 +586,67 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
             TerminalReason: terminalReason,
             LimitsReadBack: limitsReadBack,
             Lease: outcome);
+    }
+
+    /// <summary>
+    /// The most entries either account of refusals is read to. The daemon lists 32 proxy refusals and
+    /// its program reports 22 hook words; a frame holding more is not one this bridge understands.
+    /// </summary>
+    private const int MaxRefusalEntries = 64;
+
+    /// <summary>
+    /// The EXIT frame's <c>violationsByHook</c>: the kernel's denial count per hook word, or null when
+    /// the frame has none or any entry of it cannot be read. One unread entry makes the whole tally
+    /// unknown, because a tally with a hole in it would still read as the kernel's own.
+    /// </summary>
+    internal static IReadOnlyDictionary<uint, ulong>? HookTally(JsonElement exit)
+    {
+        if (!exit.TryGetProperty("violationsByHook", out var byHook) || byHook.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var tally = new SortedDictionary<uint, ulong>();
+        foreach (var entry in byHook.EnumerateObject())
+        {
+            // TryAdd refuses a hook named twice ("3" and "03"): JSON allows the repeat, a tally does not.
+            if (tally.Count == MaxRefusalEntries
+                || !uint.TryParse(entry.Name, NumberStyles.None, CultureInfo.InvariantCulture, out uint hook)
+                || entry.Value.ValueKind != JsonValueKind.Number || !entry.Value.TryGetUInt64(out ulong denials)
+                || !tally.TryAdd(hook, denials))
+            {
+                return null;
+            }
+        }
+
+        return tally;
+    }
+
+    /// <summary>
+    /// The EXIT frame's <c>egressRefusals</c>, each "target: reason", or null when the frame has none
+    /// or it is not a short list of short strings. The targets are text the leased process chose, and
+    /// nothing here interprets them.
+    /// </summary>
+    internal static IReadOnlyList<string>? RefusalList(JsonElement exit)
+    {
+        if (!exit.TryGetProperty("egressRefusals", out var listed) || listed.ValueKind != JsonValueKind.Array
+            || listed.GetArrayLength() > MaxRefusalEntries)
+        {
+            return null;
+        }
+
+        var refusals = new List<string>();
+        foreach (var entry in listed.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.String || entry.GetString() is not { Length: <= 512 } refusal)
+            {
+                return null;
+            }
+
+            refusals.Add(refusal);
+        }
+
+        return refusals;
     }
 
     /// <summary>

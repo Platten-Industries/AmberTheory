@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "LangGraph/LangChain tools that execute inside AmberTheory's kernel-contained substrate over MCP, inheriting Win32 job objects, WSL2 eBPF-LSM leases, DLP sanitization, and the SHA-256 chained audit ledger."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+# SPDX expression per PEP 639, read by setuptools from 77.0. The licence texts are not shipped in this
+# package yet: LICENSE-MIT and LICENSE-APACHE sit at the repository root, PEP 639's license-files cannot
+# reach outside this directory, so shipping them needs copies here.
+license = "MIT OR Apache-2.0"
 dependencies = [
     "mcp>=1.0.0",
     "langchain-core>=0.3.0",

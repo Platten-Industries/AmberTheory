@@ -5,7 +5,6 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core;
 using AmberTheory.Core.Models;
 using AmberTheory.Core.Replay;
@@ -247,7 +246,7 @@ public sealed class LeaseReplayTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqlitePools.ReleaseUnder(dir);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             try { Directory.Delete(dir, recursive: true); } catch { /* the pool may still hold the db */ }

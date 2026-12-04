@@ -9,6 +9,7 @@ it. That run belongs to the v1 proof run, not to this work.
 | Rule grammar, CONNECT and SNI parsing, address filter, the proxy end to end on loopback, the 64-host cap, port reuse | Tested without root | `native/ambertheory-agent/src/egress_proxy.rs`, module `tests` |
 | Ceiling `allowedEgressHosts`, the request field, the signed fields | Tested without root | `ceiling.rs`, `outcome.rs` and `egress_declaration_tests` in `main.rs` |
 | `ambertheory-mcp --egress-host`, `run_command`'s `allowedEgressHosts`, the receipt check | Tested without root | `EgressHostPolicyTests`, `McpServerTests` |
+| The refusal profile: `run_command` reads the EXIT frame's `egressRefusals` and `violationsByHook` and says which host the lease lacked | Tested without root, against stand-ins for the proxy and the daemon | `LeaseRefusalProfileTests` |
 | The daemon's request path: proxy started, map entry installed, environment set, record signed | **Not exercised.** It needs a root-owned ceiling to reach | none yet |
 | A leased tool reaching a real host; a direct connection refused; lease A refused lease B's port | **Not proven** | none yet |
 | The agent app profile | **Not measured** against Claude Code | none |
@@ -79,6 +80,11 @@ lease alone, and the proxy carries a connection only to a hostname the operator'
   list in the receipt is therefore complete by construction, never truncated.
 - The unsigned EXIT frame also lists each refusal with its reason, for the operator to read.
 - The C# receipt reader accepts the longer field set and stores both fields in the run record.
+- `run_command` turns that unsigned list into a refusal profile: each name the proxy refused for
+  being outside the lease, and whether the server's own `--egress-host` policy contains it. It is
+  printed below the tool's output and written to the ledger as a `LEASE_REFUSAL_PROFILE` row. It
+  grants nothing: a request that names one of those hosts is judged like any other, and a name is
+  offered only as one exact `host:port`, never as a wildcard. A template's caller gets no profile.
 
 ## The client profile
 

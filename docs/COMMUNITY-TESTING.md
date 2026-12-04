@@ -22,6 +22,8 @@ installs the compiled payload under Program Files. Its hash is
 supplied beside it. A candidate built on or after 2026-11-17 is signed by Platten Industries LLC
 (`packaging/evidence/first-signed-installer.json`); an earlier one is unsigned, and a checksum is
 not publisher authentication. Check the publisher Windows shows before you run it.
+A candidate built before the 2026-11-29 relicensing, including the signed one in that record,
+presents the GNU AGPL-3.0 it was built under instead (NOTICE).
 Installation does not create a Windows account, change certificate trust, select a default WSL
 distro, stop existing workloads, or remove WSL data on uninstall.
 

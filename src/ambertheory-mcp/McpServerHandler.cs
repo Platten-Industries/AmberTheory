@@ -28,13 +28,6 @@ public partial class McpServerHandler
     private readonly ICredentialSanitizer _credentialSanitizer;
     private readonly IDataLossPreventionSanitizer _dlpSanitizer;
     private readonly WslSubstrateHealthChecker _healthChecker;
-
-    /// <summary>
-    /// Set when this host was installed without a Linux lease (a Windows-only managed instance): the
-    /// reason get_substrate_health reports instead of probing for a daemon that was never installed.
-    /// </summary>
-    internal string? LinuxLeaseAbsent { get; init; }
-
     private readonly ILeaseExecutionEngine? _missionEngine;
     private readonly ILeaseRunRecordAssembler? _runRecords;
     private readonly RunRecordLedgerVerifier? _recordVerifier;
@@ -151,9 +144,11 @@ public partial class McpServerHandler
         IDataLossPreventionSanitizer? dlpSanitizer = null,
         AgentManifestApproval? agent = null,
         string? internalErrorLog = null,
+        TaskEnvelopeStore? taskEnvelopes = null,
         string? runRecordRoot = null)
     {
         _internalErrorLog = internalErrorLog;
+        _taskEnvelopes = taskEnvelopes;
         _runRecordRoot = Path.GetFullPath(runRecordRoot ?? AmberTheoryDataRoot.Layout.LeaseRunRecords);
         _runRecords = runRecords;
         _recordVerifier = recordVerifier;
@@ -379,6 +374,7 @@ public partial class McpServerHandler
                     ""required"": [""code""]
                 }")
             },
+            RunTaskTool(),
             new()
             {
                 Name = "fs_read",
@@ -654,6 +650,10 @@ public partial class McpServerHandler
                 toolResult = await ExecuteRunCodeAsync(args, ct);
                 break;
 
+            case "run_task":
+                toolResult = await ExecuteRunTaskAsync(args, actor, ct);
+                break;
+
             case "fs_read":
                 toolResult = await ExecuteFsReadAsync(args, ct);
                 break;
@@ -748,8 +748,12 @@ public partial class McpServerHandler
     /// The tool the caller named. run_code wraps its script and delegates here, and its rows used to
     /// land under run_command's name - a record that described a call nobody made.
     /// </param>
+    /// <param name="task">
+    /// Set by run_task alone: the envelope and template an admitted lease came from. Its caller wrote
+    /// the request, as run_command's does, so it is told what the lease lacked; an agent's is not.
+    /// </param>
     private async Task<McpToolCallResult> ExecuteRunCommandAsync(JsonElement args, CancellationToken ct,
-        string toolName = "run_command", LeaseSpec? approvedLease = null)
+        string toolName = "run_command", LeaseSpec? approvedLease = null, LeaseTask? task = null)
     {
         string ledgerTool = $"mcp-tool-{toolName}";
         var startedAtUtc = DateTimeOffset.UtcNow;
@@ -830,31 +834,6 @@ public partial class McpServerHandler
                 .Where(host => !string.IsNullOrWhiteSpace(host)).Select(host => host!).ToList();
         }
         var missionId = approvedLease?.LeaseId ?? Guid.NewGuid();
-
-        // A Windows-only install has no Linux lease to author. Refused here, the record says nothing ran
-        // and why; handed to an executor, it would read as a tool that ran in a guest and failed.
-        if (LinuxLeaseAbsent is { } absent)
-        {
-            string refusedActor = await ResolveActorAsync(ct);
-            await AppendScrubbedLogAsync(missionId, ledgerTool, "LINUX_LEASE_ABSENT", $"Command='{command}' | {absent}", refusedActor, ct);
-            var absentFacts = NewLeaseFacts(missionId, ledgerTool, refusedActor, startedAtUtc, command, argumentsForLog, workDir, timeoutSec);
-            absentFacts.TemplateSha256 = "none: the call was refused before a lease was authored";
-            absentFacts.WorkspacePath = null;
-            absentFacts.Substrate = "none: Windows-only install, no Linux lease";
-            absentFacts.OsDescription = "not applicable: nothing ran";
-            absentFacts.Admission = $"Refused: {absent}";
-            absentFacts.ExecutionState = "Refused";
-            absentFacts.TerminalReason = absent;
-            await SealLeaseFactsAsync(absentFacts);
-            return new McpToolCallResult
-            {
-                IsError = true,
-                Content = new List<McpContentItem>
-                {
-                    new() { Type = "text", Text = $"[LINUX_LEASE_ABSENT] {toolName} was refused before any lease was requested. {absent}" }
-                }
-            };
-        }
 
         // The network half of the lease is the operator's. allowNetwork and allowedEgressIps used to
         // go into it as sent, loopback filled in and 80 and 443 added for every address, so an agent
@@ -1035,9 +1014,40 @@ public partial class McpServerHandler
                 outputSb.AppendLine(omitted);
         }
 
+        // What the lease lacked, on the paths where the caller wrote the request and can write
+        // another: run_command, bounded by the operator's egress policy, and run_task, bounded by its
+        // envelope. An agent's lease is the operator's to widen, so its caller is told what was
+        // refused and not what to ask for. Outside the delimited block: these are AmberTheory's lines.
+        var refused = approvedLease is null || task is not null ? LeaseRefusalProfile.From(execResult.Lease, violations) : null;
+        string scope = task is null ? LeaseRefusalProfile.OperatorPolicy : TaskScope;
+        Func<string, bool> mayName = task is null ? LeaseRefusalProfile.InPolicy(_egressPolicy) : TaskMayName(task);
+        if (refused is { IsEmpty: false })
+        {
+            outputSb.AppendLine("\n[AMBERTHEORY REFUSAL PROFILE] what this lease was refused, as the guest reported it. " +
+                                "Every name below was chosen by the leased process: it records an attempt, not a need.");
+            foreach (string line in refused.Describe(scope, mayName))
+            {
+                outputSb.AppendLine(Scrub("  " + line, facts));
+            }
+
+            if (task is not null && TaskExecutablesNotHeld(task, refused) is { } notHeld)
+            {
+                outputSb.AppendLine("  " + notHeld);
+            }
+
+            if (task is not null && TaskNetworkNotHeld(task, refused) is { } noProxy)
+            {
+                outputSb.AppendLine("  " + noProxy);
+            }
+
+            outputSb.AppendLine("  A run stops at its first refusal on each path, so a wider lease may still be refused something this run never reached.");
+        }
+
         outputSb.AppendLine($"[Process Exited with code {execResult.ExitCode}]");
         if (approvedLease is not null)
-            outputSb.AppendLine(JsonSerializer.Serialize(new { agentLease = execResult.Lease }));
+            outputSb.AppendLine(task is null
+                ? JsonSerializer.Serialize(new { agentLease = execResult.Lease })
+                : JsonSerializer.Serialize(new { taskLease = execResult.Lease }));
 
         // Record flight recorder log in audit ledger
         await AppendScrubbedLogAsync(
@@ -1048,10 +1058,34 @@ public partial class McpServerHandler
             actor,
             ct);
 
-        facts.TemplateSha256 = LeaseRunFacts.HashLease(lease);
+        if (refused is { IsEmpty: false })
+        {
+            // A row of its own, so the record of a refused run says what was lacked without a reader
+            // parsing the tool's text. It is an account of attempts, and nothing reads it as a grant:
+            // the request that follows it is judged like any other, by the policy or envelope it names.
+            await AppendScrubbedLogAsync(
+                missionId,
+                ledgerTool,
+                "LEASE_REFUSAL_PROFILE",
+                JsonSerializer.Serialize(new { Profile = refused, Scope = scope, HostRulesInsideScope = refused.HostRulesInside(mayName) }),
+                actor,
+                ct);
+        }
+
+        // A task that was refused nothing it reached for is remembered under the lease it just had,
+        // so the same call next time starts from what is known to be enough.
+        if (task is not null && refused is not null
+            && await RememberIfSufficientAsync(task, missionId, ledgerTool, execResult, refused, actor, ct) is { } remembered)
+        {
+            outputSb.AppendLine(remembered);
+        }
+
+        // A task's template is named by a digest that is the same for every run of it; any other
+        // lease is named by its own envelope, mission and all, as it always was.
+        facts.TemplateSha256 = task is null ? LeaseRunFacts.HashLease(lease) : "sha256:" + task.Template.Sha256;
         facts.DeclaredEgress = allowNetwork
             ? lease.AllowedEgressHosts is { } declaredHosts
-                ? $"hosts {string.Join(",", declaredHosts)} through the lease's egress proxy (the operator's egress host policy, as far as the caller asked for it)"
+                ? $"hosts {string.Join(",", declaredHosts)} through the lease's egress proxy ({(task is null ? "the operator's egress host policy" : $"the envelope for task class {task.Envelope.TaskClass}, sha256:{task.Envelope.Sha256}")}, as far as the caller asked for it)"
                 : $"{string.Join(",", leaseAddresses)}:{string.Join(",", leasePorts)} (the operator's egress policy, as far as the caller asked for it)"
             : "none: the caller asked for no network";
         facts.NetworkDenialRequested = !allowNetwork;
@@ -1104,6 +1138,11 @@ public partial class McpServerHandler
         }
 
         await SealLeaseFactsAsync(facts);
+
+        if (task is not null)
+        {
+            outputSb.AppendLine(TaskLine(task));
+        }
 
         // Outside the delimited block, so it is AmberTheory's line and not the sandbox's. An agent that
         // gets this can ask for the bundle; without it the evidence exists and nothing points at it.
@@ -1526,10 +1565,7 @@ public partial class McpServerHandler
 
     private async Task<McpToolCallResult> ExecuteGetSubstrateHealthAsync(CancellationToken ct)
     {
-        // "Unreachable" would send an operator looking for a daemon this install never created.
-        var health = LinuxLeaseAbsent is { } absent
-            ? new WslSubstrateStatus(false, false, false, false, false, "None", 0, absent)
-            : await _healthChecker.CheckHealthAsync(ct);
+        var health = await _healthChecker.CheckHealthAsync(ct);
         var json = JsonSerializer.Serialize(health, new JsonSerializerOptions { WriteIndented = true });
 
         // A daemon that answers but enforces nothing is not a healthy substrate. Reporting only on

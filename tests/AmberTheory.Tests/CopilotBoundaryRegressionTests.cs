@@ -134,7 +134,7 @@ public sealed class CopilotBoundaryRegressionTests : IDisposable
     public void Dispose()
     {
         foreach (string link in _junctions) Directory.Delete(link);
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_root);
         Directory.Delete(_root, recursive: true);
     }
 }

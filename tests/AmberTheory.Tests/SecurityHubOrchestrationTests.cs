@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Enums;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
@@ -102,7 +101,7 @@ public class SecurityHubOrchestrationTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))
@@ -177,7 +176,7 @@ public class SecurityHubOrchestrationTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             if (File.Exists(dbPath))

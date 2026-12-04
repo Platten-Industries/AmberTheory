@@ -265,6 +265,14 @@ is the check that replaced that. It runs in the MCP host, so a refusal from it i
 is labelled `[AMBERTHEORY POLICY]`, never reported as a kernel denial, and ledgered as
 `EGRESS_REQUEST_REFUSED`.
 
+A third route, `run_task`, reaches the same method with a lease that is not built inline: its
+template names the executables and host rules, the envelope the operator approved for the task's
+class fixes the protected paths, the read-only flag, the duration and the clamps, and
+[`LeaseAdmission`](../src/AmberTheory.Host/LeaseAdmission.cs) refuses it before any lease is
+requested if it is wider than that envelope in any dimension. Its host rules must also be inside the
+server's `--egress-host` policy, and the ceiling still bounds it. It has not run against a daemon;
+[TASK-ENVELOPES.md](TASK-ENVELOPES.md) is the page.
+
 ## The transport's trust boundary
 
 Loopback TCP, reached from Windows through WSL2 localhost forwarding. Every connection opens with

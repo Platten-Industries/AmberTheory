@@ -35,8 +35,8 @@ None of it is needed to use AmberTheory. Each is a separate written agreement:
 Contributions follow `CONTRIBUTING.md`. They come in under the same two licenses, with a
 `Signed-off-by` line; there is no separate contributor agreement.
 
-## What this license does not do
+## What the licenses do not do
 
-It does not make the security claims true. Those are held by the evidence files this repository
+They do not make the security claims true. Those are held by the evidence files this repository
 binds its README to, and by the tests that fail when the two disagree. A license is a grant of
 rights, not a warranty: both licenses disclaim every warranty, and so does this page.

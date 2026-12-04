@@ -469,6 +469,8 @@ public class WorkflowEngineTests
         }
         finally
         {
+            // Its pooled connections hold the file until they are released; nothing else closes them.
+            SqliteStorageContext.ReleasePool(dbPath);
             if (File.Exists(dbPath))
             {
                 try { File.Delete(dbPath); } catch { }

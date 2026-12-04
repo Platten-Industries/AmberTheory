@@ -26,7 +26,8 @@ moved out of the repository on 2026-10-14.
 
 - **Commercial path:** license the daemon and the containment primitives to companies building
   agent platforms. The first revenue is expected from paid containment assessments, which need
-  nothing beyond P1.
+  nothing beyond P1. The licensing plan is superseded: since 2026-11-29 the code is MIT OR
+  Apache-2.0, and [COMMERCIAL.md](../COMMERCIAL.md) says what Platten Industries offers.
 - **P0, the runtime floor — done 2026-09-09.** The shipping tree is on .NET 10.
 - **P1, installable and provable by a stranger — next.** A `ambertheory-mcp` CLI and `doctor` command,
   single-file distribution and first-run WSL provisioning. The capability manifest F24 asked for

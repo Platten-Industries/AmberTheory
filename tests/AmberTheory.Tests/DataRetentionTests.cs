@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Models;
 using AmberTheory.Infrastructure.Data;
 using AmberTheory.Infrastructure.Data.Audit;
@@ -32,7 +31,7 @@ public class DataRetentionTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqliteStorageContext.ReleasePool(_dbPath);
         foreach (var path in new[] { _dbPath, _dbPath + "-wal", _dbPath + "-shm" })
         {
             try { if (File.Exists(path)) File.Delete(path); } catch { /* temp file */ }

@@ -74,6 +74,12 @@ A second agent works in this same checkout, and its work is frequently uncommitt
   splice by checked line ranges.
 - **PowerShell 5.1 here-strings need `@'` at end of line and `'@` at column 0.** For commit messages
   use `git commit -F <file>` rather than fighting the quoting.
+- **SQLite's connection pools belong to the whole test process.** `SqliteConnection.ClearAllPools()`
+  closes every other test class's connections as well as yours, and a whole-suite run failed two
+  unrelated tests that way (2026-11-25). Release the database you made:
+  `SqliteStorageContext.ReleasePool(path)`, or `SqlitePools.ReleaseUnder(directory)` in a test. A
+  connection you open yourself for a look takes `Pooling = false`. `SqlitePoolIsolationTests` fails
+  the build if the other call comes back.
 - `packaging/build-client-dist.ps1` runs the whole suite before it publishes. A red tree produces no
   package, by design. Do not pass `-SkipTests` to get an artifact.
 

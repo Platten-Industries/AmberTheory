@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
@@ -31,7 +30,7 @@ public sealed class ManagedLedgerAuditTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_state);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         try { Directory.Delete(_state, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }

@@ -70,7 +70,9 @@ The filter was built anyway, for the other half: a tool binary that opens a conn
 
 `run_command` and `run_code` take a command from another AI entirely. Nothing about the command was
 written in advance, so nothing in tier A's reasoning transfers: **every limit here has to be
-enforced, not designed around.**
+enforced, not designed around.** `run_task` takes one too. The envelope the operator approved for
+its task class narrows what its lease may ask for, and enforces nothing itself
+([TASK-ENVELOPES.md](TASK-ENVELOPES.md)).
 
 That is what the Linux lease is for. The daemon compiles the lease and a BPF-LSM hook vetoes
 `execve`, `open` and `connect` in the kernel, for a workload running as `nobody` in its own mount
@@ -216,13 +218,6 @@ The raw records stay with the operator and are pinned by hash.
 As option 1 said, this does not exclude a local administrator, who can reach the service account by
 other means. The stdio bridge on the operator's own distro is unchanged, and the finding above still
 holds for it.
-
-**Windows-only managed installs (`provision --managed --windows-only`) are not covered by that gate.**
-They are for machines where WSL is disabled. They create the account, the service, the pipe and the
-keyed ledger, but no distro. With no Linux lease, `run_command` and `run_code` refuse with that reason,
-and `get_substrate_health` reports the lease absent. No kernel lease runs, so none is claimed. The gate
-above proved a guest install; no Windows-only install has run it, and its first run
-(`OwnerPositiveControl`) cannot pass without a lease.
 
 ---
 
