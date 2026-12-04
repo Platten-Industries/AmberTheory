@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>AmberTheoryEgress</RootNamespace>
+    <AssemblyName>ambertheory-egress</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AmberTheory.Core\AmberTheory.Core.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Windows\AmberTheory.Infrastructure.Windows.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Data\AmberTheory.Infrastructure.Data.csproj" />
+  </ItemGroup>
+
+</Project>

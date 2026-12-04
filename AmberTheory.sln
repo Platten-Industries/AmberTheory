@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AmberTheory.Host", "src\Amb
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ambertheory-alert-sidecar", "src\ambertheory-alert-sidecar\ambertheory-alert-sidecar.csproj", "{19E39B09-4F45-4812-BFB2-9316168F7F85}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ambertheory-egress", "src\ambertheory-egress\ambertheory-egress.csproj", "{23E49DFE-9C58-470F-8662-9080733B3356}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -157,6 +159,18 @@ Global
 		{19E39B09-4F45-4812-BFB2-9316168F7F85}.Release|x64.Build.0 = Release|Any CPU
 		{19E39B09-4F45-4812-BFB2-9316168F7F85}.Release|x86.ActiveCfg = Release|Any CPU
 		{19E39B09-4F45-4812-BFB2-9316168F7F85}.Release|x86.Build.0 = Release|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Debug|x64.Build.0 = Debug|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Debug|x86.Build.0 = Debug|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Release|Any CPU.Build.0 = Release|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Release|x64.ActiveCfg = Release|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Release|x64.Build.0 = Release|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Release|x86.ActiveCfg = Release|Any CPU
+		{23E49DFE-9C58-470F-8662-9080733B3356}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -173,5 +187,6 @@ Global
 		{E615D81F-8F8C-4FF5-A5F6-40B25800A4C2} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{D338F471-5832-4CE4-B122-B381B03EC114} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{19E39B09-4F45-4812-BFB2-9316168F7F85} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{23E49DFE-9C58-470F-8662-9080733B3356} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

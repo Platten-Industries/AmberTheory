@@ -147,8 +147,11 @@ public sealed class CapabilityManifestTests
         // said thirty-nine while the guide said thirty-seven and the catalog said thirty-eight.
         // Two documents disagreeing about the same count is worse than either being stale, because
         // a reader who checks one against the other learns only that nobody is counting.
-        var stackRow = Regex.Match(roadmap, @"(?<n>[A-Za-z]+(?:-[a-z]+)?) keep a network stack they never use");
-        Assert.True(stackRow.Success, "the roadmap no longer states how many keep an unused network stack in the form this test reads");
+        //
+        // The sentence used to end "they never use", and that was false: measured 2026-11-28, six of
+        // them ping, trace or look up a host named in a parameter. The count is what is bound.
+        var stackRow = Regex.Match(roadmap, @"(?<n>[A-Za-z]+(?:-[a-z]+)?) keep a network stack because the container");
+        Assert.True(stackRow.Success, "the roadmap no longer states how many keep a network stack in the form this test reads");
         Assert.Equal(InWords(census.LocalSubsystems), stackRow.Groups["n"].Value.ToLowerInvariant());
 
         // The Field Guide states the same census in prose. That document is what a non-engineer reads

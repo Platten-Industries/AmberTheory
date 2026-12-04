@@ -6,6 +6,7 @@ using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Infrastructure.Windows.Native;
+using AmberTheory.Infrastructure.Windows.Security;
 
 namespace AmberTheory.Infrastructure.Windows.Process;
 
@@ -44,6 +45,14 @@ internal static class ProcessContainmentInspector
                 controls.Add($"token:administrators={AdministratorsIn(token)}");
                 controls.Add($"token:privileges={Read(token, Win32Interop.TokenPrivileges, CountAt)}");
                 controls.Add($"token:appcontainer={AppContainerOf(token)}");
+
+                // Only for a tagged token. The untagged one has no restricting SIDs, and a line saying
+                // so would change what every run record made before this existed says.
+                string? workload = WorkloadSidsOf(token);
+                if (workload is not null)
+                {
+                    controls.Add($"token:workload-sids={workload}");
+                }
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -97,6 +106,44 @@ internal static class ProcessContainmentInspector
             : $"{Read(token, Win32Interop.TokenCapabilities, CountAt)}-capabilities");
 
     private static string CountAt(IntPtr buffer) => Marshal.ReadInt32(buffer).ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Which of AmberTheory's SIDs the token's restricting set holds, read from the token: "class,mission"
+    /// or "class,mission,egress-none". Null when the token has no restricting set at all. A mission
+    /// SID is recognised by elimination - it is derived from a mission id this method is not given -
+    /// so it is reported only as present, never as whose.
+    /// </summary>
+    private static string? WorkloadSidsOf(SafeAccessTokenHandle token)
+    {
+        string read = Read(token, Win32Interop.TokenRestrictedSids, buffer =>
+        {
+            int count = Marshal.ReadInt32(buffer);
+            if (count == 0)
+            {
+                return string.Empty;
+            }
+
+            int size = Marshal.SizeOf<Win32Interop.SID_AND_ATTRIBUTES>();
+            bool hasClass = false, hasEgressNone = false;
+            int services = 0;
+            for (int i = 0; i < count; i++)
+            {
+                var entry = Marshal.PtrToStructure<Win32Interop.SID_AND_ATTRIBUTES>(buffer + IntPtr.Size + i * size);
+                var sid = new SecurityIdentifier(entry.Sid);
+                if (sid == WorkloadSids.Class) hasClass = true;
+                else if (sid == WorkloadSids.EgressNone) hasEgressNone = true;
+                else if (sid.Value.StartsWith("S-1-5-80-", StringComparison.Ordinal)) services++;
+            }
+
+            var held = new List<string>();
+            if (hasClass) held.Add("class");
+            if (services > 0) held.Add("mission");
+            if (hasEgressNone) held.Add("egress-none");
+            return held.Count == 0 ? "none-of-ours" : string.Join(',', held);
+        });
+
+        return read.Length == 0 ? null : read;
+    }
 
     // GetTokenInformation reports the size it needs when handed none, then fills a buffer of that size.
     private static string Read(SafeAccessTokenHandle token, int infoClass, Func<IntPtr, string> interpret)
