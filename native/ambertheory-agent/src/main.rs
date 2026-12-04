@@ -2797,14 +2797,28 @@ async fn handle_client(
                     if let Some(record) = &egress_record {
                         outcome::egress_fields(&mut canonical, &record.hosts, record.refused);
                     }
-                    exit_chunk["outcomeCanonical"] = serde_json::Value::from(canonical.clone());
-                    exit_chunk["outcomeSignature"] = serde_json::Value::from(signer.sign(&canonical));
-                    exit_chunk["outcomeKeyId"] = serde_json::Value::from(signer.key_id());
-                    exit_chunk["outcomePublicKey"] = serde_json::Value::from(signer.public_key_base64());
-                    if let Some(secret) = &step_secret {
-                        let receipt = secret.receipt(parsed["stepId"].as_str().expect("validated secret step"), &canonical);
-                        exit_chunk["secretOutcomeSignature"] = serde_json::Value::from(signer.sign(&receipt));
-                        exit_chunk["secretOutcomeCanonical"] = serde_json::Value::from(receipt);
+                    // A signature can fail since rsa 0.10 (OutcomeSigner::sign). The outcome then goes
+                    // out as it does from a daemon with no key: without any of these fields, which
+                    // a bound caller refuses. It must not unwind from here, because the lease is
+                    // revoked below and not before.
+                    match signer.sign(&canonical) {
+                        Ok(signature) => {
+                            exit_chunk["outcomeCanonical"] = serde_json::Value::from(canonical.clone());
+                            exit_chunk["outcomeSignature"] = serde_json::Value::from(signature);
+                            exit_chunk["outcomeKeyId"] = serde_json::Value::from(signer.key_id());
+                            exit_chunk["outcomePublicKey"] = serde_json::Value::from(signer.public_key_base64());
+                            if let Some(secret) = &step_secret {
+                                let receipt = secret.receipt(parsed["stepId"].as_str().expect("validated secret step"), &canonical);
+                                match signer.sign(&receipt) {
+                                    Ok(signature) => {
+                                        exit_chunk["secretOutcomeSignature"] = serde_json::Value::from(signature);
+                                        exit_chunk["secretOutcomeCanonical"] = serde_json::Value::from(receipt);
+                                    }
+                                    Err(e) => warn!("The secret receipt of mission {mission_id} is UNSIGNED: {e:#}"),
+                                }
+                            }
+                        }
+                        Err(e) => warn!("The outcome of mission {mission_id} is UNSIGNED: {e:#}"),
                     }
                 }
 
