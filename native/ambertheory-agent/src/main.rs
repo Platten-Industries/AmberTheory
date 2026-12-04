@@ -865,6 +865,9 @@ async fn main() -> Result<()> {
                                     (admission::Role::ScratchExec, id(&scratch_exec_devs)?),
                                     (admission::Role::Protected, id(&protected_inodes)?),
                                     (admission::Role::AllowedIpv4, id(&allowed_connect_ipv4)?),
+                                    // Written once, by pinning::load, through the skeleton's own map.
+                                    (admission::Role::CodeRoots,
+                                     libbpf_rs::MapInfo::new(skel.maps.code_roots.as_fd()).map(|i| i.info.id)?),
                                 ]);
                                 let collector = admission_collect::Collector::new(skel, writer)?;
                                 for finding in collector.startup_findings()? {

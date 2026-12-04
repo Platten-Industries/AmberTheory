@@ -42,6 +42,24 @@ pub const ROOTS_BASE: &str = "/run/ambertheory/roots";
 /// bind mount preserves.
 pub(crate) const SYSTEM_DIRS: [&str; 8] =["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/libx32", "/etc"];
 
+/// The system directories a lease may map code from: every one a jail binds, but `/etc`, which
+/// holds configuration and no library. Each is named by the inode of the directory itself. That
+/// directory is the root of the bind a jail makes from it, which is how the kernel program tells
+/// a file reached through `/usr` from a file in a working directory on the same filesystem
+/// (`code_roots` in lease_lsm.bpf.c). A name that is a symlink on this host, as `/bin` is where
+/// `/usr` is merged, is bound by no jail and has no entry.
+///
+/// Encoded here, not through `inode_key_for_path`: that one can be told to mis-key on purpose
+/// (`RESEARCH_DEV_ENCODING_FAULT`), and this map is no part of that experiment.
+pub fn code_roots(host: &Path) -> Vec<crate::lease::InodeKey> {
+    SYSTEM_DIRS.iter()
+        .filter(|dir| **dir != "/etc")
+        .filter_map(|dir| fs::symlink_metadata(host.join(&dir[1..])).ok())
+        .filter(|md| md.is_dir())
+        .map(|md| crate::lease::InodeKey { ino: md.ino(), dev: crate::lease::kernel_dev_from_st_dev(md.dev()), _pad: 0 })
+        .collect()
+}
+
 /// The device nodes a tool can reasonably need. Each is a bind of the host's node onto an empty
 /// file in the jail's /dev, so nothing else under /dev exists there.
 const DEV_NODES: [&str; 6] = ["null", "zero", "full", "random", "urandom", "tty"];
@@ -636,6 +654,8 @@ mod tests {
         /// A path that exists on the host and must not exist in the jail.
         host_only: CString,
         writable: bool,
+        /// The host's /usr, as (st_dev, st_ino): the directory `code_roots` records.
+        usr: (u64, u64),
     }
 
     impl Inside {
@@ -666,6 +686,26 @@ mod tests {
             }
             if (fd >= 0) != self.writable {
                 return 15;
+            }
+            // The two things the kernel program reads to take a file for the system's and not the
+            // working directory's (guard_code_mapping): the mount it came through is rooted at a
+            // directory the daemon recorded, and is read-only. A bind keeps the first; a system
+            // directory copied or overlaid into the jail instead would lose it, and every lease
+            // would then be refused its own libc.
+            let mut usr = std::mem::MaybeUninit::<libc::stat>::uninit();
+            if libc::stat(c"/usr".as_ptr(), usr.as_mut_ptr()) != 0 {
+                return 16;
+            }
+            let usr = usr.assume_init();
+            if (usr.st_dev, usr.st_ino) != self.usr {
+                return 16; // the jail's /usr is not the host's directory
+            }
+            // glibc takes the flags from the kernel's own answer here, so nothing is allocated.
+            let mut mount = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+            if libc::statvfs(c"/usr".as_ptr(), mount.as_mut_ptr()) != 0
+                || mount.assume_init().f_flag & libc::ST_RDONLY == 0
+            {
+                return 17; // not read-only
             }
             0
         }
@@ -712,7 +752,9 @@ mod tests {
         let marker = format!("marker of {}", host.display()).into_bytes();
         fs::write(on_host.join("marker"), &marker).unwrap();
         fs::write(host.join("host-only"), "").unwrap();
-        let inside = Inside { cwd: c_path(Path::new(workdir)), marker, host_only: c_path(&host.join("host-only")), writable };
+        let usr = fs::metadata(host.join("usr")).unwrap();
+        let inside = Inside { cwd: c_path(Path::new(workdir)), marker, host_only: c_path(&host.join("host-only")), writable,
+                              usr: (usr.dev(), usr.ino()) };
         (host, inside)
     }
 
@@ -847,6 +889,37 @@ mod tests {
         drop(plan);
         assert!(!root.exists(), "everything the plan made is gone");
         assert!(base.exists(), "the base is not the plan's to remove");
+        let _ = fs::remove_dir_all(&host);
+    }
+
+    /// What the daemon tells the kernel a lease may map code from: each system directory a jail
+    /// binds, by the directory's own inode. Not /etc; not /bin, which on this host is a link into
+    /// /usr and is bound by no jail; and not a working directory, which here shares a filesystem
+    /// with /usr and so could not be told from it by device.
+    #[test]
+    fn the_code_roots_are_the_bound_system_directories_less_etc() {
+        let host = fake_host();
+        fs::create_dir(host.join("lib64")).unwrap();
+        let key = |path: &str| {
+            let md = fs::metadata(host.join(path)).unwrap();
+            crate::lease::InodeKey { ino: md.ino(), dev: crate::lease::kernel_dev_from_st_dev(md.dev()), _pad: 0 }
+        };
+
+        let roots = code_roots(&host);
+
+        assert_eq!(roots, vec![key("usr"), key("lib64")], "in SYSTEM_DIRS order");
+        for other in ["etc", "bin", "srv/space", "tmp"] {
+            assert!(!roots.contains(&key(other)), "{other}");
+        }
+        assert_eq!(key("srv/space").dev, key("usr").dev, "the control: one filesystem holds both");
+
+        // Every root is a directory the jail binds read-only, so the two lists cannot drift apart.
+        let plan = JailPlan::prepare(&base_for(&host), "roots", Path::new("/srv/space"), false, false, &host).expect("prepare");
+        let bound: Vec<String> = plan.binds().into_iter().filter(|bind| bind.2).map(|bind| bind.0).collect();
+        for dir in ["usr", "lib64"] {
+            assert!(bound.contains(&host.join(dir).to_string_lossy().into_owned()), "{dir}: {bound:?}");
+        }
+        drop(plan);
         let _ = fs::remove_dir_all(&host);
     }
 

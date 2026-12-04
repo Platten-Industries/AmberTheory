@@ -6,6 +6,7 @@ The installed service is stopped only after proving that no lease is populated. 
 binary, token, policy, or key is replaced. No provider credentials or external network are used.
 """
 import argparse
+import atexit
 import base64
 import copy
 import fcntl
@@ -80,6 +81,25 @@ def retire_idle_pins(expected_hash):
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def install_code(library):
+    """A copy of a probe's shared object where a lease may load it from, removed when this process exits.
+
+    A lease maps a file as code only when it reached it through a system directory or holds it on
+    its exec allow-list (guard_code_mapping in lease_lsm.bpf.c). The stress and overhead workloads
+    used to load theirs from the workspace, which is the thing that rule refuses. Root owns
+    /usr/local/lib, and a jail binds it read-only with the rest of /usr.
+    """
+    directory = Path("/usr/local/lib")
+    directory.mkdir(parents=True, exist_ok=True)
+    handle, name = tempfile.mkstemp(prefix="ambertheory-probe-", suffix=".so", dir=directory)
+    with os.fdopen(handle, "wb") as copy_to:
+        copy_to.write(Path(library).read_bytes())
+    installed = Path(name)
+    atexit.register(installed.unlink, missing_ok=True)
+    installed.chmod(0o755)
+    return installed
 
 
 def canonical(request):

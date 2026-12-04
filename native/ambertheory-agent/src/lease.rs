@@ -91,6 +91,8 @@ pub struct LeaseState {
 
 // A map key whose Rust layout disagrees with the BPF struct silently looks up the wrong bytes, and
 // for protected_inodes a missed lookup falls OPEN. Fail the build instead.
+// InodeKey is `struct inode_key`, the key of code_roots.
+const _: () = assert!(std::mem::size_of::<InodeKey>() == 16);
 const _: () = assert!(std::mem::size_of::<LeaseInodeKey>() == 24);
 const _: () = assert!(std::mem::size_of::<LeaseIpv4Key>() == 16);
 const _: () = assert!(std::mem::size_of::<LeaseHookKey>() == 16);

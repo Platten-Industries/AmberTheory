@@ -571,7 +571,12 @@ public enum KernelViolationHook
     // network byte order; listen's and accept's is the socket's family.
     Bind = 16,         // socket_bind: a port the lease chose
     Listen = 17,       // socket_listen
-    Accept = 18        // socket_accept
+    Accept = 18,       // socket_accept
+    // A file mapped as code that is in no system directory and not on the lease's exec allow-list:
+    // a library written into the working directory or /tmp, or a memfd. The detail word is the
+    // file's inode. Memory no file backs is not judged, so a JIT is not refused here.
+    MapExecutable = 19,  // mmap_file: asked for with PROT_EXEC
+    MakeExecutable = 20  // file_mprotect: asked of a mapping that already exists
 }
 
 public record LeaseViolationEvent(

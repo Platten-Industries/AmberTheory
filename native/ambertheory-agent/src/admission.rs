@@ -78,15 +78,17 @@ pub enum Hook {
     SocketListen,
     SocketAccept,
     UsernsCreate,
+    MmapFile,
+    FileMprotect,
 }
 
 impl Hook {
     /// Every hook the daemon attaches, in the order its programs appear in lease_lsm.bpf.c.
-    pub const ALL: [Hook; 17] = [
+    pub const ALL: [Hook; 19] = [
         Hook::BprmCheck, Hook::FileOpen, Hook::SocketConnect, Hook::SocketSendmsg, Hook::PtraceAccess,
         Hook::TaskKill, Hook::TaskSetsched, Hook::TaskSetnice, Hook::TaskSetioprio, Hook::TaskSetrlimit,
         Hook::UnixConnect, Hook::UnixSend, Hook::SocketCreate, Hook::SocketBind, Hook::SocketListen,
-        Hook::SocketAccept, Hook::UsernsCreate,
+        Hook::SocketAccept, Hook::UsernsCreate, Hook::MmapFile, Hook::FileMprotect,
     ];
 
     /// The vmlinux function an LSM program on this hook attaches to.
@@ -109,6 +111,8 @@ impl Hook {
             Hook::SocketListen => "bpf_lsm_socket_listen",
             Hook::SocketAccept => "bpf_lsm_socket_accept",
             Hook::UsernsCreate => "bpf_lsm_userns_create",
+            Hook::MmapFile => "bpf_lsm_mmap_file",
+            Hook::FileMprotect => "bpf_lsm_file_mprotect",
         }
     }
 
@@ -124,9 +128,16 @@ impl Hook {
     /// socket, the socket-shape rule from the hook's own arguments. So are the three passive-socket
     /// hooks and the user-namespace hook, whose rules are the socket's own family, the address the
     /// caller passed, and nothing at all.
+    ///
+    /// The two code-mapping hooks decide with the exec hook's three maps and with `code_roots`,
+    /// which holds the host's system directories and no lease's state. Its binding is checked like
+    /// any other, so a program reading a map of that name the daemon did not write is refused. Its
+    /// contents are not captured: nothing in an approval says what they should be.
     pub fn decision_roles(self) -> &'static [Role] {
         match self {
             Hook::BprmCheck => &[Role::LeasedCgroups, Role::AllowedExec, Role::ScratchExec],
+            Hook::MmapFile | Hook::FileMprotect =>
+                &[Role::LeasedCgroups, Role::AllowedExec, Role::ScratchExec, Role::CodeRoots],
             Hook::FileOpen => &[Role::LeasedCgroups, Role::Protected],
             Hook::SocketConnect | Hook::SocketSendmsg => &[Role::LeasedCgroups, Role::AllowedIpv4],
             Hook::PtraceAccess | Hook::TaskKill | Hook::TaskSetsched | Hook::TaskSetnice
@@ -145,6 +156,7 @@ pub enum Role {
     ScratchExec,
     Protected,
     AllowedIpv4,
+    CodeRoots,
 }
 
 /// A decision map as lease_lsm.bpf.c declares it. `kernel_name` is the declared name cut to 15
@@ -169,10 +181,13 @@ const ALLOWED_EXEC: MapSpec = hash_map("allowed_exec_in", 24, 1, 8192);
 const SCRATCH_EXEC: MapSpec = hash_map("scratch_exec_de", 8, 4, 256);
 const PROTECTED: MapSpec = hash_map("protected_inode", 24, 1, 8192);
 const ALLOWED_IPV4: MapSpec = hash_map("allowed_connect", 16, 1, 4096);
+// Keyed by `struct inode_key`, with no cgroup id: the same for every lease.
+const CODE_ROOTS: MapSpec = hash_map("code_roots", 16, 1, 16);
 
 impl Role {
     pub fn spec(self) -> &'static MapSpec {
         match self {
+            Role::CodeRoots => &CODE_ROOTS,
             Role::LeasedCgroups => &LEASED_CGROUPS,
             Role::AllowedExec => &ALLOWED_EXEC,
             Role::ScratchExec => &SCRATCH_EXEC,
@@ -1043,8 +1058,9 @@ mod tests {
     const SH: Ident = Ident { dev: SDA2, ino: 1001 };
     const SHADOW: Ident = Ident { dev: SDA2, ino: 2002 };
     const SERVER: [u8; 4] = [93, 184, 216, 34];
-    const ROLES: [Role; 5] = [Role::LeasedCgroups, Role::AllowedExec, Role::ScratchExec, Role::Protected, Role::AllowedIpv4];
-    const HOOKS: [Hook; 17] = Hook::ALL;
+    const ROLES: [Role; 6] =
+        [Role::LeasedCgroups, Role::AllowedExec, Role::ScratchExec, Role::Protected, Role::AllowedIpv4, Role::CodeRoots];
+    const HOOKS: [Hook; 19] = Hook::ALL;
 
     fn id_of(role: Role) -> u32 {
         match role {
@@ -1053,6 +1069,7 @@ mod tests {
             Role::ScratchExec => 12,
             Role::Protected => 13,
             Role::AllowedIpv4 => 14,
+            Role::CodeRoots => 15,
         }
     }
 
@@ -1394,8 +1411,14 @@ mod tests {
     fn every_hook_has_its_own_function_and_the_task_and_ipc_hooks_decide_on_the_lease_map_alone() {
         let functions: BTreeSet<&str> = Hook::ALL.iter().map(|h| h.btf_func()).collect();
         assert_eq!(functions.len(), Hook::ALL.len());
-        for hook in &Hook::ALL[4..] {
+        for hook in &Hook::ALL[4..17] {
             assert_eq!(hook.decision_roles(), &[Role::LeasedCgroups], "{hook:?}");
+        }
+        // The code-mapping hooks decide with everything the exec hook does, and the host's
+        // system directories besides.
+        for hook in &Hook::ALL[17..] {
+            assert!(Hook::BprmCheck.decision_roles().iter().all(|role| hook.decision_roles().contains(role)), "{hook:?}");
+            assert!(hook.decision_roles().contains(&Role::CodeRoots), "{hook:?}");
         }
     }
 
@@ -1453,8 +1476,10 @@ mod tests {
     fn a_renamed_map_leaves_its_role_unbound() {
         let mut s = snapshot_of(capture());
         s.maps.get_mut(&11).unwrap().name = "decoy".into();
+        // Once for each program that decides with it: the exec hook and the two code-mapping hooks.
         assert_eq!(refusals(&run(&s, &approval(), &resolver())),
-                   vec![Divergence::RoleAmbiguous { role: Role::AllowedExec, hook: Hook::BprmCheck, found: 0 }]);
+                   [Hook::BprmCheck, Hook::MmapFile, Hook::FileMprotect]
+                       .map(|hook| Divergence::RoleAmbiguous { role: Role::AllowedExec, hook, found: 0 }).to_vec());
     }
 
     #[test]

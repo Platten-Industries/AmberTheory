@@ -22,9 +22,9 @@ pub struct RawViolationEvent {
 /// Mirrors HOOK_EXPIRED_FLAG in the program: the denial came from an expired lease, not its rules.
 pub const HOOK_EXPIRED_FLAG: u32 = 0x100;
 
-/// The highest hook number the program reports, HOOK_ACCEPT. Bound to the program's own enum by a
-/// test, because a hook missing from here is one whose per-hook count is never read or deleted.
-pub const HIGHEST_HOOK: u32 = 18;
+/// The highest hook number the program reports, HOOK_MPROTECT_EXEC. Bound to the program's own enum
+/// by a test, because a hook missing from here is one whose per-hook count is never read or deleted.
+pub const HIGHEST_HOOK: u32 = 20;
 
 /// The hooks whose refusal a passed deadline can cause, and which then carry HOOK_EXPIRED_FLAG:
 /// exec, open, connect and sendmsg. Every other hook decides the same before and after expiry.
@@ -104,6 +104,10 @@ impl ViolationEvent {
                           u16::from_be(raw.detail as u16)),
             17 => format!("socket_listen: denied listening for inbound connections inside the lease ({})", ip_family(raw.detail)),
             18 => format!("socket_accept: denied accepting an inbound connection inside the lease ({})", ip_family(raw.detail)),
+            // A file that is in no system directory and not on the exec allow-list. Inode 0 is a
+            // file the kernel program could not read, which it refuses rather than trusts.
+            19 => format!("mmap_file: denied mapping as code a file the lease may not run (inode {})", raw.detail),
+            20 => format!("file_mprotect: denied making executable a mapping of a file the lease may not run (inode {})", raw.detail),
             _ => format!("unspecified kernel hook violation (hook {}, detail {})", raw.hook, raw.detail),
         };
 
@@ -312,6 +316,22 @@ mod tests {
         assert!(accept.starts_with("socket_accept") && accept.contains("IPv6"), "{accept}");
         for hook in 14..=18 {
             let said = text(hook, 2);
+            assert!(!said.contains("unspecified") && !said.contains("expired") && !said.contains("target pid"), "{said}");
+        }
+    }
+
+    /// The two code-mapping hooks read as themselves and name the file by its inode, the word the
+    /// exec hook names one by, so a refused library and a refused binary can be matched up.
+    #[test]
+    fn a_code_mapping_denial_names_its_hook_and_the_file() {
+        let text = |hook| ViolationEvent::from_raw(&RawViolationEvent {
+            cgroup_id: 7, ktime_ns: 1, seq: 2, pid: 3, hook, detail: 4242,
+            comm: *b"python3\0\0\0\0\0\0\0\0\0",
+        }).detail_text;
+        let (mapped, made) = (text(19), text(20));
+        assert!(mapped.starts_with("mmap_file") && mapped.contains("inode 4242"), "{mapped}");
+        assert!(made.starts_with("file_mprotect") && made.contains("inode 4242"), "{made}");
+        for said in [&mapped, &made] {
             assert!(!said.contains("unspecified") && !said.contains("expired") && !said.contains("target pid"), "{said}");
         }
     }

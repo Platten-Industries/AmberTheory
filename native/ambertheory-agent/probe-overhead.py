@@ -67,7 +67,8 @@ HOOKS = {
     "OP_UNIX_SEND": ["socket_sendmsg", "unix_may_send"],
     "OP_KILL_SELF": ["task_kill"],
     "OP_TCP_CONNECT": ["socket_create", "socket_connect"],
-    "OP_EXEC": ["bprm_check_security", "file_open"],
+    # The loader maps the new image and its libraries as code, and re-protects their relocations.
+    "OP_EXEC": ["bprm_check_security", "file_open", "mmap_file", "file_mprotect"],
 }
 # No AmberTheory hook lies on a path walk or a read of an open file. In the normalised view the null call
 # is the unit, so these two are what is left to say whether two arms are comparable at all.
@@ -536,6 +537,9 @@ class OverheadProof(runner.Proof):
         # runner's root is 0700, and the unleased arms do not run as root.
         self.workspace = Path(tempfile.mkdtemp(prefix="ambertheory-overhead-", dir="/tmp"))
         self.library, self.permitted, self.canary = make_workspace(self.workspace, build_library(root))
+        # Every arm loads the library from where a lease may: the copy in the workspace is one the
+        # code-mapping hooks refuse a lease, and all four arms must run the same file.
+        self.library = runner.install_code(self.library)
         self.endpoints = Endpoints()
         self.cpu = args.cpu  # chosen in run() when none was named
         # Under --mock-bpf there is no broker to offer, and the daemon refuses the two together.
@@ -708,6 +712,7 @@ class OverheadProof(runner.Proof):
                  "socket_sendmsg": calls["udp_sendto"] + calls["udp_send"] + calls["unix_send"],
                  "socket_bind": calls["bind_any"], "task_kill": calls["kill_self"],
                  "unix_may_send": calls["unix_send"], "bprm_check_security": calls["exec"],
+                 "mmap_file": calls["exec"],  # every exec maps its image at least once
                  "socket_create": calls["socket_udp"] + 2 * calls["socketpair_unix"] + calls["bind_any"] + calls["tcp_connect"]}
         self.note("the_timed_calls_ran_through_the_programs",
                    all(table[self.hooks[hook]]["runs"] >= least for hook, least in floor.items()))

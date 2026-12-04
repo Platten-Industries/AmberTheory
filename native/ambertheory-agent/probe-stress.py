@@ -180,7 +180,9 @@ class StressProof(runner.Proof):
         library = root / "workload.so"
         subprocess.run(["cc", "-O2", "-shared", "-fPIC", "-pthread", "-Wall", "-Wextra", "-Werror",
                         str(source), "-o", str(library)], check=True, timeout=30, capture_output=True)
-        self.library = base64.b64encode(library.read_bytes()).decode()
+        # Where a lease may load it from. Every workload used to be handed these bytes, write them
+        # into its workspace and dlopen that, which is what the code-mapping hooks now refuse.
+        self.library = str(runner.install_code(library))
         self.observations = {"limits": {"workers": args.workers, "millisecondsPerFlood": args.milliseconds,
             "pauseTemporaryDaemonMs": args.pause_ms, "memoryBytesPerLease": 134217728,
             "cpuPercentPerLease": 50, "pidsPerLease": 16}, "phases": {},
@@ -220,12 +222,11 @@ class StressProof(runner.Proof):
         return session
 
     def program(self, body):
-        return """import base64, ctypes, json, os, time
+        return """import ctypes, json, os, time
 from pathlib import Path
 class Measurement(ctypes.Structure):
     _fields_ = [(name, ctypes.c_uint64) for name in ('attempts','allowed','denied','escaped','other','swaps','elapsed_ns')] + [('latency_bins', ctypes.c_uint64 * 64)]
-Path('workload.so').write_bytes(base64.b64decode(LIBRARY))
-lib = ctypes.CDLL(str(Path.cwd() / 'workload.so'))
+lib = ctypes.CDLL(LIBRARY)
 for name in ('ambertheory_open_storm', 'ambertheory_exec_storm'):
     getattr(lib, name).argtypes = [ctypes.c_char_p, ctypes.c_uint, ctypes.c_uint64, ctypes.POINTER(Measurement)]
 lib.ambertheory_inode_race.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint, ctypes.c_uint64, ctypes.POINTER(Measurement)]

@@ -44,6 +44,9 @@
 //   socket_listen       - and do not listen
 //   socket_accept       - nor accept
 //   userns_create       - a lease cannot create a user namespace
+//   mmap_file           - a lease maps as code only a file from a system
+//                         directory, or one it may exec
+//   file_mprotect       - nor makes a mapping of any other file executable
 //
 // A process is "leased" iff its current cgroup id is present in leased_cgroups.
 // Anything outside the lease is untouched, so the host and every other workload
@@ -64,6 +67,8 @@ char LICENSE[] SEC("license") =
 #define AF_INET6 10
 #define AF_NETLINK 16
 #define SOCK_TYPE_MASK 0xf
+#define PROT_EXEC 0x4
+#define S_PRIVATE 512 // inode->i_flags: an inode the kernel keeps to itself
 #define EPERM 1
 
 struct lease_state {
@@ -126,6 +131,10 @@ enum ambertheory_hook {
   HOOK_BIND = 16,
   HOOK_LISTEN = 17,
   HOOK_ACCEPT = 18,
+  // A file the lease may not run, mapped as code: asked for at mmap(), or
+  // asked of a mapping that already exists, at mprotect().
+  HOOK_MMAP_EXEC = 19,
+  HOOK_MPROTECT_EXEC = 20,
 };
 
 // One denial, as the daemon reads it: 56 bytes, 8-byte alignment, mirrored by
@@ -146,7 +155,8 @@ struct violation_event {
                 // number (low 32 bits); netlink: the protocol asked for; any
                 // other refused socket: protocol << 16 | family; bind: the
                 // port asked for (network byte order); listen and accept: the
-                // socket's family; user namespace: 0
+                // socket's family; user namespace: 0; a mapping refused as
+                // code: the file's inode number (low 32 bits)
   char comm[16];
 };
 
@@ -216,6 +226,24 @@ struct {
   __type(key, __u64);
   __type(value, __u32);
 } scratch_exec_devs SEC(".maps");
+
+// The host's system directories, each by the inode of the directory itself.
+// A jail binds them read-only, and a bind mount's root is the directory it was
+// made from, so a file reached through one names this entry by the mount it
+// came through (guard_code_mapping).
+//
+// The one decision map with no cgroup id in its key, and it needs none: it
+// grants no lease anything another lacks. It says which directories on this
+// host are the system's, the daemon writes it once at startup, and every jail
+// binds the same ones. A superblock would not do as the key. A working
+// directory usually sits on the filesystem /usr does, and the mount flags of a
+// read-only working directory are a system directory's exactly.
+struct {
+  __uint(type, BPF_MAP_TYPE_HASH);
+  __uint(max_entries, 16);
+  __type(key, struct inode_key);
+  __type(value, __u8);
+} code_roots SEC(".maps");
 
 // The only IPv4 destinations (network byte order, /32) a given lease may
 // connect() to.
@@ -1003,4 +1031,123 @@ int BPF_PROG(at_userns_create, const struct cred *cred, int ret) {
     return 0;
   report(cgid, HOOK_USERNS, 0);
   return -EPERM;
+}
+
+// Code a lease maps from a file: only a file it could not have written.
+//
+// bprm_check_security judges an exec. Loading a library is not one: dlopen()
+// maps the file with PROT_EXEC and no hook above sees it. So a lease allowed
+// one interpreter could write a shared object into its working directory or
+// /tmp and load it, and run native code that was on no allow-list (this
+// repository's own stress and overhead probes loaded their workload that way).
+// memfd_create() does the same with no directory at all.
+//
+// A leased task may map a file executable when one of these holds:
+//   - it reached the file through a read-only mount whose root is one of the
+//     host's system directories (code_roots). Those are the jail's /usr and
+//     /lib binds: a lease cannot write through them, and cannot mount;
+//   - the lease holds a scratch-execution grant. It already runs whatever it
+//     writes, and under an overlay vma->vm_file is the layer's file, on the
+//     layer's filesystem, so at_file_mprotect has no overlay device to check;
+//   - the file is on the lease's exec allow-list: what it may exec it may map.
+//     This is also what lets an allow-listed binary outside the system
+//     directories load itself.
+// Anything else is refused: the working directory, /tmp, a memfd, a device
+// node.
+//
+// The first of these is a fact about a jail, and every lease has one: the
+// daemon jails a workload before it execs. A process put into a lease's cgroup
+// from outside, as the probes do, reaches /usr through the host's own root
+// mount, whose root is no system directory. It maps nothing as code that the
+// lease did not list, the loader of anything it execs included, and must have
+// loaded what it needs before it joins.
+//
+// Two hooks, because mmap() without PROT_EXEC followed by mprotect() with it
+// reaches the same mapping and never passes the first. Both read `prot`, the
+// protection the kernel will apply, not `reqprot`, the one asked for: under
+// the READ_IMPLIES_EXEC personality, which any process may set on itself, a
+// PROT_READ request is an executable mapping.
+//
+// mmap_file is also on the path of execve (the ELF loader maps the binary and
+// its interpreter), shmat(SHM_EXEC) and remap_file_pages(); file_mprotect is
+// mprotect() and pkey_mprotect(). Both fire for every process on the host, so
+// PROT_EXEC is tested before anything is read, and memory no file backs
+// returns before the cgroup is looked up: a JIT flipping its pages never
+// reaches a map.
+//
+// The mounts are deliberately not noexec. The kernel refuses an exec on a
+// noexec mount before any LSM hook runs, so that refusal would reach no
+// receipt; here every refusal is counted against the lease and described.
+//
+// Like the task hooks these read presence and not the deadline, so their
+// denials never carry the expired flag.
+//
+// Not covered, and listed in SUPPORTED_POLICY.md: memory no file backs. A
+// lease may still mmap() anonymous memory writable and executable, or
+// mprotect() it, and run what it copies there, which is what every JIT does.
+// It may attach a SysV segment the same way, and it may write into its private
+// copy of a system file's pages before making them executable.
+static __always_inline int guard_code_mapping(struct file *file, __u32 hook) {
+  __u64 cgid = bpf_get_current_cgroup_id();
+  if (!bpf_map_lookup_elem(&leased_cgroups, &cgid))
+    return 0;
+
+  // Every read below goes through bpf_probe_read_kernel. One that faults
+  // yields 0: no flags, inode 0 on device 0, which is in neither map, so a
+  // file that cannot be read is refused.
+  struct inode *inode = BPF_CORE_READ(file, f_inode);
+  // Memory that has a file only because the kernel gave it one: MAP_SHARED |
+  // MAP_ANONYMOUS, which mprotect() sees with a shmem file behind it, and a
+  // SysV segment. No name leads to either and no loader can be handed one, so
+  // both are memory no file backs, as SELinux's execmem check reads them. A
+  // memfd is not marked this way. It is the lease's own file, and is judged.
+  if (BPF_CORE_READ(inode, i_flags) & S_PRIVATE)
+    return 0;
+  struct vfsmount *mnt = BPF_CORE_READ(file, f_path.mnt);
+  if (BPF_CORE_READ(mnt, mnt_flags) & MNT_READONLY) {
+    struct inode_key root = inode_key_of(BPF_CORE_READ(mnt, mnt_root, d_inode));
+    if (bpf_map_lookup_elem(&code_roots, &root) != NULL)
+      return 0;
+  }
+  if (bpf_map_lookup_elem(&scratch_exec_devs, &cgid) != NULL)
+    return 0;
+  struct lease_inode_key k = lease_inode_key_of(cgid, inode);
+  if (bpf_map_lookup_elem(&allowed_exec_inodes, &k) != NULL)
+    return 0;
+
+  report(cgid, hook, (__u32)k.ino);
+  return -EPERM;
+}
+
+SEC("lsm/mmap_file")
+int BPF_PROG(at_mmap_file, struct file *file, unsigned long reqprot,
+             unsigned long prot, unsigned long flags, int ret) {
+  if (ret != 0)
+    return ret;
+  if (!(prot & PROT_EXEC))
+    return 0;
+  // An anonymous mapping passes NULL here. The word is read as a number and
+  // never tested as `file`: the verifier types a hook's pointer arguments as
+  // never NULL and would delete the branch, as it did in at_task_kill. A read
+  // that fails leaves 0 and is NOT taken for anonymous memory; the guard then
+  // finds nothing to trust in it.
+  __u64 file_word = 0;
+  if (bpf_probe_read_kernel(&file_word, sizeof(file_word), &ctx[0]) == 0 &&
+      !file_word)
+    return 0;
+  return guard_code_mapping((struct file *)file_word, HOOK_MMAP_EXEC);
+}
+
+SEC("lsm/file_mprotect")
+int BPF_PROG(at_file_mprotect, struct vm_area_struct *vma,
+             unsigned long reqprot, unsigned long prot, int ret) {
+  if (ret != 0)
+    return ret;
+  if (!(prot & PROT_EXEC))
+    return 0;
+  // vm_file is read into a scalar, so this NULL test is a real one.
+  struct file *file = NULL;
+  if (bpf_core_read(&file, sizeof(file), &vma->vm_file) == 0 && !file)
+    return 0;
+  return guard_code_mapping(file, HOOK_MPROTECT_EXEC);
 }

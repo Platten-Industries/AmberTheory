@@ -7,7 +7,6 @@ send into a lease, and the places where they read the daemon's source or its log
 Nothing here loads a kernel program or contacts a daemon, so nothing here is evidence about either.
 It is what keeps a root run from being spent on a mistake that needed no root to find.
 """
-import base64
 import importlib.util
 import json
 import os
@@ -131,7 +130,7 @@ class LeaseWorkloads(unittest.TestCase):
             library = Path(cwd) / "built.so"
             subprocess.run(["cc", "-O2", "-shared", "-fPIC", "-pthread", "-Wall", "-Wextra", "-Werror",
                             str(HERE / "stress-workload.c"), "-o", str(library)], check=True, capture_output=True)
-            holder = types.SimpleNamespace(library=base64.b64encode(library.read_bytes()).decode())
+            holder = types.SimpleNamespace(library=str(library))
             lines = run_program(stress.StressProof.program(holder, stress.storm_body(200)), cwd)
         sample = json.loads(next(line for line in lines if line.startswith("{")))
         self.assertGreater(sample["attempts"], 0)
@@ -327,7 +326,7 @@ class DaemonSource(unittest.TestCase):
     """Where the probes take something from the daemon's source rather than repeat it."""
 
     def test_the_runner_expects_the_links_pinning_rs_pins(self):
-        pinned = set(re.findall(r'\("(ambertheory_\w+)", &mut skel\.links\.', (HERE / "src" / "pinning.rs").read_text()))
+        pinned = set(re.findall(r'\("(at_\w+)", &mut skel\.links\.', (HERE / "src" / "pinning.rs").read_text()))
         self.assertTrue(pinned, "pinning.rs no longer names its links the way this test reads them")
         self.assertEqual(runner.tree_links(), {"link_" + name for name in pinned})
 

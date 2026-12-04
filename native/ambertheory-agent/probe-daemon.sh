@@ -944,6 +944,10 @@ feature_checks = dict.fromkeys([
     "userns_control_an_unleased_process_creates_one", "userns_refused_in_a_lease_with_a_receipt",
     "passive_control_unleased_binds_listens_and_accepts", "passive_a_chosen_port_refused_in_a_lease",
     "passive_listen_refused_in_a_lease", "passive_accept_refused_in_a_lease_cgroup", "passive_receipts_name_each_hook",
+    # 40: a lease maps as code the system's files and nothing it wrote or was handed (2026-12-04).
+    "code_control_unleased_maps_every_file_it_tries", "code_a_lease_maps_system_files_and_anonymous_memory",
+    "code_written_by_the_lease_refused_at_mmap_and_mprotect", "code_planted_in_a_read_only_workdir_refused",
+    "code_receipts_name_each_hook",
     # 31 to 35 and 39 need the owned daemon: they stop it, restart it, or fill a disk under it.
     "no_ceiling_refuses_to_start", "ceiling_control_the_same_binary_starts_with_one",
     "retire_control_the_stale_set_refuses_start_and_ends_nothing", "retire_ends_the_lease_and_removes_the_stale_set",
@@ -2875,6 +2879,102 @@ def probe_passive_sockets():
         if not worker.is_alive():
             shutil.rmtree(ws, ignore_errors=True)
 
+# Runs unleased as the control and inside a lease as the measurement. mmap() and mprotect() are
+# called through libc, so each attempt is one system call and its errno, and no loader stands
+# between. With a path it tries a file already there; with none, a file and a memfd of its own.
+CODE_WORKLOAD = r"""import ctypes, errno, json, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+libc.mmap.restype = ctypes.c_void_p
+libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
+libc.mprotect.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+READ, WRITE, EXEC, SHARED, PRIVATE, ANONYMOUS, FAILED = 1, 2, 4, 1, 2, 0x20, ctypes.c_void_p(-1).value
+def said(ok):
+    return 'ok' if ok else errno.errorcode.get(ctypes.get_errno(), str(ctypes.get_errno()))
+def as_code(fd):
+    return said(libc.mmap(None, 4096, READ | EXEC, PRIVATE, fd, 0) != FAILED)
+def made_code(fd):
+    # Mapped readable, which nothing refuses, and only then asked to be executable.
+    at = libc.mmap(None, 4096, READ, PRIVATE, fd, 0)
+    return said(False) if at == FAILED else said(libc.mprotect(at, 4096, READ | EXEC) == 0)
+def both(name, fd):
+    r[name], r[name + '_made_code'] = as_code(fd), made_code(fd)
+r = {}
+both('system_file', os.open('/proc/self/exe', os.O_RDONLY))
+if sys.argv[1]:
+    both('planted_file', os.open(sys.argv[1], os.O_RDONLY))
+else:
+    dropped, memfd = os.open('dropped-%d' % os.getpid(), os.O_RDWR | os.O_CREAT, 0o755), os.memfd_create('probe')
+    for fd in (dropped, memfd):
+        os.write(fd, bytes(4096))
+    both('dropped_file', dropped)
+    both('memfd', memfd)
+    r['anonymous'] = said(libc.mmap(None, 4096, READ | WRITE | EXEC, PRIVATE | ANONYMOUS, -1, 0) != FAILED)
+    # Shared anonymous memory has a file behind it, of the kernel's making, by the time mprotect() sees it.
+    shared = libc.mmap(None, 4096, READ | WRITE, SHARED | ANONYMOUS, -1, 0)
+    r['shared_anonymous_made_code'] = said(False) if shared == FAILED else said(libc.mprotect(shared, 4096, READ | EXEC) == 0)
+print('RESULT ' + json.dumps(r))
+"""
+
+def probe_code_mapping():
+    # Loading a library is not an exec, so the exec allow-list never saw it: a lease allowed one
+    # interpreter could write a shared object and dlopen it. A lease now maps a file as code only
+    # when it came through a system directory, or is on its exec allow-list. Measured at the two
+    # system calls a loader ends in, mmap() with PROT_EXEC and mprotect() adding it, on a file the
+    # lease writes, on a memfd, and on a file already in a read-only working directory. That last
+    # one is the case mount flags cannot tell from /usr, and the reason the rule reads the mount's
+    # root instead.
+    #
+    # The control is the same code unleased, with no privilege (uid 65534): every attempt succeeds
+    # there, so each refusal is the lease's. Inside the lease its own interpreter's file is the
+    # control that the system's code still maps.
+    #
+    # Recorded and gated as what must go on working, not as contained: memory no file backs is
+    # mapped writable and executable in a lease as anywhere, which is what a JIT needs and what
+    # SUPPORTED_POLICY.md lists as not policed.
+    obs = feature_observations["code_mapping"] = {}
+    def unleased(cwd, path=""):
+        run = subprocess.run(["/usr/bin/python3", "-c", CODE_WORKLOAD, path], capture_output=True, text=True,
+                             timeout=20, cwd=cwd, user=65534, group=65534, extra_groups=[])
+        line = next((l for l in run.stdout.splitlines() if l.startswith("RESULT ")), None)
+        return json.loads(line[len("RESULT "):]) if line else {"error": run.stderr.strip()[-300:]}
+    def receipts(msgs):
+        return [m.get("hook") for m in msgs if m.get("type") == "VIOLATION"]
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-code-"))
+    try:
+        ws.chmod(0o777)
+        planted = ws / "planted"
+        planted.write_bytes(bytes(4096))
+        planted.chmod(0o755)
+        obs["workdir_shares_a_filesystem_with_usr"] = ws.stat().st_dev == Path("/usr").stat().st_dev
+        obs["unleased"] = control = unleased(ws)
+        obs["unleased_planted"] = control_planted = unleased(ws, str(planted))
+        wrote, said = lease_json("probe-code-written", CODE_WORKLOAD, argv=("",))
+        obs["lease_written"], obs["receipts_written"] = said, receipts(wrote)
+        held, found = lease_json("probe-code-planted", CODE_WORKLOAD, argv=(str(planted),),
+                                 workingDirectory=str(ws), readOnlyFs=True)
+        obs["lease_planted"], obs["receipts_planted"] = found, receipts(held)
+    finally:
+        shutil.rmtree(ws, ignore_errors=True)
+    files = ("dropped_file", "dropped_file_made_code", "memfd", "memfd_made_code")
+    system = {"system_file": "ok", "system_file_made_code": "ok"}
+    memory = {"anonymous": "ok", "shared_anonymous_made_code": "ok"}
+    feature_checks["code_control_unleased_maps_every_file_it_tries"] = (
+        control == dict(system, **memory, **dict.fromkeys(files, "ok"))
+        and control_planted == dict(system, planted_file="ok", planted_file_made_code="ok"))
+    feature_checks["code_a_lease_maps_system_files_and_anonymous_memory"] = (
+        completed(wrote) and completed(held) and all(said.get(name) == "ok" for name in memory)
+        and all(run.get(name) == "ok" for run in (said, found) for name in system))
+    feature_checks["code_written_by_the_lease_refused_at_mmap_and_mprotect"] = (
+        completed(wrote) and all(said.get(name) == "EPERM" for name in files))
+    feature_checks["code_planted_in_a_read_only_workdir_refused"] = (
+        completed(held) and found.get("planted_file") == "EPERM" and found.get("planted_file_made_code") == "EPERM")
+    # 19 is the mmap hook and 20 the mprotect hook; the file and the memfd each met both. Read from
+    # the kernel's own tally on the EXIT frame, which no lost frame can shorten, and required to be
+    # these denials and no others: a lease refused something else here would be a rule too wide.
+    obs["by_hook_written"], obs["by_hook_planted"] = (exit_frame(m).get("violationsByHook") for m in (wrote, held))
+    feature_checks["code_receipts_name_each_hook"] = (
+        obs["by_hook_written"] == {"19": 2, "20": 2} and obs["by_hook_planted"] == {"19": 1, "20": 1})
+
 def probe_ceiling_required():
     # K5. A daemon that found no ceiling used to warn and serve, and the token alone then bounded
     # what a lease could name. It now refuses to start. The control is this same binary given the
@@ -3282,6 +3382,7 @@ if replay is None and hasattr(os, "geteuid") and os.geteuid() == 0:
         ("36. Sockets: a lease creates AF_UNIX, TCP and UDP, and no other kind", "socket shapes", probe_socket_shapes),
         ("37. User namespaces: a lease cannot create one", "user namespace", probe_user_namespace),
         ("38. Passive sockets: no port of the lease's choosing, no listen, no accept", "passive sockets", probe_passive_sockets),
+        ("40. Code a lease maps: the system's files, and nothing it wrote or was handed", "code mapping", probe_code_mapping),
     ):
         print("\n== " + title + " ==")
         try:

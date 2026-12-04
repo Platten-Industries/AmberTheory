@@ -189,6 +189,8 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             at_socket_listen: Some(reopen(&path, &skel.progs.at_socket_listen)?),
             at_socket_accept: Some(reopen(&path, &skel.progs.at_socket_accept)?),
             at_userns_create: Some(reopen(&path, &skel.progs.at_userns_create)?),
+            at_mmap_file: Some(reopen(&path, &skel.progs.at_mmap_file)?),
+            at_file_mprotect: Some(reopen(&path, &skel.progs.at_file_mprotect)?),
         };
     } else {
         let staging = base.join(format!("pending_{hash}"));
@@ -215,6 +217,8 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             ("at_socket_listen", &mut skel.links.at_socket_listen),
             ("at_socket_accept", &mut skel.links.at_socket_accept),
             ("at_userns_create", &mut skel.links.at_userns_create),
+            ("at_mmap_file", &mut skel.links.at_mmap_file),
+            ("at_file_mprotect", &mut skel.links.at_file_mprotect),
         ] {
             link.as_mut().context("missing attached LSM link")?.pin(staging.join(format!("link_{name}")))?;
         }
@@ -229,7 +233,7 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
     for map in [
         &skel.maps.leased_cgroups, &skel.maps.protected_inodes, &skel.maps.allowed_exec_inodes,
         &skel.maps.allowed_connect_ipv4, &skel.maps.violation_counts, &skel.maps.violation_hook_counts,
-        &skel.maps.scratch_exec_devs,
+        &skel.maps.scratch_exec_devs, &skel.maps.code_roots,
     ] {
         let mut key = vec![0u8; map.key_size() as usize];
         loop {
@@ -247,6 +251,16 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             }
             map.delete(&key).context("clear drained lease policy")?;
         }
+    }
+    // Written after the clear, on every start, pins reused or not: a directory that has since
+    // gone must not stay trusted, because its inode number can be handed to anything. No lease is
+    // running here, so nothing meets the map between the clear and these writes. With none
+    // recorded every lease would be refused its own libc, so that is a failed start.
+    let roots = crate::jail::code_roots(Path::new("/"));
+    ensure!(!roots.is_empty(), "no system directory on this host can be recorded as a source of code");
+    for root in &roots {
+        skel.maps.code_roots.update(crate::lease::bytes_of(root), &[1u8], libbpf_rs::MapFlags::ANY)
+            .context("record a system directory in code_roots")?;
     }
     Ok(skel)
 }
