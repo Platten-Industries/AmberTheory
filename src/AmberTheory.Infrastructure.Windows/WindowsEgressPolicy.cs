@@ -20,16 +20,22 @@ namespace AmberTheory.Infrastructure.Windows.Security;
 /// launched as it always was, until it is measured again: a proof must not outlive the command it
 /// was a proof of. <c>ambertheory-egress claims</c> prints this table from an evidence file.
 ///
-/// Measured 2026-11-28 on build 26300 (<c>src/ambertheory-egress/evidence/windows-egress-filter.json</c>):
-/// 38 templates, 34 unchanged. Not listed, and why:
+/// Measured 2026-12-04 on build 26300 (<c>src/ambertheory-egress/evidence/windows-egress-filter.json</c>):
+/// 38 templates, 35 unchanged, 34 listed. The first measurement, on 2026-11-28, was of these filters
+/// under their earlier names. A filter's SID and keys come from its names, so the rename made them
+/// other filters and every claim waited on a second measurement. Not listed, and why:
 /// <list type="bullet">
-/// <item><c>network-proxy-config</c> and <c>sysops-ad-dc-health</c>: their <c>nslookup</c> sends its own
-/// datagram, and answered with a timeout where it had answered "Non-existent domain";</item>
-/// <item><c>sysops-time-sync</c>: <c>w32tm</c> sends its own, and every live sample became a timeout;</item>
-/// <item><c>net-dns-audit</c>: flagged, and not by the tag. Its <c>netstat</c> listed another process's
-/// connection attempts that happened to be in flight during both tagged runs. Its answer is a
-/// picture of the machine's connections and moves with them, so a claim for it could not be held
-/// steady by a test. Left out for that reason, not because the tag changed it.</item>
+/// <item><c>network-proxy-config</c> and <c>sysops-ad-dc-health</c>: changed both times. Read on
+/// 2026-11-28, their <c>nslookup</c> sends its own datagram, and answered with a timeout where it had
+/// answered "Non-existent domain";</item>
+/// <item><c>sysops-time-sync</c>: changed both times. Read on 2026-11-28, <c>w32tm</c> sends its own,
+/// and every live sample became a timeout;</item>
+/// <item><c>net-dns-audit</c>: unchanged on 2026-12-04 and flagged on 2026-11-28, when its
+/// <c>netstat</c> listed another process's connection attempts that happened to be in flight during
+/// both tagged runs. Its answer is a picture of the machine's connections and moves with them, so a
+/// claim for it could not be held steady by a test. Left out for that reason, not because the tag
+/// changed it: which verdict it gets depends on what else the machine was doing during the four
+/// runs.</item>
 /// </list>
 /// What a listed template still has is everything a filter cannot see: a name resolved through the
 /// DNS Client service, an echo the kernel sends, a request WMI makes. See
@@ -74,7 +80,7 @@ public static class WindowsEgressPolicy
             ["sysops-patch-compliance"] = "b2d4987b9cd253f984d1710dc6683483d1ca6c2b65de5fb2f0a3b8eae74fdd49",
             ["sysops-service-failures"] = "c68071b87936b3353c09c79f6501a79d90708d1ba29f9d7c1c4f793d818f0950",
             ["sysops-software-inventory"] = "d4046857cf676a191cbf75165ecbaf738c942f48305a24d82df5572c59e49c22",
-            ["web-autonomous-site-deploy"] = "aaad08e26f88d65bf3fa4ac5b3861cdbde028609fb9f98c5d49e085a63a1ba7f",
+            ["web-autonomous-site-deploy"] = "80b232487c5cee92c5e538fcb42d147f3528550e9023d2e18882d298483cdd55",
         };
 
     /// <summary>What a measurement is a measurement of: the executable and the shape of its arguments.</summary>

@@ -43,7 +43,7 @@ the command was written in advance.
 | DLP on the output path | Secrets in tool output reaching the model provider | A scan budget, and false positives are possible |
 | Chained ledger | An operator or a process denying what was run | Nothing |
 | **Network denial (AppContainer, no capabilities, Low integrity)** | A tool binary exfiltrating, or a model-chosen hostname used as a signal through `ping` or `nslookup` | **Measured: it changed the answer of 21 of 33 templates.** It is not a socket control; it is a capability sandbox that also removes RPC to system services and drops integrity |
-| Socket denial by SID (an administrator installs the filter; 34 templates claim it; both hosts select it where it is installed) | A tool binary opening a connection of its own | **Measured: 34 of 38 answer the same four times over without sockets of their own.** The other four keep theirs. It does not stop a name being resolved, an echo being sent or WMI reaching out, so it does not close the channel below |
+| Socket denial by SID (an administrator installs the filter; 34 templates claim it; both hosts select it where it is installed) | A tool binary opening a connection of its own | **Measured 2026-12-04: 35 of 38 answer the same four times over without sockets of their own, and 34 of them claim it.** The other four keep theirs. It does not stop a name being resolved, an echo being sent or WMI reaching out, so it does not close the channel below |
 
 **The decision, 2026-09-21:** network denial applies only to templates where it has been measured to
 change nothing — ten of them today, named in the catalog and held there by

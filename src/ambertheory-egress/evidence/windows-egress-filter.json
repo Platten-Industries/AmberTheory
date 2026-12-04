@@ -1,14 +1,14 @@
 {
-  "schema": 1,
+  "schema": 2,
   "verdict": "PASS",
-  "recorded_utc": "2026-11-28T18:03:31Z",
+  "recorded_utc": "2026-12-04T16:12:45Z",
   "subject": "socket denial by SID on Windows: a tool whose token carries the egress SID, against the same tool without it",
   "os_version": "10.0.26300.0",
   "elevated": false,
-  "egress_sid": "S-1-5-80-1628494624-1262311398-818577347-3367874893-934680948",
+  "egress_sid": "S-1-5-80-2500617932-3558457985-3023698469-4246975995-3543429563",
   "filter": {
-    "specification_sha256": "5a94c605d3ce5530eab963c1dc6fd05dbe3e402c3d825e9eff6ed2b563c4c0bf",
-    "readback": "egress-filter:sockets-denied (12 of 12 filters present, spec 5a94c605d3ce)",
+    "specification_sha256": "145fd89e941ab1e161b407f881c77b3b1e7ffc6f463ffcd4d13ee19982cf22f0",
+    "readback": "egress-filter:sockets-denied (12 of 12 filters present, spec 145fd89e941a)",
     "found": 12,
     "expected": 12
   },
@@ -67,11 +67,12 @@
   ],
   "templates": {
     "measured": 38,
-    "unchanged": 34,
-    "changed": 4,
+    "unchanged": 35,
+    "changed": 3,
     "rows": [
       {
         "id": "campus-dns-cache-hygiene",
+        "command_sha256": "bea61a77bc92dd5851dd69fd15b7a2334e5f1f588ac64120b3e0d17a39bcecdc",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -81,6 +82,7 @@
       },
       {
         "id": "campus-lab-image-drift",
+        "command_sha256": "86f81f3e8fe379fda934b4dfa3e8d401cc18471ec39ead428c2b4daed05d7101",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -90,6 +92,7 @@
       },
       {
         "id": "campus-print-queue-triage",
+        "command_sha256": "f978b6cc2170c7676adcb0a747686e5087034d0e03ec13a86b5c5107cb132a3e",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -99,6 +102,7 @@
       },
       {
         "id": "campus-subnet-latency-sweep",
+        "command_sha256": "b7a006c15099eb6bfc9211264fa2eedb7e12891740daeeeeed5ee03d175dde0b",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -108,6 +112,7 @@
       },
       {
         "id": "campus-switchport-neighbor",
+        "command_sha256": "2255661a54b690105039f5f80c6aad481df6ab0a23e2e8a4c06b5f6d50e9ca1e",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -117,6 +122,7 @@
       },
       {
         "id": "campus-user-profile-health",
+        "command_sha256": "3a71db31df2fb6e301581cd1263e70e68d8d2c7eeda170033b96c0a839117eab",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -126,6 +132,7 @@
       },
       {
         "id": "compliance-audit-policy",
+        "command_sha256": "f4a7d2a175b7c3049b9c2e9a6bfbc0fd3bb746d212a7a679d9f523b2d5099a3a",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -135,6 +142,7 @@
       },
       {
         "id": "compliance-powershell-logging",
+        "command_sha256": "2d79d8936716671c0820e6ef112e310f9809edadb577e27e55eb11f8f450d73a",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -144,6 +152,7 @@
       },
       {
         "id": "endpoint-applocker-wdac",
+        "command_sha256": "e48c8e51542f6546f4a70bd6993bf833ce5833927a9ebbbbfe8d97498f997ed7",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -153,6 +162,7 @@
       },
       {
         "id": "endpoint-credential-guard",
+        "command_sha256": "83b83a57579536b8a03a95014828fab0df71ac62745b87ba2a1f69b939ea9c4b",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -162,6 +172,7 @@
       },
       {
         "id": "endpoint-firewall-audit",
+        "command_sha256": "fbdd555c021df3bd206f3ef5def7f8c1ddc5ca560cc2f9ecce853e0b07286067",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -171,6 +182,7 @@
       },
       {
         "id": "endpoint-persistence-audit",
+        "command_sha256": "9344fb393a5e2f38bcef9705187b1c59ea1ea3f08fb63a57ba18a10dad9e9ca2",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -180,6 +192,7 @@
       },
       {
         "id": "endpoint-usb-device-control",
+        "command_sha256": "d6138258867be87418f3b5ece5a973c97fffccf9497c164bdc8af8c8421ee2c3",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -189,6 +202,7 @@
       },
       {
         "id": "identity-ad-group-hygiene",
+        "command_sha256": "914c9eb278802d53da011901795ae600dcb094e1b8f9afd72ec929d96ad44873",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -198,6 +212,7 @@
       },
       {
         "id": "identity-auth-posture",
+        "command_sha256": "97c4b7e2dbe8b038ffd15a4fe591f18a5d2078fe325a1aa1153f6389d2ec04dc",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -207,6 +222,7 @@
       },
       {
         "id": "identity-entra-hybrid-join",
+        "command_sha256": "8ea20fed866d9322d5acab3e862b44922428a9437d00e7b0dc418de9a42ce459",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -216,6 +232,7 @@
       },
       {
         "id": "identity-kerberos-spn",
+        "command_sha256": "a2a4607e2928d7a480ab158964aa311ee31161c9bf8b832a77f8364620702001",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -225,6 +242,7 @@
       },
       {
         "id": "identity-local-admin-drift",
+        "command_sha256": "fe4bffe1f49eed779ada64336b594b53484b1972ef9c775cd527b3b5b78eb027",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -234,15 +252,17 @@
       },
       {
         "id": "net-dns-audit",
-        "verdict": "changed",
-        "why": "2 kinds of line it prints only when tagged",
+        "command_sha256": "8aede38015d93a5f128570c66b737980810fd853aac60d4b426cc77e20b160ad",
+        "verdict": "unchanged",
+        "why": "",
         "kinds_of_line_lost": 0,
-        "kinds_of_line_gained": 2,
+        "kinds_of_line_gained": 0,
         "exit_untagged": 0,
         "exit_tagged": 0
       },
       {
         "id": "network-adapter-dhcp",
+        "command_sha256": "5ec38274b62a383996a8904923ab3ee25a97ebff986fa52c072467db87e57f23",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -252,6 +272,7 @@
       },
       {
         "id": "network-path-mtu-route",
+        "command_sha256": "ab6f2c0c35a7c6a7a8e54afcce7ad2d5814e49b3736967ddb17b679dffd16b58",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -261,6 +282,7 @@
       },
       {
         "id": "network-port-exhaustion",
+        "command_sha256": "6a5afd3b98b68c523b8fe3db03d8f242dc40c8be398d8af792792571dbc839b0",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -270,6 +292,7 @@
       },
       {
         "id": "network-proxy-config",
+        "command_sha256": "90286340cd94836521918ae35ef795dccfdd7e43a50602a9722bf2f58377139b",
         "verdict": "changed",
         "why": "2 kinds of line it prints untagged and never tagged; 4 kinds of line it prints only when tagged",
         "kinds_of_line_lost": 2,
@@ -279,6 +302,7 @@
       },
       {
         "id": "network-smb-posture",
+        "command_sha256": "7be4c37440a23f8f2a6af3b005d0ff99e6331c93e17ebae9a1b1366672fdca33",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -288,6 +312,7 @@
       },
       {
         "id": "network-wifi-8021x",
+        "command_sha256": "ce4ad3d0404ae499fe1d8ff64d8308f906215d769028a944375b835f95c4b5a3",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -297,6 +322,7 @@
       },
       {
         "id": "secops-defender-status",
+        "command_sha256": "09f83fab44fbac80f830a430c329669ed16b27d052381239d3f2ce6b9b6d2bdf",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -306,6 +332,7 @@
       },
       {
         "id": "secops-ir-triage-snapshot",
+        "command_sha256": "42ff53745f962d3300bde8a88bd4a80be122880853ed51a254d645e9467d4fa0",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -315,6 +342,7 @@
       },
       {
         "id": "secops-process-scan",
+        "command_sha256": "fd299c1c0fc378cf4fada918d0811a639013ca9ffec00712e71a9038d95db191",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -324,6 +352,7 @@
       },
       {
         "id": "sysops-ad-dc-health",
+        "command_sha256": "1a1efed076822ffe9b2504ef87d9f199f19178873205c459fd3c944386214717",
         "verdict": "changed",
         "why": "3 kinds of line it prints untagged and never tagged; 4 kinds of line it prints only when tagged",
         "kinds_of_line_lost": 3,
@@ -333,6 +362,7 @@
       },
       {
         "id": "sysops-boot-performance",
+        "command_sha256": "e503345e99b60424395e4fec66db9348ba4cccc58ffbe6f4123a23b2a3a084ef",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -342,6 +372,7 @@
       },
       {
         "id": "sysops-disk-space",
+        "command_sha256": "8b40cbf6c33a2e1fb9ad6974762f9e24febbb91b9e5551a9344e132deeb61b72",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -351,6 +382,7 @@
       },
       {
         "id": "sysops-event-triage",
+        "command_sha256": "008663c69646de8eea9288c9ffecaaf60e83faff4de51c9818b32efc5e786a4e",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -360,6 +392,7 @@
       },
       {
         "id": "sysops-memory-pressure",
+        "command_sha256": "0581714fbba932ad0dc6d7d9380289b583c5d95c57e17b7e05ef1419d288e3cd",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -369,6 +402,7 @@
       },
       {
         "id": "sysops-patch-compliance",
+        "command_sha256": "b2d4987b9cd253f984d1710dc6683483d1ca6c2b65de5fb2f0a3b8eae74fdd49",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -378,6 +412,7 @@
       },
       {
         "id": "sysops-service-failures",
+        "command_sha256": "c68071b87936b3353c09c79f6501a79d90708d1ba29f9d7c1c4f793d818f0950",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -387,6 +422,7 @@
       },
       {
         "id": "sysops-software-inventory",
+        "command_sha256": "d4046857cf676a191cbf75165ecbaf738c942f48305a24d82df5572c59e49c22",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -396,15 +432,17 @@
       },
       {
         "id": "sysops-time-sync",
+        "command_sha256": "a952fca92efc67b30e6de7322d69256a78e24d4d63bac8efeaf3519419a5eff3",
         "verdict": "changed",
-        "why": "1 kinds of line it prints untagged and never tagged",
-        "kinds_of_line_lost": 1,
-        "kinds_of_line_gained": 0,
+        "why": "16 kinds of line it prints untagged and never tagged; 1 kinds of line it prints only when tagged",
+        "kinds_of_line_lost": 16,
+        "kinds_of_line_gained": 1,
         "exit_untagged": 0,
         "exit_tagged": 0
       },
       {
         "id": "web-autonomous-site-deploy",
+        "command_sha256": "80b232487c5cee92c5e538fcb42d147f3528550e9023d2e18882d298483cdd55",
         "verdict": "unchanged",
         "why": "",
         "kinds_of_line_lost": 0,
@@ -412,6 +450,16 @@
         "exit_untagged": 0,
         "exit_tagged": 0
       }
+    ]
+  },
+  "selector": {
+    "claimed": 33,
+    "selected": 33,
+    "launched_for": "identity-auth-posture",
+    "tcp_out": "blocked",
+    "applied_controls": [
+      "token:workload-sids=class,mission,egress-none",
+      "egress-filter:sockets-denied (12 of 12 filters present, spec 145fd89e941a)"
     ]
   },
   "failures": []

@@ -102,7 +102,7 @@ checks the catalog's opt-ins by running both paths. Linux-leased templates use t
 
 ## Socket denial by SID
 
-Built and measured on 2026-11-28. 34 of the 38 templates the AppContainer is not applied to claim socket denial.
+Built and first measured on 2026-11-28, and measured again on 2026-12-04 after the rename gave the filters new names. 34 of the 38 templates the AppContainer is not applied to claim socket denial.
 Both hosts hand the engine [`WindowsEgressSubstrate`](../src/AmberTheory.Infrastructure.Windows/WindowsEgressSubstrate.cs), wrapped
 around their lease selector. Where an administrator installed the filter, a mission from one of
 those 34 is launched without sockets of its own; on a machine with no filter every launch is what
@@ -144,19 +144,26 @@ were among them, for the reason above. That is one run, read by a rule and then 
 `ambertheory-egress prove` repeats it with the two tokens alternating.
 
 **The shipped filters, measured.** [`packaging/prove-windows-egress.ps1`](../packaging/prove-windows-egress.ps1)
-installed these filters on 2026-11-28, measured them with `ambertheory-egress prove` and removed them
+installed these filters on 2026-12-04, measured them with `ambertheory-egress prove` and removed them
 ([evidence](../src/ambertheory-egress/evidence/windows-egress-filter.json)). An ordinary process saw all twelve by key. The tagged tool was refused on
 every socket probe and the untagged tool on none; the three things that are not sockets stayed
 open, as above. Each of the 38 templates ran four times, the two tokens alternating, and a
 template changed if a kind of line was in both runs of one token and in neither run of the other.
-Thirty-four answered the same, and those are the claims
+Thirty-five answered the same, and three did not: the three named above. Thirty-four of the
+thirty-five are the claims
 ([`WindowsEgressPolicy`](../src/AmberTheory.Infrastructure.Windows/WindowsEgressPolicy.cs)), each tied to the hash of the command that
 was measured: change a claimed template's command and it is launched as it always was until it is
-measured again. Four did not: the three named above, and `net-dns-audit`, whose `netstat` listed
-another process's connection attempts during both tagged runs. It is left unclaimed because its
-answer is a picture of the machine and moves with it, not because the tag changed it.
+measured again. The thirty-fifth is `net-dns-audit`. It is left unclaimed because its answer is a
+picture of the machine and moves with it.
 [`WindowsEgressClaimsTests`](../tests/AmberTheory.Tests/WindowsEgressClaimsTests.cs) refuses a claim the evidence
 does not carry, and evidence of filters this build would no longer install.
+
+That was the second measurement. The same script first measured these filters on 2026-11-28, under
+the names they had before the rename (that evidence is the same file as of commit `9f676d0`). A
+filter's SID and keys are derived from its names, so the renamed filters are other filters, and
+every claim waited on the second measurement. On 2026-11-28 thirty-four answered the same. The
+same three changed, and `net-dns-audit` was flagged because its `netstat` listed another process's
+connection attempts during both tagged runs, not because the tag changed it.
 
 **Which accounts it reaches.** The block is denied a match on SYSTEM, LOCAL SERVICE and NETWORK
 SERVICE, so that a persistent filter of AmberTheory's can never take the operating system's own services
@@ -172,11 +179,16 @@ with; that account has not been measured, and the check at launch is what answer
 
 **Wired, and what has not been run.** `BothHosts_GiveTheEngineThisSelector_WithTheLeaseSelectorInsideIt`
 reads both composition roots and fails if either stops handing the engine the selector. The tagged
-launcher itself was measured under the installed filters (the evidence above). Two things were
-added after that measurement and have not been run under installed filters: the selector choosing
-that launcher, and the token check in the paragraph before this one. `ambertheory-egress prove` now
-starts one tool through the selector and records what the launch read back. It was rehearsed with
-no filter, where the launcher refuses, as it should. The committed evidence predates that step.
+launcher itself was measured under the installed filters (the evidence above). So, on 2026-12-04,
+were the two things added after the first measurement: the selector choosing that launcher, and
+the token check in the paragraph before this one. `ambertheory-egress prove` composed the selector as
+each host does, and it tagged the 33 templates whose claims stood at that moment. The
+thirty-fourth, `web-autonomous-site-deploy`, was waiting on this measurement, because the rename
+had changed its command. One tool was then started through the launcher the selector handed back.
+The launch passed the token check, the tool's TCP connection out was blocked, and the launch read
+back the egress SID from the tool's own token and all twelve filters (the evidence's `selector`
+section). That is one launch of a probe, under the operator's account. No template has been run
+through the console or `ambertheory-mcp` with the filter installed.
 
 ## The run record
 
