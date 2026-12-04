@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Enums;
 using AmberTheory.Core.Models;
 using AmberTheory.Infrastructure.Data;
@@ -68,7 +67,7 @@ public class TemplateRegistryExpansionTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             try { File.Delete(dbPath); } catch { }
         }
     }
@@ -127,7 +126,7 @@ public class TemplateRegistryExpansionTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             if (File.Exists(dbPath))
             {
                 try { File.Delete(dbPath); } catch { }

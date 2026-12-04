@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "taskClass": "release-notes",
+  "description": "Fetch release notes from two package indexes.",
+  "executables": ["/usr/bin/tar", "/usr/bin/curl"],
+  "egressHosts": ["pypi.org", "example.com", "*.pythonhosted.org"],
+  "protectedPaths": ["/etc/machine-id"],
+  "readOnlyFs": false,
+  "durationSeconds": 60,
+  "maxMemoryBytes": 268435456,
+  "maxCpuPercent": 50,
+  "maxPids": 50,
+  "allowsInterpreters": false
+}

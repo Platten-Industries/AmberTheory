@@ -77,7 +77,8 @@ Two things the picture says on purpose.
   ([`LinuxLeaseSubstrate`](../src/AmberTheory.Infrastructure.Linux/LinuxLeaseSubstrate.cs)), and since
   2026-10-10 both check, mount and unmount the guest through
   [`AmberTheory.Host`](../src/AmberTheory.Host). Only `ambertheory-mcp` lets a caller author a
-  lease: `run_command` and `run_code` build one and call the bridge directly.
+  lease: `run_command` and `run_code` build one and call the bridge directly, and `run_task` builds
+  one no wider than an envelope the operator approved ([TASK-ENVELOPES.md](TASK-ENVELOPES.md)).
 
 ## Who enforces what
 

@@ -65,6 +65,7 @@ public sealed class AgentManifestBindingTests : IDisposable
     [Theory]
     [InlineData("run_command")]
     [InlineData("run_code")]
+    [InlineData("run_task")]
     [InlineData("fs_read")]
     [InlineData("fs_write")]
     [InlineData("diagnose_system")]

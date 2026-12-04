@@ -676,7 +676,17 @@ public record LeaseOutcome(
     // that had no proxy. The same two values are fields of SignedOutcome; these copies are for
     // reading, and BoundLeaseReceipt refuses a frame whose copies differ from what was signed.
     IReadOnlyList<string>? EgressHosts = null,
-    ulong? EgressRefused = null);
+    ulong? EgressRefused = null,
+    // What the lease was refused, in more detail than the totals above. Neither is in SignedOutcome:
+    // the guest signs the totals, not these, so they describe a refusal and can authorize nothing.
+    //
+    // ViolationsByHook is the kernel's own tally per hook word - a KernelViolationHook number, with
+    // 0x100 set when the deadline made the refusal - read from a map after the workload exited, so it
+    // is whole when the VIOLATION frames are not. EgressRefusals is the proxy's first refusals, each
+    // "target: reason", and the target is the leased process's own bytes. Null from a daemon that
+    // predates either, and null when a value could not be read whole: unknown, never a partial tally.
+    IReadOnlyDictionary<uint, ulong>? ViolationsByHook = null,
+    IReadOnlyList<string>? EgressRefusals = null);
 
 /// <summary>
 /// What the daemon reported about a lease, in the vocabulary the run record reads. Every line is read

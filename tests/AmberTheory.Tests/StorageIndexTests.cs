@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using AmberTheory.Host;
 using AmberTheory.Infrastructure.Data;
 using AmberTheory.Infrastructure.Data.Audit;
 using AmberTheory.Infrastructure.Data.Retention;
@@ -24,7 +25,7 @@ public sealed class StorageIndexTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
+        SqlitePools.ReleaseUnder(_dir);
         try
         {
             Directory.Delete(_dir, recursive: true);
@@ -52,6 +53,13 @@ public sealed class StorageIndexTests : IDisposable
             (DataRetentionService.SemanticDeleteStatement(apply: true), "IDX_Semantic_Timestamp"),
             (DataRetentionService.SemanticDeleteStatement(apply: false), "IDX_Semantic_Timestamp"),
             (SqliteSemanticMemoryIndex.RecentDocuments, "IDX_Semantic_Timestamp"),
+            // The envelope store: each read is by its primary key, and forgetting or trimming what an
+            // envelope remembered reads that envelope's rows alone, already in order.
+            (TaskEnvelopeStore.FindEnvelope, "sqlite_autoindex_TaskEnvelopes_1"),
+            (TaskEnvelopeStore.ListEnvelopes, "sqlite_autoindex_TaskEnvelopes_1"),
+            (TaskEnvelopeStore.FindRemembered, "sqlite_autoindex_TaskTemplates_1"),
+            (TaskEnvelopeStore.ForgetRemembered, "IDX_TaskTemplates_Envelope"),
+            (TaskEnvelopeStore.TrimRemembered, "IDX_TaskTemplates_Envelope"),
         };
 
         using var conn = context.CreateConnection();
@@ -68,7 +76,8 @@ public sealed class StorageIndexTests : IDisposable
     public void ADatabaseOlderThanTheRedactionColumns_OpensAndGainsItsIndexes()
     {
         string path = Path.Combine(_dir, "old.db");
-        using (var old = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString()))
+        // Unpooled, so nothing of this connection is left on the file when the context opens it.
+        using (var old = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString()))
         {
             old.Open();
             using var cmd = old.CreateCommand();
@@ -83,13 +92,12 @@ public sealed class StorageIndexTests : IDisposable
                 VALUES ('2026-01-01T00:00:00.0000000Z', 'm', 't', 'A', 'd', 'o', 'p', 'e');";
             cmd.ExecuteNonQuery();
         }
-        SqliteConnection.ClearAllPools();
 
         var context = new SqliteStorageContext(path);
 
         using var conn = context.CreateConnection();
         Assert.Equal(
-            new[] { "IDX_AuditLedger_Lease", "IDX_AuditLedger_Unredacted", "IDX_LeaseRuns_Created" },
+            new[] { "IDX_AuditLedger_Lease", "IDX_AuditLedger_Unredacted", "IDX_LeaseRuns_Created", "IDX_TaskTemplates_Envelope" },
             Strings(conn, "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'IDX%' ORDER BY name;"));
         Assert.Equal(new[] { "1" }, Strings(conn, "SELECT CAST(COUNT(*) AS TEXT) FROM AuditLedger;"));
     }
@@ -99,7 +107,7 @@ public sealed class StorageIndexTests : IDisposable
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "EXPLAIN QUERY PLAN " + statement;
         // Every parameter any of the statements names; SQLite ignores the ones a statement lacks.
-        foreach (string name in new[] { "$mid", "$limit", "$cutoff", "$marker", "$now" })
+        foreach (string name in new[] { "$mid", "$limit", "$cutoff", "$marker", "$now", "$class", "$key", "$sha" })
         {
             cmd.Parameters.AddWithValue(name, "x");
         }

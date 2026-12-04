@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Security;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Models;
 using AmberTheory.Infrastructure.Data;
 using AmberTheory.Infrastructure.Data.Audit;
@@ -55,7 +54,7 @@ public class AuditAndSecurityTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
+            SqliteStorageContext.ReleasePool(dbPath);
             GC.Collect();
             GC.WaitForPendingFinalizers();
 

@@ -237,7 +237,21 @@ says which of the two ended it.
 | `LEASE` | `missionId`, `cgroupId`, `cgroupPath`, `enforcing`, `limitsReadBack`, `limits.{maxMemoryBytes,maxCpuPercent,maxPids}`, `jailed`, `readOnlyFs`, `workspace`, `workspaceCreated`, `workloadUid` | What was installed, before the tool's first byte. `enforcing` is a real cgroup under live BPF map handles; `limitsReadBack` says whether `limits` are the controllers' own values (a real cgroup) or the request as lowered (the non-enforcing path, which is not a readback). `workspace` is the working directory the tool runs in, `workspaceCreated` whether this lease made it |
 | `STDOUT` / `STDERR` | `data`: string | At most 64 KiB of text per frame. Not line-aligned: a longer line arrives as several frames, which the bridge concatenates. A multi-byte character is never split across frames |
 | `VIOLATION` | `cgroupId`, `pid`, `hook`, `detail` (u64 holding the record's u32), `detailText`, `comm`, `timestampMs`, `ktimeNs`, `seq` | Only events for **this** lease's cgroup. `timestampMs` is the daemon's clock, milliseconds since the Unix epoch, taken when the event was drained; `ktimeNs` and `seq` are the record's own. Daemons before 2026-09-20 omit all three |
-| `EXIT` | `exitCode`: int; `violationsDropped`: int; `violationsCounted`: int; `violationsReported`: int; `violationsComplete`: bool; `workspaceRemoved`: bool; `outcomeCanonical`: string; `outcomeSignature`: base64; `outcomeKeyId`: hex; `outcomePublicKey`: base64 | The child's exit status; `-1` when it died by signal, could not be spawned, or the request was refused. `violationsDropped` is how far the kernel's drop counter moved while this lease ran, across every lease on the host; anything but `0` means the `VIOLATION` frames above are incomplete. `violationsCounted` is what the kernel counted for THIS lease's cgroup, read out of the program's own map after the workload exited; `violationsReported` is how many `VIOLATION` frames this connection was actually sent; `violationsComplete` is true only when every counted refusal was reported and nothing was dropped. All three are absent from a daemon with no live program - it refused nothing because it refuses nothing, and a confident zero there would be the same lie in reverse. `workspaceRemoved` is present only when the lease made its workspace, and says whether it is gone - on a request refused after the workspace was made as well, where it follows the refusal's `STDERR` with no `LEASE` frame before it. The last four are the guest's own signature over what this lease did (roadmap 2.5): `outcomeCanonical` is the exact text signed - a pipe-delimited, fixed-order record of the fields above, carried verbatim because four implementations have to agree on the bytes and rebuilding a canonical form in each of them is where that agreement is lost - and the rest are PKCS#1 v1.5 over SHA-256, the same primitive every run-record bundle already verifies with its standard library alone. Absent from a daemon with no key, where the record says the outcome is unsigned rather than implying anyone checked it. The signature proves the text came from a process holding that guest's key, not that the guest was honest: root in the guest can sign a lie, which is the boundary the substrate already has |
+| `EXIT` | `exitCode`: int; `violationsDropped`: int; `violationsCounted`: int; `violationsReported`: int; `violationsComplete`: bool; `workspaceRemoved`: bool; `violationsByHook`: object; `egressRefusals`: string[]; `outcomeCanonical`: string; `outcomeSignature`: base64; `outcomeKeyId`: hex; `outcomePublicKey`: base64 | The child's exit status; `-1` when it died by signal, could not be spawned, or the request was refused. `violationsDropped` is how far the kernel's drop counter moved while this lease ran, across every lease on the host; anything but `0` means the `VIOLATION` frames above are incomplete. `violationsCounted` is what the kernel counted for THIS lease's cgroup, read out of the program's own map after the workload exited; `violationsReported` is how many `VIOLATION` frames this connection was actually sent; `violationsComplete` is true only when every counted refusal was reported and nothing was dropped. All three are absent from a daemon with no live program - it refused nothing because it refuses nothing, and a confident zero there would be the same lie in reverse. `workspaceRemoved` is present only when the lease made its workspace, and says whether it is gone - on a request refused after the workspace was made as well, where it follows the refusal's `STDERR` with no `LEASE` frame before it. `violationsByHook` and `egressRefusals` are unsigned and described below this table. The last four are the guest's own signature over what this lease did (roadmap 2.5): `outcomeCanonical` is the exact text signed - a pipe-delimited, fixed-order record of the fields above, carried verbatim because four implementations have to agree on the bytes and rebuilding a canonical form in each of them is where that agreement is lost - and the rest are PKCS#1 v1.5 over SHA-256, the same primitive every run-record bundle already verifies with its standard library alone. Absent from a daemon with no key, where the record says the outcome is unsigned rather than implying anyone checked it. The signature proves the text came from a process holding that guest's key, not that the guest was honest: root in the guest can sign a lie, which is the boundary the substrate already has |
+
+Two `EXIT` fields say what was refused in more detail than the counts. Neither is in
+`outcomeCanonical`: the guest signs the totals, so these describe a refusal and authorize nothing.
+
+- `violationsByHook` — the kernel's denial count for this lease's cgroup, by hook word: an object
+  whose keys are decimal hook words, as a `VIOLATION` frame's `hook` (with `0x100` set when the
+  deadline made the refusal), and whose values are counts. Read from the program's map after the
+  workload exited, so it is whole when the `VIOLATION` frames are not. Absent from a daemon with no
+  live program, as `violationsCounted` is.
+- `egressRefusals` — present only for a lease with host rules, beside `egressHosts` and
+  `egressRefused` ([EGRESS-PROXY.md](EGRESS-PROXY.md)): the proxy's first 32 refusals, each
+  `target: reason`. The target is the leased process's own text, cut to 80 printable ASCII
+  characters: it records an attempt, and the host offers it back only as one exact `host:port`,
+  never as a wildcard or a name the cut may have shortened.
 
 A refused request (policy the daemon cannot enforce, an undeclared dimension, a command outside its
 own lease, a cgroup or map that could not be provisioned) is answered with a `STDERR` frame whose
@@ -302,6 +316,16 @@ third is a sample of the containment, not evidence of it. The signature fields r
 `verify_proofs.py` and `verify_proofs.ps1` check them - so a lease outcome edited between the guest and the
 bundle fails in a stranger's hands, not just in ours.
 
+`LeaseOutcome.ViolationsByHook` and `LeaseOutcome.EgressRefusals` carry the two unsigned fields, each
+read whole or not at all: null when the frame has none, and null when any entry cannot be read - more
+than 64 entries, a key that is not a decimal hook word or names one twice, a count that is not an
+unsigned integer, a refusal that is not a string of at most 512 characters. Neither is carried into
+the run facts. Where the caller wrote the lease - `run_command` and `run_code` without an approved
+lease, and `run_task` - the handler reduces them with
+[`LeaseRefusalProfile`](../src/AmberTheory.Host/LeaseRefusalProfile.cs) to what a wider lease
+would have to name, printed under the tool's output and written to the ledger as a
+`LEASE_REFUSAL_PROFILE` row.
+
 `ProcessExecutionResult` after a lease:
 
 | `ExitCode` | `TerminalReason` | Meaning |
@@ -359,6 +383,29 @@ know, a schema it does not speak, a file that is not root's, and one that group 
 | `alwaysProtectedPaths` | Unioned into every lease's protected paths before the caller's; each must resolve on the guest or every lease is refused |
 | `maxLeaseDurationSeconds` | The request's duration is shortened to this |
 | `limits` | Each present value lowers the daemon's own ceiling for that clamp; the request can lower it further |
+
+---
+
+## E. The task-envelope store: two SQLite tables
+
+What bounds a `run_task` lease ([TASK-ENVELOPES.md](TASK-ENVELOPES.md)), kept in the host's ledger
+database so that an approval and its ledger row commit in one transaction. Created by
+[`SqliteStorageContext`](../src/AmberTheory.Infrastructure.Data/SqliteStorageContext.cs), read and
+written only through [`TaskEnvelopeStore`](../src/AmberTheory.Host/TaskEnvelopeStore.cs). A row's text
+is checked again on every read, but the store does not consult the ledger: a writer of this database
+can put an envelope in force that no ledger row records ([TASK-ENVELOPES.md](TASK-ENVELOPES.md), *What
+stays open*).
+
+| Table | Columns | Written by |
+| --- | --- | --- |
+| `TaskEnvelopes` | `TaskClass` (primary key), `EnvelopeSha256`, `EnvelopeJson`, `ApprovedBy`, `ApprovedAtUtc` | `ambertheory-mcp envelope --approve`, with its `ENVELOPE_APPROVED` ledger row in the same transaction; `--withdraw` deletes the row with an `ENVELOPE_WITHDRAWN` row. One envelope per task class: another approval replaces it. `EnvelopeJson` is the canonical form, parsed and hashed again on every read, and a row that does not hash to its `EnvelopeSha256` is not in force |
+| `TaskTemplates` | `TaskKey` (primary key), `EnvelopeSha256`, `TemplateSha256`, `TemplateJson`, `LeaseId`, `RecordedAtUtc` | `run_task`, after a run it remembers. `TaskKey` is the SHA-256 of the envelope's hash, the task class, the command and its arguments, so nothing remembered under one envelope is read under another, and replacing or withdrawing an envelope deletes its rows. The newest 256 are kept per envelope. A remembered template goes through admission again every time it is used |
+
+`IDX_TaskTemplates_Envelope`, on `TaskTemplates(EnvelopeSha256, RecordedAtUtc)`, serves forgetting an
+envelope's templates and trimming them to the newest. The store's five named statements are planned
+against the schema in [`StorageIndexTests`](../tests/AmberTheory.Tests/StorageIndexTests.cs); its inline
+ones (the read of one envelope's hash by primary key, the two upserts and the delete of one envelope)
+are not.
 
 ---
 

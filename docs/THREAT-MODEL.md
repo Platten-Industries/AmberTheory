@@ -58,7 +58,9 @@ this is the evidence that it is load-bearing rather than a refinement.
 
 `run_command` and `run_code` take a command from another AI entirely. Nothing about the command was
 written in advance, so nothing in tier A's reasoning transfers: **every limit here has to be
-enforced, not designed around.**
+enforced, not designed around.** `run_task` takes one too. The envelope the operator approved for
+its task class narrows what its lease may ask for, and enforces nothing itself
+([TASK-ENVELOPES.md](TASK-ENVELOPES.md)).
 
 That is what the Linux lease is for. The daemon compiles the lease and a BPF-LSM hook vetoes
 `execve`, `open` and `connect` in the kernel, for a workload running as `nobody` in its own mount

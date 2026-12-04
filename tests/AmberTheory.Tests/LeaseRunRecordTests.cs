@@ -9,7 +9,6 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
 using AmberTheory.Infrastructure.Data;
@@ -82,7 +81,7 @@ public class LeaseRunRecordTests
 
     private static void DeleteDatabase(string dbPath)
     {
-        SqliteConnection.ClearAllPools();
+        SqliteStorageContext.ReleasePool(dbPath);
         GC.Collect();
         GC.WaitForPendingFinalizers();
         try { File.Delete(dbPath); } catch (IOException) { }

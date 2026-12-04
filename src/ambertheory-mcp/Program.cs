@@ -80,6 +80,14 @@ public static class Program
             }
         }
 
+        if (command is McpServerCommand.Envelope envelope)
+        {
+            // The approver is whoever runs the command: the logon session, as the server's own rows say it.
+            string approver = (await new WindowsOperatorIdentityProvider("ambertheory-mcp-envelope").ResolveAsync()).ToLedgerIdentity();
+            return await EnvelopeCommand.RunAsync(envelope, Console.Out,
+                Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH") ?? AmberTheoryDataRoot.Layout.LedgerDatabase, approver);
+        }
+
         if (command is McpServerCommand.Provision provision)
         {
             return await SubstrateProvisioner.RunAsync(provision.Options, Console.Out);
@@ -322,7 +330,10 @@ public static class Program
             dlpSanitizer: dlpSanitizer,
             agent: agent,
             // The managed service's data root is its private state directory, readable by administrators.
-            internalErrorLog: Path.Combine(AmberTheoryDataRoot.Current.Root, "internal-errors.log"));
+            internalErrorLog: Path.Combine(AmberTheoryDataRoot.Current.Root, "internal-errors.log"),
+            // Read on every run_task, so an envelope approved in the operator's terminal is in force
+            // for the next call without restarting this server.
+            taskEnvelopes: new TaskEnvelopeStore(storageContext));
 
         using (runRecordSigner)
         {
