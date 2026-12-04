@@ -15,14 +15,21 @@ libbpf-rs = "0.24"
 # Roadmap 2.5: the guest signs what a lease did, so a record cannot claim more than the guest
 # reported. RSA rather than Ed25519 because every run-record bundle already ships a verifier
 # that checks PKCS#1 v1.5 with its standard library alone - see src/outcome.rs for the argument.
-rsa = "0.9"
+# 0.10 and nothing older: in every earlier release the private key can be worked out from how
+# long its arithmetic takes (GHSA-c38w-74pg-36hr, "Marvin"), and a lease runs beside this signer
+# and can time it. `pkcs1v15` because 0.10 keeps that scheme behind a feature. rsa hashes with its own
+# sha2 and builds the PKCS#1 v1.5 DigestInfo prefix from it - the same nineteen bytes
+# verify_proofs.py writes out by hand as `3031300d060960864801650304020105000420`.
+rsa = { version = "0.10", features = ["pkcs1v15"] }
+# The kernel's randomness for the outcome key, in the trait generation rsa 0.10 takes; `rand` 0.8
+# below cannot hand it one. Not a new crate in the build: rsa already blinds every signature
+# from this same source.
+getrandom = { version = "0.4", features = ["sys_rng"] }
 rand = "0.8"
 tokio = { version = "1.38", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-# `oid` so rsa can build the PKCS#1 v1.5 DigestInfo prefix - the same nineteen bytes
-# verify_proofs.py writes out by hand as `3031300d060960864801650304020105000420`.
-sha2 = { version = "0.10", features = ["oid"] }
+sha2 = "0.10"
 tracing = "0.1"
 tracing-subscriber = "0.3"
 

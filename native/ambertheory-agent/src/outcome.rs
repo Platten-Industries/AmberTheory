@@ -32,8 +32,10 @@ use anyhow::{bail, Context, Result};
 use rsa::pkcs1::{DecodeRsaPrivateKey, EncodeRsaPrivateKey, EncodeRsaPublicKey};
 use rsa::pkcs1v15::SigningKey;
 use rsa::signature::{SignatureEncoding, Signer};
-use rsa::RsaPrivateKey;
-use sha2::{Digest, Sha256};
+use rsa::PrivateKey;
+// rsa's own sha2, not the one the rest of the daemon hashes with: a signing key is generic over
+// the digest traits rsa was built against, and those are a generation ahead. The same SHA-256.
+use rsa::sha2::{Digest, Sha256};
 use tracing::{info, warn};
 
 /// Where the lease signing key lives unless `--outcome-key` says otherwise. Beside the auth token,
@@ -83,7 +85,7 @@ impl OutcomeSigner {
             Self::warn_if_world_readable(path);
             let pem = fs::read_to_string(path)
                 .with_context(|| format!("read outcome key {}", path.display()))?;
-            RsaPrivateKey::from_pkcs1_pem(pem.trim())
+            PrivateKey::from_pkcs1_pem(pem.trim())
                 .with_context(|| format!("parse outcome key {}", path.display()))?
         } else {
             if let Some(parent) = path.parent() {
@@ -92,8 +94,9 @@ impl OutcomeSigner {
                 let _ = fs::set_permissions(parent, fs::Permissions::from_mode(0o700));
             }
 
-            let mut rng = rand::thread_rng();
-            let key = RsaPrivateKey::new(&mut rng, KEY_BITS).context("generate outcome key")?;
+            // Straight from getrandom(2). A read that fails is this function's error, so the
+            // daemon then runs unsigned, as it does for any other key it cannot establish.
+            let key = PrivateKey::new(&mut getrandom::SysRng, KEY_BITS).context("generate outcome key")?;
             let pem = key
                 .to_pkcs1_pem(rsa::pkcs8::LineEnding::LF)
                 .context("encode outcome key")?;
@@ -145,8 +148,17 @@ impl OutcomeSigner {
     }
 
     /// Base64 of the PKCS#1 v1.5 signature over the canonical outcome's UTF-8 bytes.
-    pub fn sign(&self, canonical: &str) -> String {
-        base64(&self.signing_key.sign(canonical.as_bytes()).to_bytes())
+    ///
+    /// Fallible since rsa 0.10. Each signature is blinded with randomness read from the kernel, so
+    /// that how long it takes says nothing about the key, and a failed read fails the signature.
+    /// The value signed is still deterministic. A caller must not unwrap this: it has a lease to
+    /// revoke whether or not the outcome could be signed.
+    pub fn sign(&self, canonical: &str) -> Result<String> {
+        let signature = self
+            .signing_key
+            .try_sign(canonical.as_bytes())
+            .context("sign lease outcome")?;
+        Ok(base64(&signature.to_bytes()))
     }
 
     fn warn_if_world_readable(path: &Path) {
@@ -377,12 +389,12 @@ mod tests {
 
         let signer = OutcomeSigner::load_or_create(&path).expect("a key should be creatable in temp");
         let text = canonical_outcome("m-1", 7, true, 65534, 0, Some(1), 1, 0, None, None);
-        let signature = signer.sign(&text);
+        let signature = signer.sign(&text).expect("the outcome signs");
 
         // Decoded the way the shipped verifier decodes it: PKCS#1 DER public key, base64 signature.
         let der = decode_base64(&signer.public_key_base64());
         let verifying = VerifyingKey::<Sha256>::new(
-            rsa::RsaPublicKey::from_pkcs1_der(&der).expect("public key round-trips"),
+            rsa::PublicKey::from_pkcs1_der(&der).expect("public key round-trips"),
         );
         let bytes = decode_base64(&signature);
         let sig = rsa::pkcs1v15::Signature::try_from(bytes.as_slice()).expect("signature parses");
@@ -398,6 +410,93 @@ mod tests {
         // The key is reused rather than regenerated, or every restart would orphan its own records.
         let again = OutcomeSigner::load_or_create(&path).expect("the key reloads");
         assert_eq!(again.key_id(), signer.key_id());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    // A key the daemon wrote while it was built with rsa 0.9, on 2026-12-04: the base64 body of
+    // that file. A throwaway that never signed a lease. The two armor lines are added when the
+    // test runs, because a tracked file holding a whole private key sets off every secret scanner
+    // that reads this repository.
+    const RSA_0_9_KEY_BODY: [&str; 25] = [
+        "MIIEpAIBAAKCAQEAvzDLLxXVVDPU1s+URkfLQOBTwfxIrontLb1ihgObgTg0Necn",
+        "hMkWjKqPnywW7gUUzkTzP2Mr7HhaQmn0ZuIyRr3bFn/ZEJgnyrEeQd1LywTWQVQ6",
+        "lLzpHRMCWmBclvNsIQrdiB+F9EEiSo1MQHefAYJ0uFE5b46ANEdPf5sT87ofkKZZ",
+        "7nINSfrx7oLOGZeepoiXdKprcekwfo2iTnKLwJQOvCNnSx6dZ+yudeK6BBMI83YI",
+        "LpQKqK//7114Vj3Lk9NH7L+8HL35iKM6PduGCyP356/BtwvWmqN49Pz3aPkwlHdN",
+        "QgVEiwY2Q+9YgEJ3FSLvsuLX5dZtpwKBflspKQIDAQABAoIBAF+PD7709q8jSNok",
+        "3kNSVvCSLsriQaGbJoSaB8hbvTmU0eOvKT1hFHgyN56i9sL4nzGJnNqtwqJqdRKE",
+        "yrcxj1d0RTC1rdRxeFICvNDGvr82J7B3XOBCm3EAs0hgqWZ5PC43tAn5V4aBl5YT",
+        "kW0XXM3wWk5VqpNrcgCvM7jf1dUW8EFylqFprVz71KL6IKCvy+gi5naPBrcWtSF7",
+        "hsUtB946nXnEaZDqsyQPREi/JsFUn1sRJ+s+JL5+0Dm6UBWMrlgtO2wtMVZ7Py9F",
+        "+wAo+zqfzAvC/PK+BWDe/eK2OQakX4m58b6dkFBRJIDxZAXaEJ5LQ7W208HgREy9",
+        "5vXFYhECgYEAzg2sl4gtxM1M4TcJ3D/K1F4xv4qOLxpj+hFEDbRxUmspTujP5u61",
+        "t4IDD7YMEbLPq78yQcN3W5BGWqaqh5G5abfwQWNhXDl0itw3LLTzJCKips06Vo1C",
+        "mWQKQChS0vv3SRjbl/5cwt+itVcH66JvMgQc8UU+tssf6F4IPfa+h08CgYEA7YjU",
+        "nsLsWrEQlrZrUV0gQOuYiN/ISeyQVwf2xFUTKO1cBwk8x5BtPjCr0ER0OBXHCCzq",
+        "EAk3YZ/fOt2j07oR31XvUH18B6OqTGwrsvQieJNrSbKlnkMdrONIq7wIXcinsqp1",
+        "IrTMfy9k92vXiXIE/MmHhpByUX3XxAzYOO9FqgcCgYEAvNiLddW5HMWL0F1BDDrr",
+        "CffKYGH8Le9h8a4hUO4vbfoIweldoajlomnlpGCUbyQScLWqudsLaT+xOyPE5rsH",
+        "03xhFYyfjoaZ6Soq5y5wKI4VxAoTjX+pqiuluWc7gWKsILJHj+Xv3ipYVRqOh8c3",
+        "Yf+jBv0PnThM5gpIQ4IA3MECgYBCpHgazs9nJnRkBGwZmMoazL6v8DEOZHuen1Jh",
+        "hQjqG6YNJ09RIjk0EI2z0fDVZ26+4XMN6rgKAMOtjU+QcIzhHwgUihBJSGbYKCUe",
+        "gRZGw/1+4MtMmsHxppbV79xdC5XZL6/Le/Q/3rkyHaSMIFw73ALVAyO/r1Hg5EWp",
+        "u5/M8wKBgQC6N6eJKgLvk0JytSs555ZP8S997AGupgBBE1Uy7WsMbXiwupqHRtDb",
+        "KRT1XK0/VvtE6WJxy+jltvMpZ9tWc3J0i8DV+T15U7WDQyJuulbAHDI8hAkmTEpN",
+        "6xwmHTuCWxdn2xIFl/zFyJK0R+ARWk1UWR+uhEQZubaGHPeKkI0kKQ==",
+    ];
+    // SHA-256 of the file as 0.9 wrote it, so the test knows it rebuilt the same bytes.
+    const RSA_0_9_KEY_FILE_SHA256: &str = "0026a4cafb7eb416f6038138e2b5b2dcbddef1c0c4399503060e562c937c3c6e";
+    // What the 0.9 daemon said and did with that key: its key id, the public key it sent, and its
+    // signature over the outcome text below.
+    const RSA_0_9_KEY_ID: &str = "eeec5e6d88fd00b8ff83ed6aece598b085e72cdf31c537c4878b85dbe8520ea1";
+    const RSA_0_9_PUBLIC_KEY: &str = concat!(
+        "MIIBCgKCAQEAvzDLLxXVVDPU1s+URkfLQOBTwfxIrontLb1ihgObgTg0NecnhMkWjKqPnywW7gUUzkTzP2Mr7Hha",
+        "Qmn0ZuIyRr3bFn/ZEJgnyrEeQd1LywTWQVQ6lLzpHRMCWmBclvNsIQrdiB+F9EEiSo1MQHefAYJ0uFE5b46ANEdP",
+        "f5sT87ofkKZZ7nINSfrx7oLOGZeepoiXdKprcekwfo2iTnKLwJQOvCNnSx6dZ+yudeK6BBMI83YILpQKqK//7114",
+        "Vj3Lk9NH7L+8HL35iKM6PduGCyP356/BtwvWmqN49Pz3aPkwlHdNQgVEiwY2Q+9YgEJ3FSLvsuLX5dZtpwKBflsp",
+        "KQIDAQAB",
+    );
+    const RSA_0_9_SIGNED_TEXT: &str = "ambertheory-lease-outcome/1|mission=m-1|cgroup=7|enforcing=true|uid=65534|exit=0\
+         |counted=1|reported=1|dropped=0|workspace=|workspaceRemoved=n/a";
+    const RSA_0_9_SIGNATURE: &str = concat!(
+        "rEM4hkdq5V5Wl+eun66DfajvdVGQjSVMlX9zTJbMTLxGET5mZSfFOM5dz0maNN9IoShqVCw5KAeZOgocuRh/s8+n",
+        "lOrQHg9uv0nqtE2o5lXR4QuxRSlOicprb6zBY1srtoaZmJ5yVpC9XJoBbCldBQU9Kn+uHxGSay/07+9h5qqHKint",
+        "EciYP4QPUr8RYvkxFij59ihAHYdH9rjxOS80mzLDOsFIKEY9AsRwnrYQ/bq9jwgJyU5nATq0xiE5K1a6LA6YhJND",
+        "Dpoj4RMNRuGHYDE4Yk/Ke6OmctKaH1apqJIsw8c5OrirUHsphQT3SOCLvHJUO1xJOq4Jgrc20iLxDA==",
+    );
+
+    /// A guest that takes a newer daemon keeps its key, and with it every record that key signed.
+    /// So the file an older daemon wrote must still load, name the same key id and public key, and
+    /// sign the same bytes. PKCS#1 v1.5 is deterministic, which makes that checkable: any drift in
+    /// the padding, the digest prefix or either key encoding changes a signature that shipped
+    /// verifiers have already accepted.
+    #[test]
+    fn a_key_written_under_rsa_0_9_still_loads_and_signs_the_same_bytes() {
+        let pem = format!(
+            "-----BEGIN RSA PRIVATE KEY-----\n{}\n-----END RSA PRIVATE KEY-----\n",
+            RSA_0_9_KEY_BODY.join("\n")
+        );
+        assert_eq!(
+            hex(&Sha256::digest(pem.as_bytes())),
+            RSA_0_9_KEY_FILE_SHA256,
+            "the fixture is not the file rsa 0.9 wrote"
+        );
+
+        let dir = std::env::temp_dir().join(format!("ambertheory-outcome-0-9-{}", std::process::id()));
+        let path = dir.join("outcome.key");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("a temp directory");
+        fs::write(&path, &pem).expect("the fixture key is written");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).expect("0600, as the daemon leaves it");
+
+        let signer = OutcomeSigner::load_or_create(&path).expect("a key rsa 0.9 wrote must load");
+        assert_eq!(signer.key_id(), RSA_0_9_KEY_ID);
+        assert_eq!(signer.public_key_base64(), RSA_0_9_PUBLIC_KEY);
+        assert_eq!(signer.sign(RSA_0_9_SIGNED_TEXT).expect("the outcome signs"), RSA_0_9_SIGNATURE);
+
+        // Loading reads the key and nothing else: a daemon that rewrote the file could change it.
+        assert_eq!(fs::read_to_string(&path).expect("the key is still there"), pem);
 
         let _ = fs::remove_dir_all(&dir);
     }

@@ -317,8 +317,8 @@ outside the solution; the Python package reaches C# only by launching `ambertheo
 
 - **Crate:** `ambertheory-agent` 0.2.0, edition 2021. **Dependencies:** `libbpf-rs` 0.24 — its API still
   moves, so the version is pinned — plus `tokio`, `clap`, `serde`, `serde_json`, `libc`, `anyhow`,
-  `ctrlc`, `tracing`, and `hmac` 0.12 with `sha2` 0.10 for protocol 3's handshake; `libbpf-cargo` 0.24
-  at build time.
+  `rand`, `tracing`, `tracing-subscriber`, `hmac` 0.12 with `sha2` 0.10 for protocol 3's handshake,
+  and `rsa` 0.10 with `getrandom` 0.4 to sign lease outcomes; `libbpf-cargo` 0.24 at build time.
 - **Owns:** [`src/main.rs`](../native/ambertheory-agent/src/main.rs) — the daemon and its protocol;
   [`lease.rs`](../native/ambertheory-agent/src/lease.rs), [`cgroup.rs`](../native/ambertheory-agent/src/cgroup.rs),
   [`auth.rs`](../native/ambertheory-agent/src/auth.rs), [`violation.rs`](../native/ambertheory-agent/src/violation.rs),
