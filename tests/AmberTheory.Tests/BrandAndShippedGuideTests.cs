@@ -244,4 +244,99 @@ public sealed class BrandAndShippedGuideTests
                 + "what the keyed artwork needs.");
         }
     }
+
+    /// <summary>
+    /// A6: Byte-level rename guards cannot see pixels. Verify every DPI-scaled Inno Setup wizard
+    /// bitmap exists with its exact 24-bit DIB dimensions, and verify at the pixel level that both
+    /// the wizard emblem and the splash's primary and enterprise marks carry warm amber-gold
+    /// chromaticity (R &gt; G &gt; B) rather than the retired ice-blue artwork.
+    /// </summary>
+    [Fact]
+    public void TheInstallerWizardBitmapsAndSplashPixels_MatchTheAmberTheoryBrand()
+    {
+        string installerBrand = Path.Combine(RepositoryRoot(), "packaging", "installer-brand");
+        (string Name, int Width, int Height)[] expectedBitmaps =
+        {
+            ("wizard-large-164x314.bmp", 164, 314),
+            ("wizard-large-192x386.bmp", 192, 386),
+            ("wizard-large-246x459.bmp", 246, 459),
+            ("wizard-large-273x556.bmp", 273, 556),
+            ("wizard-large-328x604.bmp", 328, 604),
+            ("wizard-small-55x58.bmp", 55, 58),
+            ("wizard-small-64x68.bmp", 64, 68),
+            ("wizard-small-83x80.bmp", 83, 80),
+            ("wizard-small-92x97.bmp", 92, 97),
+            ("wizard-small-110x106.bmp", 110, 106),
+            ("wizard-small-119x123.bmp", 119, 123),
+            ("wizard-small-138x140.bmp", 138, 140),
+        };
+
+        foreach (var (name, expectedW, expectedH) in expectedBitmaps)
+        {
+            string bmpPath = Path.Combine(installerBrand, name);
+            Assert.True(File.Exists(bmpPath), $"Missing installer wizard bitmap: {name}");
+            byte[] bmp = File.ReadAllBytes(bmpPath);
+            Assert.True(bmp.Length > 54 && bmp[0] == (byte)'B' && bmp[1] == (byte)'M', $"{name} is not a valid BMP.");
+            Assert.Equal(expectedW, BitConverter.ToInt32(bmp, 18));
+            Assert.Equal(expectedH, Math.Abs(BitConverter.ToInt32(bmp, 22)));
+            Assert.Equal(24, BitConverter.ToUInt16(bmp, 28));
+            Assert.Equal(0u, BitConverter.ToUInt32(bmp, 30));
+        }
+
+        // Check saturated pixel chromaticity in wizard-small-138x140.bmp (crystal on white header).
+        byte[] wizSmall = File.ReadAllBytes(Path.Combine(installerBrand, "wizard-small-138x140.bmp"));
+        int dataOffset = BitConverter.ToInt32(wizSmall, 10);
+        int stride = ((138 * 3) + 3) & ~3;
+        int amberPixels = 0;
+        int bluePixels = 0;
+        for (int row = 0; row < 140; row++)
+        {
+            int rowStart = dataOffset + (row * stride);
+            for (int x = 0; x < 138; x++)
+            {
+                byte b = wizSmall[rowStart + (x * 3)];
+                byte g = wizSmall[rowStart + (x * 3) + 1];
+                byte r = wizSmall[rowStart + (x * 3) + 2];
+                int chroma = Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b));
+                if (chroma >= 45)
+                {
+                    if (r > g && g > b) amberPixels++;
+                    else if (b > r) bluePixels++;
+                }
+            }
+        }
+        Assert.True(amberPixels > 1500 && amberPixels > bluePixels * 20,
+            $"wizard-small-138x140.bmp lacks expected amber crystal pixels (amber={amberPixels}, blue={bluePixels}).");
+
+        // Decompress ambertheory-splash.bgra.gz and verify both top crystal and bottom enterprise 'A' badge.
+        string splashPath = Path.Combine(UiProject(), "Assets", "ambertheory-splash.bgra.gz");
+        using var fs = File.OpenRead(splashPath);
+        using var gz = new System.IO.Compression.GZipStream(fs, System.IO.Compression.CompressionMode.Decompress);
+        using var ms = new MemoryStream();
+        gz.CopyTo(ms);
+        byte[] raw = ms.ToArray();
+
+        int splashW = BitConverter.ToInt32(raw, 0);
+        int splashH = BitConverter.ToInt32(raw, 4);
+        Assert.Equal(920, splashW);
+        Assert.Equal(784, splashH);
+        Assert.Equal(8 + (splashW * splashH * 4), raw.Length);
+
+        int topAmber = 0, bottomEnterpriseAmber = 0;
+        for (int y = 0; y < splashH; y++)
+        {
+            for (int x = 0; x < splashW; x++)
+            {
+                int idx = 8 + (((y * splashW) + x) * 4);
+                byte b = raw[idx], g = raw[idx + 1], r = raw[idx + 2], a = raw[idx + 3];
+                if (a >= 200 && (r - b) >= 45 && r > g && g >= b)
+                {
+                    if (y < 380) topAmber++;
+                    else if (y >= 645 && y <= 740) bottomEnterpriseAmber++;
+                }
+            }
+        }
+        Assert.True(topAmber > 10000, $"Splash primary crystal lacks amber pixels ({topAmber}).");
+        Assert.True(bottomEnterpriseAmber > 500, $"Splash enterprise badge lacks amber pixels ({bottomEnterpriseAmber}).");
+    }
 }

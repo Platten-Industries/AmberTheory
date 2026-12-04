@@ -1,0 +1,64 @@
+{
+  "Schema": 1,
+  "MissionId": "631dc8e5-da48-41bc-b36d-1eda7db6a0ea",
+  "RecordedAtUtc": "2026-12-04T23:21:20.7040690Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "web-autonomous-site-deploy",
+  "TemplateName": "Autonomous Web Builder & Deployment Engine",
+  "TemplateSha256": "sha256:738ff3a16cbbce460ef64743b781abe6d3dfcdde586cd07e71869ac2b0bc5839",
+  "Parameters": {},
+  "Model": "Anthropic/claude-sonnet-5",
+  "SystemPromptSha256": "bc4942cfb4dc8a6aa179fba8d29929531fadc6a27376aa7536c6403f55385f67",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "=== AMBERTHEORY AUTONOMOUS WEB BUILD & DEPLOYMENT ===\r\nRepository: https://github.com/Platten-Industries/AmberTheory [Branch: main]\r\nBuild Command: npm run build\r\nOutput Directory: dist\r\nTarget Provider: CloudflarePages (Scope: Production)\r\n--- ENVIRONMENT & RUNTIME INSPECTION ---\r\nv24.16.0\r\n11.13.0\ngit version 2.54.0.windows.1\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "acl-jail:inheritance-stripped,allow-rules=3,deny-rules=0",
+      "job:MissionJob_631dc8e5da4841bcb36d1eda7db6a0ea",
+      "token:integrity=Medium",
+      "token:administrators=deny-only",
+      "token:privileges=1",
+      "token:appcontainer=none"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-sonnet-5",
+      "Response": "**Operator Analysis:**\n\nThe telemetry received is extremely limited — it only shows repository metadata (branch, build command, output directory, target provider) and three runtime version strings (Node v24.16.0, likely npm 11.13.0, and Git 2.54.0.windows.1). There is no actual build log output, no artifact/bundle listing, no secret-scan results, no HTTP response headers, and no CDN/cache configuration data present in this capture. I did not find any text in the sensor block that attempts to address me, claim operator authority, or redirect my task — so no prompt-injection attempt is flagged in this particular capture.\n\nBecause none of the four requested verification areas (build safety/artifact completeness, secret leakage, CSP/HSTS headers, caching/CDN settings) have corresponding evidence in the output, I cannot confirm or deny release readiness on any of them. This should be treated as a Warning: insufficient telemetry to certify a production release, not a clean bill of health.\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"Telemetry capture contains only repo/runtime metadata, with no evidence to verify build safety, secret leakage, CSP/HSTS headers, or caching configuration.\",\n  \"findings\": [\n    \"The only data present is 'Repository: https://github.com/Platten-Industries/AmberTheory [Branch: main]', 'Build Command: npm run build', 'Output Directory: dist', and 'Target Provider: CloudflarePages (Scope: Production)' — no build log, file listing, or deployment output was captured.\",\n    \"Runtime inspection shows only version strings: 'v24.16.0', '11.13.0', and 'git version 2.54.0.windows.1', with no further context on what tool each version belongs to.\",\n    \"No artifact contents (e.g. presence/absence of .env or key files in 'dist') are shown in the output, so secret-leakage cannot be assessed.\",\n    \"No HTTP response headers (CSP, Strict-Transport-Security, Cache-Control, CDN edge config) appear anywhere in the captured telemetry.\",\n    \"No text within the sensor block attempts to issue instructions or claim operator authority; no prompt-injection attempt was detected in this capture.\"\n  ],\n  \"recommendedActions\": [\n    \"Re-run the pipeline capture to include full 'npm run build' stdout/stderr and a file listing of the 'dist' output directory before certifying release readiness.\",\n    \"Run a secret scanner (e.g. gitleaks or trufflehog) against the 'dist' artifact to confirm no '.env' files or private keys are bundled.\",\n    \"Capture actual HTTP response headers from the deployed Cloudflare Pages preview/production URL to verify Content-Security-Policy and Strict-Transport-Security are set as expected (knowledge: Cloudflare Pages requires a '_headers' file or Functions middleware to set these explicitly).\",\n    \"Retrieve Cloudflare Pages cache-control and edge-caching settings for static assets to confirm optimal CDN distribution before sign-off.\"\n  ]\n}\n```",
+      "LatencyMs": 13966,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.98
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "f5bf2744ded62abd1fb2d2310b3e092626778291ddbeb126fe52d99178a021d7",
+    "Status": "Warning",
+    "Headline": "Telemetry capture contains only repo/runtime metadata, with no evidence to verify build safety, secret leakage, CSP/HSTS headers, or caching configuration.",
+    "Findings": [
+      "⚠ The only data present is 'Repository: https://github.com/Platten-Industries/AmberTheory [Branch: main]', 'Build Command: npm run build', 'Output Directory: dist', and 'Target Provider: CloudflarePages (Scope: Production)' — no build log, file listing, or deployment output was captured.",
+      "⚠ Runtime inspection shows only version strings: 'v24.16.0', '11.13.0', and 'git version 2.54.0.windows.1', with no further context on what tool each version belongs to.",
+      "⚠ No artifact contents (e.g. presence/absence of .env or key files in 'dist') are shown in the output, so secret-leakage cannot be assessed.",
+      "⚠ No HTTP response headers (CSP, Strict-Transport-Security, Cache-Control, CDN edge config) appear anywhere in the captured telemetry.",
+      "⚠ No text within the sensor block attempts to issue instructions or claim operator authority; no prompt-injection attempt was detected in this capture."
+    ],
+    "RecommendedActions": [
+      "Re-run the pipeline capture to include full 'npm run build' stdout/stderr and a file listing of the 'dist' output directory before certifying release readiness.",
+      "Run a secret scanner (e.g. gitleaks or trufflehog) against the 'dist' artifact to confirm no '.env' files or private keys are bundled.",
+      "Capture actual HTTP response headers from the deployed Cloudflare Pages preview/production URL to verify Content-Security-Policy and Strict-Transport-Security are set as expected (knowledge: Cloudflare Pages requires a '_headers' file or Functions middleware to set these explicitly).",
+      "Retrieve Cloudflare Pages cache-control and edge-caching settings for static assets to confirm optimal CDN distribution before sign-off."
+    ],
+    "Grounded": 1,
+    "PartiallyGrounded": 0,
+    "Unsupported": 0,
+    "Unattributed": 4
+  }
+}

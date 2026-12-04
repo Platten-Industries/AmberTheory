@@ -1,0 +1,71 @@
+{
+  "Schema": 1,
+  "MissionId": "829b298e-8756-4f2e-8372-987b96ebe35f",
+  "RecordedAtUtc": "2026-12-04T19:06:30.1975785Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "source-consumer-offers",
+  "TemplateName": "Consumer Paid Offers for RARE",
+  "TemplateSha256": "sha256:dff83610f4371c00ee08c7f73ad99c05ce54f937f05fb47c575c5c829b4a5d9d",
+  "Parameters": {
+    "AppId": "570060128"
+  },
+  "Model": "Anthropic/claude-haiku-4-5",
+  "SystemPromptSha256": "2a7b89488053224b4755b9f08c39d156c1acf7a12ac8bfc508cb2089a8c59a3f",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "{\"schema_version\":1,\"capture_id\":\"c1b8e376-07ac-4e0c-8d91-e30c8283c085\",\"profile\":\"consumer-evidence-v1\",\"app_id\":\"570060128\",\"storefront\":\"us\",\"kind\":\"offers\",\"source\":\"apple_store_listing\",\"source_url\":\"https://apps.apple.com/us/app/duolingo-learn-languages/id570060128\",\"observed_at\":\"2026-12-04T19:06:22.937016+00:00\",\"listing_name\":\"Duolingo: Learn Languages\",\"offers\":[{\"label\":\"Barrel of Gems (1200)\",\"price_display\":\"$4.99\"},{\"label\":\"Super Duolingo\",\"price_display\":\"$9.99\"},{\"label\":\"Super Duolingo\",\"price_display\":\"$83.99\"},{\"label\":\"Super Duolingo\",\"price_display\":\"$119.99\"},{\"label\":\"Cart of Gems (3000)\",\"price_display\":\"$9.99\"},{\"label\":\"Super Duolingo\",\"price_display\":\"$12.99\"},{\"label\":\"Cart of Gems (6500)\",\"price_display\":\"$19.99\"},{\"label\":\"Super Duolingo\",\"price_display\":\"$95.99\"},{\"label\":\"Chest of Gems\",\"price_display\":\"$0.99\"},{\"label\":\"Super Duolingo\",\"price_display\":\"$79.99\"}]}\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "lease:enforcing",
+      "cgroup:/sys/fs/cgroup/ambertheory_leases/mission_829b298e-8756-4f2e-8372-987b96ebe35f",
+      "jail:mount-namespace",
+      "workload:uid=2000000",
+      "workspace:/var/lib/ambertheory/missions/829b298e87564f2e8372987b96ebe35f (created by the daemon)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-haiku-4-5",
+      "Response": "# Analysis\n\nThe Duolingo app listing presents a mixed monetization structure combining a subscription service (Super Duolingo) with in-app currency purchases (Gems). The sensor captured ten distinct offers at various price points, with Super Duolingo appearing five times at different prices ($9.99, $12.99, $79.99, $83.99, $119.99) and three gem bundles plus one small-value offer. The duplicate labeling of \"Super Duolingo\" at materially different prices suggests either different billing periods, regional variants, or promotional tiers—none of which the listing label discloses. Critical commercial terms remain absent: billing frequency (monthly, annual), trial eligibility, auto-renewal behavior, what features each price tier unlocks, and whether gem purchases are consumable or permanent. Without explicit documentation, a potential customer cannot determine whether a $9.99 offer renews monthly or represents an annual subscription, nor whether the gem prices reflect equivalent value across the range. The gem offerings (Barrel at $4.99, Cart at $9.99/$19.99, Chest at $0.99) suggest tiered spending but do not state conversion rates, redemption rules, or expiration.\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"Super Duolingo pricing ambiguity: five identical labels at different prices with no disclosed billing terms\",\n  \"findings\": [\n    \"Five 'Super Duolingo' offers displayed at $9.99, $12.99, $79.99, $83.99, and $119.99 with no differentiation in label, price_display, or renewal terms\",\n    \"Three gem bundles (Barrel 1200/$4.99, Cart 3000/$9.99, Cart 6500/$19.99, Chest/$0.99) lack stated value conversion, expiration, or redemption rules\",\n    \"Billing period, trial status, and feature differences between Super Duolingo price tiers not disclosed in source listing\"\n  ],\n  \"recommendedActions\": [\n    \"Contact the publisher to obtain explicit terms: which Super Duolingo prices correspond to which billing periods (monthly/annual/one-time), whether trials are offered, and auto-renewal policy\",\n    \"Request gem bundle documentation: cost per gem, expiration windows, and whether gems persist across subscription cancellation\",\n    \"If building a competitor offer, verify pricing by test-purchasing or reviewing App Store subscription metadata via Apple's publisher dashboard to establish true billing cycles and regional variants\"\n  ]\n}\n```",
+      "LatencyMs": 7184,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.9916666666666667
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "eba9a860ab512c913173260d03039575feac79a82b31d6ea5c1ccc4a1be689f8",
+    "Status": "Warning",
+    "Headline": "Super Duolingo pricing ambiguity: five identical labels at different prices with no disclosed billing terms",
+    "Findings": [
+      "⚠ Five 'Super Duolingo' offers displayed at $9.99, $12.99, $79.99, $83.99, and $119.99 with no differentiation in label, price_display, or renewal terms",
+      "⚠ Three gem bundles (Barrel 1200/$4.99, Cart 3000/$9.99, Cart 6500/$19.99, Chest/$0.99) lack stated value conversion, expiration, or redemption rules",
+      "⚠ Billing period, trial status, and feature differences between Super Duolingo price tiers not disclosed in source listing"
+    ],
+    "RecommendedActions": [
+      "Contact the publisher to obtain explicit terms: which Super Duolingo prices correspond to which billing periods (monthly/annual/one-time), whether trials are offered, and auto-renewal policy",
+      "Request gem bundle documentation: cost per gem, expiration windows, and whether gems persist across subscription cancellation",
+      "If building a competitor offer, verify pricing by test-purchasing or reviewing App Store subscription metadata via Apple's publisher dashboard to establish true billing cycles and regional variants"
+    ],
+    "Grounded": 2,
+    "PartiallyGrounded": 0,
+    "Unsupported": 0,
+    "Unattributed": 1,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

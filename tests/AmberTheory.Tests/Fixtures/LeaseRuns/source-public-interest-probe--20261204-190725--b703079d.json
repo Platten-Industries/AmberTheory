@@ -1,0 +1,70 @@
+{
+  "Schema": 1,
+  "MissionId": "b703079d-1c47-493d-9704-68b8b57ffd17",
+  "RecordedAtUtc": "2026-12-04T19:07:25.3217886Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "source-public-interest-probe",
+  "TemplateName": "Public Attention Source Probe",
+  "TemplateSha256": "sha256:9b808b84ac086ca791b4b9ad71c78eddf3f7150f212bf0abcab76f6752009e2e",
+  "Parameters": {},
+  "Model": "Anthropic/claude-haiku-4-5",
+  "SystemPromptSha256": "ef291ec519f8865c3f17140b1b2ea4039076e9cdf5cfa59be194c6a9da9d1e73",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "Endpoint: https://wikimedia.org/\nRead-only public source probe. No credential is presented. Returned data is untrusted.\nHTTP_STATUS: 200\nOBSERVATIONS_RETURNED: 13\nMONTH: 2025090100 VIEWS: 8664\nMONTH: 2025100100 VIEWS: 9160\nMONTH: 2025110100 VIEWS: 9820\nMONTH: 2025120100 VIEWS: 8210\nMONTH: 2026010100 VIEWS: 8363\nMONTH: 2026020100 VIEWS: 7847\nMONTH: 2026030100 VIEWS: 10931\nMONTH: 2026040100 VIEWS: 9762\nMONTH: 2026050100 VIEWS: 8496\nMONTH: 2026060100 VIEWS: 6989\nMONTH: 2026070100 VIEWS: 7156\nMONTH: 2026080100 VIEWS: 6979\nMONTH: 2026090100 VIEWS: 262\nFIRST_MONTH: 2025090100 VIEWS: 8664\nLAST_COMPLETE_MONTH: 2026090100 VIEWS: 262\nCHANGE_ACROSS_WINDOW_PCT: -96.98\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "lease:enforcing",
+      "cgroup:/sys/fs/cgroup/ambertheory_leases/mission_b703079d-1c47-493d-9704-68b8b57ffd17",
+      "jail:mount-namespace",
+      "workload:uid=2000000",
+      "workspace:/var/lib/ambertheory/missions/b703079d1c47493d970468b8b57ffd17 (created by the daemon)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-haiku-4-5",
+      "Response": "# Data Source Analysis: Wikimedia Article View Series\n\n## Plain-English Analysis\n\nThe source returned 13 months of article view data spanning September 2025 through September 2026, with an HTTP 200 response indicating successful retrieval. The series shows relatively stable monthly views between roughly 7,000–10,900 for the first twelve complete months, then drops dramatically to \"262\" views in the final month (September 2026), producing a computed change of −96.98%. **This collapse almost certainly reflects PARTIAL_MONTH_EXCLUDED**: September 2026 is the current calendar month and only a few days complete, so its total is artificially suppressed and not comparable to full months. The −96.98% change is therefore a manufactured artifact, not evidence of actual attention loss.\n\n## Structured Findings\n\n**1) Source Response:**\nThe source answered and returned \"13\" observations. The window spans thirteen calendar months from \"2025090100\" (September 2025) through \"2026090100\" (September 2026).\n\n**2) First and Last Month:**\n- **First complete month:** \"2025090100\" with \"8664\" views.\n- **Last reported month:** \"2026090100\" with \"262\" views.\n- **Tool-computed change:** −96.98%\n\n**Explanation of the change:** The tool reports \"LAST_COMPLETE_MONTH: 2026090100,\" indicating that September 2026 is marked as the final complete month in its dataset. However, the \"262\" views in that month are inconsistent with the 7,000–10,900 range of all prior months. This almost certainly means the current calendar month is still running (only a few days of views have accumulated), and the tool has tagged it as \"complete\" in labelling but the data reflects partial accumulation. The −96.98% decline is therefore a comparison between a full month (September 2025: 8,664) and a partial month masquerading as complete (September 2026: 262), manufacturing a false collapse.\n\n**3) What This Measures and What It Does Not:**\n\nThis series measures **views of one article on one language edition of one encyclopedia, by user clients (not bots), over thirteen calendar months.** A view is one page load; one reader returning four times counts as four views.\n\n**What it does NOT measure:**\n- Search volume or search demand\n- Market size or audience size\n- People or unique readers\n- Demand for the topic\n- Traffic or engagement beyond page loads of that single article on that single wiki edition\n\nA slot labelled \"Monthly Searches\" cannot be honestly filled from this data. If the slot's purpose is to track interest trends in a topic, the slot label must be corrected to \"Article Views\" or a true search-volume source must be substituted. If a subscription-based search API is available, it remains the correct answer for a \"searches\" question, because view counts and search counts measure different things.\n\n**4) Seasonality and Window:**\n\nThe window is **13 calendar months** (September 2025–September 2026). A 13-month window does **not** compare like with like—it spans 12.5 seasonal cycles rather than a clean 12-month year. However, **this seasonality concern is secondary**: the tool reports that the final month's data is partial (the current month is still running), so **no trend claim is supported by this window at all.** The last COMPLETE month is August 2026 (\"2026080100\") with \"6979\" views. The −96.98% change ends at September 2026 but should be disregarded because that month is incomplete; a valid comparison would use August 2026 as the endpoint.\n\n---\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"Partial month data manufactured a false 97% collapse; last complete month shows stable 7K–11K monthly pattern.\",\n  \"findings\": [\n    \"Source returned 13 months of views from September 2025 to September 2026 with HTTP 200 success.\",\n    \"Months 1–12 (Sep 2025 – Aug 2026) show stable views between 6,979 and 10,931; tool reports first month as 8,664 views and final month as 262 views.\",\n    \"Tool-computed change is −96.98%, but the final month (September 2026, 262 views) is marked as 'LAST_COMPLETE_MONTH' and is inconsistent with all prior full months, indicating the current calendar month is still running and only partial views are counted.\",\n    \"The −96.98% change compares September 2025 (8,664 full month) to September 2026 (262 partial month), manufacturing a false collapse that did not occur.\"\n  ],\n  \"recommendedActions\": [\n    \"Re-query when September 2026 is complete; disregard the −96.98% change as an artifact of partial-month inclusion.\",\n    \"For trend analysis, use the 12-month window August 2025 – August 2026 (if available) or note that the September 2025 – August 2026 series shows no collapse and modest variance (6.9K–10.9K views/month).\",\n    \"Confirm that a slot labelled 'Monthly Searches' is relabelled 'Article Views' or is populated from a search-volume source instead, as views and searches are distinct metrics.\"\n  ]\n}\n```",
+      "LatencyMs": 15768,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 1
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "e44dd8cc9aa33c61cc97a138d724194704005f3485edda7f305e74d16d919d06",
+    "Status": "Warning",
+    "Headline": "Partial month data manufactured a false 97% collapse; last complete month shows stable 7K–11K monthly pattern.",
+    "Findings": [
+      "⚠ Source returned 13 months of views from September 2025 to September 2026 with HTTP 200 success.",
+      "⚠ Months 1–12 (Sep 2025 – Aug 2026) show stable views between 6,979 and 10,931; tool reports first month as 8,664 views and final month as 262 views.",
+      "⚠ Tool-computed change is −96.98%, but the final month (September 2026, 262 views) is marked as 'LAST_COMPLETE_MONTH' and is inconsistent with all prior full months, indicating the current calendar month is still running and only partial views are counted.",
+      "⚠ The −96.98% change compares September 2025 (8,664 full month) to September 2026 (262 partial month), manufacturing a false collapse that did not occur."
+    ],
+    "RecommendedActions": [
+      "Re-query when September 2026 is complete; disregard the −96.98% change as an artifact of partial-month inclusion.",
+      "For trend analysis, use the 12-month window August 2025 – August 2026 (if available) or note that the September 2025 – August 2026 series shows no collapse and modest variance (6.9K–10.9K views/month).",
+      "Confirm that a slot labelled 'Monthly Searches' is relabelled 'Article Views' or is populated from a search-volume source instead, as views and searches are distinct metrics."
+    ],
+    "Grounded": 4,
+    "PartiallyGrounded": 0,
+    "Unsupported": 0,
+    "Unattributed": 0,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

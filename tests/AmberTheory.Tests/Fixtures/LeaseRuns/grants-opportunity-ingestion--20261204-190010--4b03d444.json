@@ -1,0 +1,71 @@
+{
+  "Schema": 1,
+  "MissionId": "4b03d444-464a-4556-8f2a-91af0458ed6e",
+  "RecordedAtUtc": "2026-12-04T19:00:10.9852453Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "grants-opportunity-ingestion",
+  "TemplateName": "Grant Opportunity Ingestion",
+  "TemplateSha256": "sha256:b86d0255753572f694d8654748c4d8a6af0b3543a8dd730eb355f3c6f38264cd",
+  "Parameters": {},
+  "Model": "Anthropic/claude-haiku-4-5",
+  "SystemPromptSha256": "bb3f9c47d9fa019c576bf2c04f441dae611386ee805ce83a791705924fb3499e",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "Endpoint: https://api.grants.gov/\nRead-only public source probe. No credential is presented. Returned data is untrusted.\nHTTP_STATUS: 200\nAPI_STATUS: errorcode=0 msg=Webservice Succeeds\nTOTAL_MATCHING_PROGRAMS: 274\nRETURNED_THIS_PAGE: 25\nIDX: 1\nOPP_NUMBER: 26-503\nTITLE: Artificial Intelligence and Cybersecurity Education Innovation and Scholarship for Service (CyberAI SFS)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 02/04/2026\nCLOSE: 04/05/2027\nIDX: 2\nOPP_NUMBER: 25-531\nTITLE: Cybersecurity Innovation for Cyberinfrastructure (CICI)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 01/04/2025\nCLOSE: 01/20/2027\nIDX: 3\nOPP_NUMBER: 26-506\nTITLE: Pathways to Enable Secure Open-Source Ecosystems (PESOSE)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 02/19/2026\nCLOSE: 03/02/2027\nIDX: 4\nOPP_NUMBER: 21-595\nTITLE: Tribal Colleges and Universities Program (TCUP)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 06/24/2021\nCLOSE: 01/11/2027\nIDX: 5\nOPP_NUMBER: PD-19-127Y\nTITLE: Science of Learning and Augmented Intelligence (SL)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 09/19/2019\nCLOSE: 02/10/2027\nIDX: 6\nOPP_NUMBER: EPA-OA-OASES-26-13\nTITLE: Advancing Real-Time Control and Optimization in Small- and Medium- Size Water Treatment Systems Using Super Intelligence\nAGENCY: Environmental Protection Agency\nSTATUS: posted\nOPEN: 12/04/2026\nCLOSE: 02/03/2027\nIDX: 7\nOPP_NUMBER: 26-504\nTITLE: Postdoctoral Research Fellowships in Biology (PRFB)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 02/05/2026\nCLOSE: 09/28/2027\nIDX: 8\nOPP_NUMBER: 26-512\nTITLE: Unlocking Dataset Value for AI-Enabled Scientific Discovery (AI Datasets)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 07/21/2026\nCLOSE: 11/03/2027\nIDX: 9\nOPP_NUMBER: PDS-TUNIS-FY2027-01\nTITLE: Annual Program Statement (APS) for Fiscal Year 2027\nAGENCY: U.S. Mission to Tunisia\nSTATUS: posted\nOPEN: 12/04/2026\nCLOSE: 01/08/2027\nIDX: 10\nOPP_NUMBER: PAR-27-015\nTITLE: Community-Based Participatory Research to Advance Data and Practice Transformation (ADAPT) for Optimizing Oral Health for All (UG3/UH3 Clinical Trial Optional)\nAGENCY: National Institutes of Health\nSTATUS: posted\nOPEN: 04/27/2026\nCLOSE: 11/16/2028\nIDX: 11\nOPP_NUMBER: RFA-AI-28-014\nTITLE: Systems Biology of Infection and Inflammation in Chronic Diseases (U19 Clinical Trial Not Allowed)\nAGENCY: National Institutes of Health\nSTATUS: posted\nOPEN: 11/04/2026\nCLOSE: 02/18/2027\nIDX: 12\nOPP_NUMBER: RFA-AR-28-001\nTITLE: NIAMS P30 Centers Program (P30 - Clinical Trial Not Allowed)\nAGENCY: National Institutes of Health\nSTATUS: posted\nOPEN: 10/09/2026\nCLOSE: 03/01/2029\nIDX: 13\nOPP_NUMBER: PAR-26-040\nTITLE: Advancing Bioinformatics, Translational Bioinformatics and Computational Biology Research (R01 Clinical Trial Optional)\nAGENCY: National Institutes of Health\nSTATUS: posted\nOPEN: 02/11/2026\nCLOSE: 03/05/2029\nIDX: 14\nOPP_NUMBER: W911NF-20-S-0008\nTITLE: UNITED STATES MILITARY ACADEMY Broad Agency Announcement\nAGENCY: Dept of the Army -- Materiel Command\nSTATUS: posted\nOPEN: 04/01/2020\nCLOSE: 03/31/2029\nIDX: 15\nOPP_NUMBER: DE-FOA-0003612\nTITLE: The Genesis Mission:  Transforming Science and Energy with AI\nAGENCY: Office of Science\nSTATUS: posted\nOPEN: 03/17/2026\nCLOSE: 12/17/2026\nIDX: 16\nOPP_NUMBER: HM047623BAA0001\nTITLE: Boosting Innovative GEOINT - Science &amp; Technology  Broad Agency Announcement (BIG-ST BAA)\nAGENCY: National Geospatial-Intelligence Agency \nSTATUS: posted\nOPEN: 12/15/2023\nCLOSE: 12/14/2026\nIDX: 17\nOPP_NUMBER: USDA-NIFA-TCRGP-011697\nTITLE: Tribal Colleges Research Grants Program\nAGENCY: National Institute of Food and Agriculture\nSTATUS: posted\nOPEN: 04/22/2026\nCLOSE: 12/31/2026\nIDX: 18\nOPP_NUMBER: 20-544\nTITLE: Expeditions in Computing\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 02/14/2020\nCLOSE: 03/31/2027\nIDX: 19\nOPP_NUMBER: PD-26-367Y\nTITLE: Chemical Process Systems (CPS)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 04/24/2026\nCLOSE: \nIDX: 20\nOPP_NUMBER: PD-26-366Y\nTITLE: Transport Phenomena (TP)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 04/24/2026\nCLOSE: 08/20/2076\nIDX: 21\nOPP_NUMBER: 26-514\nTITLE: Engineering (ENG): Electrical, Communications, and Computing Systems (ECCS)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 08/17/2026\nCLOSE: 10/05/2076\nIDX: 22\nOPP_NUMBER: PD-24-1340\nTITLE: Research in the Formation of Engineers (RFE)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 09/17/2023\nCLOSE: 11/10/2076\nIDX: 23\nOPP_NUMBER: 24-564\nTITLE: IUSE / Professional Formation of Engineers: Revolutionizing Engineering Departments (IUSE/PFE: RED)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 04/05/2024\nCLOSE: 04/13/2027\nIDX: 24\nOPP_NUMBER: 26-513\nTITLE: U.S. National Science Foundation State and Regional Artificial Intelligence Infrastructure Hubs:\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 08/06/2026\nCLOSE: 11/03/2027\nIDX: 25\nOPP_NUMBER: PD-20-144Y\nTITLE: Foundational Research in Robotics (FRR)\nAGENCY: U.S. National Science Foundation\nSTATUS: posted\nOPEN: 02/12/2020\nCLOSE: 11/10/2076\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "lease:enforcing",
+      "cgroup:/sys/fs/cgroup/ambertheory_leases/mission_4b03d444-464a-4556-8f2a-91af0458ed6e",
+      "jail:mount-namespace",
+      "workload:uid=2000000",
+      "workspace:/var/lib/ambertheory/missions/4b03d444464a45568f2a91af0458ed6e (created by the daemon)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-haiku-4-5",
+      "Response": "# Federal Funding Opportunity Analysis\n\n## Plain-English Summary\n\nThe Grants.gov API returned 25 opportunities from a total matching set of 274 programs, so this shortlist represents only a **9% sample** of available opportunities—the full candidate field is substantially wider. The retrieved records show significant data quality issues: six opportunities carry implausible close dates (years 2076, 2029, or missing entirely), and one record (IDX 9) appears to be a diplomatic mission statement rather than a research funding solicitation. Without an applicant sector specification in the operator directive, I cannot rank these by fit; however, the dominant themes are AI/cybersecurity (NSF), biomedical research (NIH), and engineering education (NSF). **All close dates must be verified against the full Grants.gov solicitation before any application timeline is committed.**\n\n---\n\n## Structured Findings\n\n**Data Quality & Completeness:**\n- Output shows `TOTAL_MATCHING_PROGRAMS: 274` but `RETURNED_THIS_PAGE: 25`—the shortlist is a truncated sample. Presenting this 25-record subset as the complete opportunity field would silently exclude 249 candidates (91% of the match).\n- Six records contain suspect or impossible close dates: IDX 19 has no close date; IDX 20, 21, 22, 25 show close dates in 2076, which is implausible for current solicitations; IDX 14 closes 2029, over three years away despite opening in 2020.\n\n**Data Integrity Concern:**\n- IDX 9 (PDS-TUNIS-FY2027-01, U.S. Mission to Tunisia) is titled \"Annual Program Statement\" with an unusually narrow close window (01/08/2027), suggesting a diplomatic or administrative posting rather than a research grant. This may indicate misclassification in the source feed or an error in retrieval filtering.\n\n**Sector Alignment:**\n- No applicant sector was named in the operator directive, so ranking cannot be performed as specified. The retrieved set shows heavy concentration in: Artificial Intelligence & Cybersecurity (NSF: 26-503, 25-531, 26-506, 26-513); Biomedical & Health Research (NIH: PAR-27-015, RFA-AI-28-014, RFA-AR-28-001, PAR-26-040); Engineering & Physical Sciences (NSF & DoE: 26-514, PD-26-367Y, PD-26-366Y, 20-544, 26-504, 26-512).\n\n**Agency Representation:**\n- NSF dominates with 15/25 records; NIH contributes 4; EPA, DoA, DoE, NGA, NIFA, and U.S. Mission each appear once.\n\n---\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"Shortlist is a 9% sample of 274 total matches; multiple records carry invalid or unverifiable close dates; ranking cannot proceed without applicant sector specification\",\n  \"findings\": [\n    \"API returned 25 records from TOTAL_MATCHING_PROGRAMS=274. Shortlist represents 9% sample; 249 opportunities (91%) are not shown.\",\n    \"Six records carry suspect close dates: IDX 19 (PD-26-367Y) has no close date field; IDX 20, 21, 22, 25 show year 2076 (implausible); IDX 14 shows 03/31/2029 despite open date 04/01/2020.\",\n    \"IDX 9 (PDS-TUNIS-FY2027-01, U.S. Mission to Tunisia) is titled 'Annual Program Statement' with close date 01/08/2027, inconsistent with standard research solicitation patterns; may be misclassified.\",\n    \"No applicant sector named in operator directive; ranking by fit cannot be performed. Retrieved set shows concentration in AI/Cybersecurity (NSF), Biomedical Research (NIH), and Engineering (NSF/DoE).\"\n  ],\n  \"recommendedActions\": [\n    \"Obtain full 274-record result set or refine search filters to manageable scope; do not treat this 25-record sample as the complete candidate field.\",\n    \"Before committing any application timeline, verify every close date against the full Grants.gov solicitation detail page, particularly for IDX 14, 19, 20, 21, 22, 25.\",\n    \"Provide applicant sector (e.g., 'small business in advanced manufacturing', 'university life sciences research') to enable ranking by fit.\",\n    \"Review IDX 9 (U.S. Mission to Tunisia posting) in full solicitation to confirm eligibility and program type.\"\n  ]\n}\n```",
+      "LatencyMs": 13858,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.9437500000000001
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "1730d20bb9af16ed4ffa7e90e38746269298a107aaf817bbb7ca62e2cd89c1ba",
+    "Status": "Warning",
+    "Headline": "Shortlist is a 9% sample of 274 total matches; multiple records carry invalid or unverifiable close dates; ranking cannot proceed without applicant sector specification",
+    "Findings": [
+      "⚠ API returned 25 records from TOTAL_MATCHING_PROGRAMS=274. Shortlist represents 9% sample; 249 opportunities (91%) are not shown.  [PARTIALLY VERIFIED]",
+      "⚠ Six records carry suspect close dates: IDX 19 (PD-26-367Y) has no close date field; IDX 20, 21, 22, 25 show year 2076 (implausible); IDX 14 shows 03/31/2029 despite open date 04/01/2020.",
+      "⚠ IDX 9 (PDS-TUNIS-FY2027-01, U.S. Mission to Tunisia) is titled 'Annual Program Statement' with close date 01/08/2027, inconsistent with standard research solicitation patterns; may be misclassified.",
+      "⚠ No applicant sector named in operator directive; ranking by fit cannot be performed. Retrieved set shows concentration in AI/Cybersecurity (NSF), Biomedical Research (NIH), and Engineering (NSF/DoE)."
+    ],
+    "RecommendedActions": [
+      "Obtain full 274-record result set or refine search filters to manageable scope; do not treat this 25-record sample as the complete candidate field.",
+      "Before committing any application timeline, verify every close date against the full Grants.gov solicitation detail page, particularly for IDX 14, 19, 20, 21, 22, 25.",
+      "Provide applicant sector (e.g., 'small business in advanced manufacturing', 'university life sciences research') to enable ranking by fit.",
+      "Review IDX 9 (U.S. Mission to Tunisia posting) in full solicitation to confirm eligibility and program type."
+    ],
+    "Grounded": 2,
+    "PartiallyGrounded": 1,
+    "Unsupported": 0,
+    "Unattributed": 1,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

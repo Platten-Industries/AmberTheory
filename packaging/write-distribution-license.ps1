@@ -11,7 +11,9 @@ New-Item -ItemType Directory -Path $Destination -Force | Out-Null
 foreach ($name in @('LICENSE-MIT', 'LICENSE-APACHE', 'LICENSE-GPL-2.0', 'NOTICE', 'COMMERCIAL.md')) {
     Copy-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $Destination $name) -Force
 }
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'DISTRIBUTION-NOTICE.txt') -Destination $Destination -Force
+foreach ($name in @('DISTRIBUTION-NOTICE.txt', 'THIRD-PARTY-LICENSES.txt')) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $Destination $name) -Force
+}
 # The license page shows the grant itself: both licenses in full, after the notice that names them.
 $text = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'DISTRIBUTION-NOTICE.txt') -Raw) +
     "`r`n`r`n" + (Get-Content -LiteralPath (Join-Path $root 'LICENSE-MIT') -Raw) +

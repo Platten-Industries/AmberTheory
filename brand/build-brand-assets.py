@@ -389,35 +389,64 @@ def save(img, name):
     print(f"  {name:<32} {img.width}x{img.height}  {path.stat().st_size / 1024:6.1f} KB")
 
 
+def compose_lockup(mark_without_strap, strapline_text, font_size=26, tracking=6.5, gap=38):
+    """Attach live vector strapline type beneath the keyed emblem + wordmark.
+
+    In the 1408x768 source JPEG the strapline is only ~16px tall, so keying out enclosed letter
+    counters leaves JPEG ringing speckles in its 1-2px strokes. Drawing it as live type produces
+    razor-sharp glyphs in the lockup PNGs, the MSIX wide tile and all five installer wizard panels.
+    """
+    font = ImageFont.truetype(str(FONT_BOLD), font_size)
+    probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    text_w = sum(probe.textlength(ch, font=font) for ch in strapline_text) + (
+        tracking * (len(strapline_text) - 1)
+    )
+    width = max(mark_without_strap.width, int(round(text_w)) + 24)
+    height = mark_without_strap.height + gap + font_size + 12
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    canvas.alpha_composite(mark_without_strap, ((width - mark_without_strap.width) // 2, 0))
+    pen = ImageDraw.Draw(canvas)
+    tracked(
+        pen,
+        (width / 2.0, mark_without_strap.height + gap),
+        strapline_text,
+        font,
+        (196, 212, 234, 255),
+        tracking,
+    )
+    return canvas
+
+
 def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
 
     print("keying AmberTheory-primary.jpg ...")
     primary = key(BRAND / "AmberTheory-primary.jpg")
-    # Row bands measured off the alpha channel: crystal 125-470, AmberTheory 500-603, strapline 623-645,
-    # copyright 729-740. The copyright strip is cut everywhere - the app draws its own.
+    # Row bands measured off the alpha channel: crystal 128-465, AmberTheory 496-564, strapline 620-637,
+    # copyright 729-739. The copyright strip is cut everywhere - the app draws its own - and the
+    # 17px raster strapline is replaced by live vector type via compose_lockup.
     p_emblem = cut(primary, 118, 478)
-    p_lockup = cut(primary, 118, 652)
+    p_mark = cut(primary, 118, 580)
+    p_lockup = compose_lockup(p_mark, "SOFTWARE INFRASTRUCTURE", font_size=26, tracking=6.5, gap=42)
     save(p_emblem, "ambertheory-emblem.png")
     save(p_lockup, "ambertheory-lockup.png")
 
     print("keying AmberTheory-enterprise.jpg ...")
     enterprise = key(BRAND / "AmberTheory-enterprise.jpg")
-    # Bands here: hexagon 134-458, AmberTheory 478-567, strapline 581-606, copyright 660-676.
+    # Measured bands: hexagon 'A' 136-455, AmberTheory 476-536, strapline 581-597, copyright 662-674.
     e_emblem = cut(enterprise, 126, 466)
+    e_mark = cut(enterprise, 126, 550)
+    e_lockup = compose_lockup(e_mark, "ENTERPRISE eBPF SECURITY", font_size=25, tracking=5.8, gap=38)
     save(e_emblem, "ambertheory-enterprise-emblem.png")
-    save(cut(enterprise, 126, 614), "ambertheory-enterprise-lockup.png")
+    save(e_lockup, "ambertheory-enterprise-lockup.png")
 
     # The shadowed marks are intermediates now, not assets: they exist only inside the splash
-    # bitmap, which is the one place anything is drawn on a transparent window.
+    # bitmap (and the transparent MSIX wide tile), where white type can meet a light backdrop.
     print("splash bitmap ...")
     # The wordmark was carrying three stacked radius-9 shadows, which is what blurred "SOFTWARE
     # INFRASTRUCTURE" into the plate behind it: the artwork is a 501px raster shown at about 220px,
     # so a bloom that wide swallows strokes that are already sub-pixel. One tighter, darker pass
     # keeps the white legible on a light desktop without eating the letterforms.
-    # The splash takes the mark without its strapline - rows 623-645 - because it draws that line
-    # as live type at its own scale. The saved ambertheory-lockup.png keeps the full artwork.
-    p_mark = cut(primary, 118, 610)
     splash = splash_bitmap(on_glass(p_mark, radius=7, opacity=0.85, passes=1),
                            on_glass(e_emblem, radius=5, opacity=0.8, passes=1))
     write_splash(splash, ASSETS / "ambertheory-splash.bgra.gz")
@@ -431,13 +460,14 @@ def main():
     write_icon(e_emblem, ASSETS / "ambertheory-enterprise.ico")
     print(f"  {'ambertheory-enterprise.ico':<32} {','.join(str(s) for s in ICON_SIZES)}")
 
-    # MSIX tiles. Package.appxmanifest has named these four files since the manifest was written and
-    # none of them existed, so makeappx packed a package whose tiles were blank.
+    # MSIX tiles. Package.appxmanifest declares BackgroundColor="transparent", so Wide310x150Logo
+    # gets a tight glass shadow under the lockup so the white wordmark stays crisp on light menus.
     print("MSIX tiles ...")
     save(centred(p_emblem, (44, 44)), "Square44x44Logo.png")
     save(centred(p_emblem, (150, 150)), "Square150x150Logo.png")
     save(centred(p_emblem, (50, 50)), "StoreLogo.png")
-    save(centred(cut(primary, 118, 652), (310, 150), fill=0.86), "Wide310x150Logo.png")
+    wide_source = on_glass(p_lockup, radius=6, opacity=0.82, passes=1)
+    save(centred(wide_source, (310, 150), fill=0.90), "Wide310x150Logo.png")
 
     # The community installer's wizard: packaging/ambertheory-community.iss names these by wildcard, so a
     # size added here is picked up without touching the script.

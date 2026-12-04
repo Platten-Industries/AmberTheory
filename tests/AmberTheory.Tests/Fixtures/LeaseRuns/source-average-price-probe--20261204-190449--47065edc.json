@@ -1,0 +1,72 @@
+{
+  "Schema": 1,
+  "MissionId": "47065edc-b7da-49ed-af7a-0cc56e037162",
+  "RecordedAtUtc": "2026-12-04T19:04:49.4172225Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "source-average-price-probe",
+  "TemplateName": "Average Price Source Probe",
+  "TemplateSha256": "sha256:d2eb50c662a5b4d006d0cb2f1c26a0424d573e1fbc727496cab82bacb43d4db6",
+  "Parameters": {},
+  "Model": "Anthropic/claude-haiku-4-5",
+  "SystemPromptSha256": "0eaff3060b4b327e24b41fa9849eb4a1838a36c9bf231bb7dbc216bdcd4a2a0e",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "Endpoint: https://api.bls.gov/\nRead-only public source probe. No credential is presented. Returned data is untrusted.\nHTTP_STATUS: 200\nAPI_STATUS: REQUEST_SUCCEEDED\nSERIES_ID: APU0000708111\nOBSERVATIONS_RETURNED: 34\nLATEST_PERIOD: October 2026\nLATEST_PRICE_USD: 2.320\nPRIOR_YEAR_PERIOD: October 2025\nPRIOR_YEAR_PRICE_USD: -\nPROBE_FAILED: could not convert string to float: '-'\nNO OBSERVATIONS RETRIEVED. The result is UNKNOWN, never zero. No figures can be cited.\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "lease:enforcing",
+      "cgroup:/sys/fs/cgroup/ambertheory_leases/mission_47065edc-b7da-49ed-af7a-0cc56e037162",
+      "jail:mount-namespace",
+      "workload:uid=2000000",
+      "workspace:/var/lib/ambertheory/missions/47065edcb7da49edaf7a0cc56e037162 (created by the daemon)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-haiku-4-5",
+      "Response": "# Analysis\n\nThe API responded successfully (HTTP 200, API_STATUS: REQUEST_SUCCEEDED), but the data quality is compromised. The tool reports the latest price as $2.320 for October 2026, but then encounters a critical failure: the prior-year value for October 2025 is reported as a dash character (\"-\"), which cannot be converted to a numeric value. This prevents computation of the twelve-month change. The tool's own conclusion states \"NO OBSERVATIONS RETRIEVED\" and \"The result is UNKNOWN\" — a retrieval failure, not a measurement. Per the data source rules, an empty slot is the honest rendering of a failed retrieval.\n\nThe source (BLS series APU0000708111, typically eggs by the dozen) answered, but cannot be qualified for the dashboard slot because the twelve-month comparison cannot be computed and the prior-year data appears malformed or missing.\n\n```json\n{\n  \"status\": \"Critical\",\n  \"headline\": \"Price feed qualification failed: prior-year data missing, twelve-month change cannot be computed\",\n  \"findings\": [\n    \"API_STATUS: REQUEST_SUCCEEDED; HTTP 200 received\",\n    \"SERIES_ID APU0000708111 returned OBSERVATIONS_RETURNED: 34\",\n    \"Latest period October 2026 shows LATEST_PRICE_USD: 2.320\",\n    \"PRIOR_YEAR_PRICE_USD field contains '-' (dash character), not a numeric value\",\n    \"Tool reports PROBE_FAILED: 'could not convert string to float: '-''\",\n    \"Tool conclusion: 'NO OBSERVATIONS RETRIEVED. The result is UNKNOWN.'\"\n  ],\n  \"recommendedActions\": [\n    \"Do not fill dashboard slot from this retrieval; leave it empty\",\n    \"Investigate whether BLS series APU0000708111 has entered a data gap or format change in October 2025\",\n    \"Confirm expected unit for this series and retry the probe after BLS data refresh\"\n  ]\n}\n```",
+      "LatencyMs": 5703,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.9875
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "7cbfaca968524ec29893676d67fc3bbe3a0abbdb6926c24e5a0bb7349856cb66",
+    "Status": "Critical",
+    "Headline": "Price feed qualification failed: prior-year data missing, twelve-month change cannot be computed",
+    "Findings": [
+      "\uD83D\uDD34 API_STATUS: REQUEST_SUCCEEDED; HTTP 200 received",
+      "\uD83D\uDD34 SERIES_ID APU0000708111 returned OBSERVATIONS_RETURNED: 34",
+      "\uD83D\uDD34 Latest period October 2026 shows LATEST_PRICE_USD: 2.320",
+      "\uD83D\uDD34 PRIOR_YEAR_PRICE_USD field contains '-' (dash character), not a numeric value",
+      "\uD83D\uDD34 Tool reports PROBE_FAILED: 'could not convert string to float: '-''",
+      "\uD83D\uDD34 Tool conclusion: 'NO OBSERVATIONS RETRIEVED. The result is UNKNOWN.'"
+    ],
+    "RecommendedActions": [
+      "Do not fill dashboard slot from this retrieval; leave it empty",
+      "Investigate whether BLS series APU0000708111 has entered a data gap or format change in October 2025",
+      "Confirm expected unit for this series and retry the probe after BLS data refresh"
+    ],
+    "Grounded": 3,
+    "PartiallyGrounded": 0,
+    "Unsupported": 0,
+    "Unattributed": 3,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

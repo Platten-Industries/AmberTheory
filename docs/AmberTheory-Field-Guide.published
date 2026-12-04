@@ -46,8 +46,8 @@
 # matches `<header class="hero">`, and an earlier republish lost that opening tag, so the live page
 # rendered its title placard as bare text for months while every other copy looked right.
 
-published  2026-10-22
-version    69
+published  2026-12-04
+version    70
 source     docs/AmberTheory-Field-Guide.html
-sha256     5440d8d45cde67ed2c24e6facd72119c82d4b0627f5f5db2c03ac38882bf3632
-handoff    Agent-builder section rewritten: SPLAT acts through declared lease steps (egress pin, brokered secret, signed record); platform actions marked roadmap P5, no browser RPA
+sha256     5f825c4420c0a465bad4c3f39796935e81fed01892d0abd733fb7bcc3f7acbb6
+handoff    Rebranded SPLAT to AmberTheory throughout the guide; republished 2026-12-04.

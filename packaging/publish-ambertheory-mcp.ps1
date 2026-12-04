@@ -75,10 +75,14 @@ function ConvertTo-GuestPath([string]$windowsPath) {
 Write-Host "[1/6] building the daemon inside WSL, with libelf, zlib and zstd linked in" -ForegroundColor Cyan
 # Build, check and copy out in ONE guest invocation. The guest's /tmp is tmpfs and the distro stops soon
 # after its last process exits, so a binary left there between two wsl.exe calls can simply be gone.
+$guestRoot = ConvertTo-GuestPath $root
 $guestCrate = ConvertTo-GuestPath (Join-Path $root 'native\ambertheory-agent')
 $guestStage = ConvertTo-GuestPath $daemonStage
+$guestTplGen = ConvertTo-GuestPath (Join-Path $PSScriptRoot 'generate-third-party-licenses.py')
+$guestTplFile = ConvertTo-GuestPath (Join-Path $PSScriptRoot 'THIRD-PARTY-LICENSES.txt')
 $build = Invoke-Guest (@'
 set -e
+python3 '__TPLGEN__' --repo-root '__ROOT__' --check '__TPLFILE__' || exit 8
 cd '__CRATE__'
 export EXTRA_CFLAGS=-Wno-error CFLAGS=-Wno-error
 # Kept between publishes so the next one is incremental; not /tmp, for the reason above.
@@ -102,7 +106,7 @@ if ldd "$B" | grep -E 'libelf|libz\.so|libzstd'; then exit 5; fi
 echo "FLOOR=$(objdump -T "$B" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
 echo "BUILDID=$(readelf -n "$B" | sed -n 's/.*Build ID: *//p')"
 install -D -m 0755 "$B" '__STAGE__' || exit 7
-'@).Replace('__CRATE__', $guestCrate).Replace('__STAGE__', $guestStage)
+'@).Replace('__ROOT__', $guestRoot).Replace('__TPLGEN__', $guestTplGen).Replace('__TPLFILE__', $guestTplFile).Replace('__CRATE__', $guestCrate).Replace('__STAGE__', $guestStage)
 
 $tail = ($build.Output -split "`n" | Select-Object -Last 12) -join "`n"
 switch ($build.ExitCode) {
@@ -110,6 +114,7 @@ switch ($build.ExitCode) {
     5 { Write-Host $tail; Write-Error 'the daemon links libelf, zlib or zstd dynamically, so a guest without them installed cannot start it'; exit 1 }
     6 { Write-Host $tail; Write-Error 'the daemon cannot start even in the guest that built it'; exit 1 }
     7 { Write-Host $tail; Write-Error "the daemon built, but could not be staged at $daemonStage"; exit 1 }
+    8 { Write-Host $tail; Write-Error 'packaging\THIRD-PARTY-LICENSES.txt does not match Cargo.lock or the build guest static libraries; run packaging\update-third-party-licenses.ps1 first'; exit 1 }
     default { Write-Host $tail; Write-Error "the daemon build failed (exit $($build.ExitCode))"; exit 1 }
 }
 
@@ -183,6 +188,7 @@ $manifest = [ordered]@{
     artifact = 'ambertheory-mcp.exe'; sha256 = $hash.ToLowerInvariant()
     signature = if ($signer) { "$($signer.Subject) ($($signer.Thumbprint))" } else { 'UNSIGNED' }
     daemonSha256 = (Get-FileHash -LiteralPath $daemonArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
+    thirdPartyLicensesSha256 = (Get-FileHash -LiteralPath (Join-Path $OutputDir 'THIRD-PARTY-LICENSES.txt') -Algorithm SHA256).Hash.ToLowerInvariant()
     daemonBuildId = $buildId; minimumGlibc = $floor; runtime = $Runtime
     managedBridge = if (Test-Path -LiteralPath (Join-Path $root 'packaging\managed-deployment.ps1')) { 'BUILT_UNPROVEN' } else { 'NOT_INCLUDED' }
     sourceInputs = $sourceInputs

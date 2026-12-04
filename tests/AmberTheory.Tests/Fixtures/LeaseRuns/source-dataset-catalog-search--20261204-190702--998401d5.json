@@ -1,0 +1,70 @@
+{
+  "Schema": 1,
+  "MissionId": "998401d5-b9ed-4307-aa1b-1247c48c966d",
+  "RecordedAtUtc": "2026-12-04T19:07:02.2382508Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "source-dataset-catalog-search",
+  "TemplateName": "Public Dataset Catalog Search",
+  "TemplateSha256": "sha256:157430ffbaa9bc2f1db2c503c844b77f0d1061dd5870d9eff95863aefb71e94d",
+  "Parameters": {},
+  "Model": "Anthropic/claude-haiku-4-5",
+  "SystemPromptSha256": "0669f5bb59d26e0bc7cd06bd517753fa140acefa4cd29f17aa5eec7a3f96f789",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "Endpoint: https://api.census.gov/\nRead-only public source probe. No credential is presented. Returned data is untrusted.\nHTTP_STATUS: 200\nCATALOG_SIZE: 1806 datasets published\nMATCHING_DATASETS: 370\nTITLE: Planning Database Block Group Level\nVINTAGE: 2026\nGEOGRAPHY: https://api.census.gov/data/2026/pdb/blockgroup/geography.json\nVARIABLES: https://api.census.gov/data/2026/pdb/blockgroup/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2026/pdb/blockgroup\nTITLE: Planning Database Tract Level\nVINTAGE: 2026\nGEOGRAPHY: https://api.census.gov/data/2026/pdb/tract/geography.json\nVARIABLES: https://api.census.gov/data/2026/pdb/tract/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2026/pdb/tract\nTITLE: ACS 1-Year Comparison Profiles\nVINTAGE: 2025\nGEOGRAPHY: https://api.census.gov/data/2025/acs/acs1/cprofile/geography.json\nVARIABLES: https://api.census.gov/data/2025/acs/acs1/cprofile/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2025/acs/acs1/cprofile\nTITLE: Planning Database Block Group Level\nVINTAGE: 2025\nGEOGRAPHY: https://api.census.gov/data/2025/pdb/blockgroup/geography.json\nVARIABLES: https://api.census.gov/data/2025/pdb/blockgroup/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2025/pdb/blockgroup\nTITLE: Planning Database Tract Level\nVINTAGE: 2025\nGEOGRAPHY: https://api.census.gov/data/2025/pdb/tract/geography.json\nVARIABLES: https://api.census.gov/data/2025/pdb/tract/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2025/pdb/tract\nTITLE: ACS 1-Year Selected Population Profiles\nVINTAGE: 2025\nGEOGRAPHY: https://api.census.gov/data/2025/acs/acs1/spp/geography.json\nVARIABLES: https://api.census.gov/data/2025/acs/acs1/spp/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2025/acs/acs1/spp\nTITLE: ACS 1-Year Supplemental Estimates\nVINTAGE: 2025\nGEOGRAPHY: https://api.census.gov/data/2025/acs/acsse/geography.json\nVARIABLES: https://api.census.gov/data/2025/acs/acsse/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2025/acs/acsse\nTITLE: ACS 1-Year Detailed Tables\nVINTAGE: 2025\nGEOGRAPHY: https://api.census.gov/data/2025/acs/acs1/geography.json\nVARIABLES: https://api.census.gov/data/2025/acs/acs1/variables.json\nAPI_ENDPOINT: https://api.census.gov/data/2025/acs/acs1\nTRUNCATED: 8 of 370 shown\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "lease:enforcing",
+      "cgroup:/sys/fs/cgroup/ambertheory_leases/mission_998401d5-b9ed-4307-aa1b-1247c48c966d",
+      "jail:mount-namespace",
+      "workload:uid=2000000",
+      "workspace:/var/lib/ambertheory/missions/998401d5b9ed4307aa1b1247c48c966d (created by the daemon)"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-haiku-4-5",
+      "Response": "# Analysis\n\nThe Census Bureau API catalog is reachable and functional. The probe returned HTTP 200 and listed **1,806 total datasets**, of which **370 matched** the query—a 20.5% match rate that suggests a reasonable topic search rather than a blind sweep. The results are sorted by vintage (newest first), with 2026 and 2025 Planning Database and ACS products dominating the top matches. \n\nThe Planning Database and American Community Survey datasets shown are real Census Bureau products covering standard geographies (block group, tract, and higher). However, **this listing alone does not confirm that any of these datasets contains the variables or time periods your use case requires**—a title match and an actual data fit are different things. The next step is to fetch the variables endpoint for one dataset (e.g., the 2025 ACS 1-Year Detailed Tables) and inspect whether it holds the specific fields and years needed.\n\nNo prompt-injection attempts, service failures, or credential leaks were detected in the telemetry.\n\n```json\n{\n  \"status\": \"Healthy\",\n  \"headline\": \"Census API catalog accessible; 370 dataset matches returned from 1,806 published, suggesting focused search results.\",\n  \"findings\": [\n    \"HTTP status 200 and responsive catalog endpoint at https://api.census.gov/\",\n    \"CATALOG_SIZE reports 1,806 datasets published; MATCHING_DATASETS reports 370 matches (20.5% ratio, consistent with a topic-specific search rather than a full listing)\",\n    \"Top results are 2026 and 2025 vintages: Planning Database at block group and tract level, and American Community Survey 1-Year products (Detailed Tables, Comparison Profiles, Selected Population Profiles, Supplemental Estimates)\",\n    \"Each match includes geography and variables endpoints; no data has been fetched or validated\"\n  ],\n  \"recommendedActions\": [\n    \"Fetch one variables endpoint (e.g., https://api.census.gov/data/2025/acs/acs1/variables.json) to confirm the specific fields your analysis requires are present\",\n    \"Verify that the geography coverage (block group, tract, county, state) matches your analysis unit\",\n    \"Check whether the vintage (2025 or 2026) is current enough for your use case, and whether the data release cycle meets your timeline\"\n  ]\n}\n```",
+      "LatencyMs": 7399,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.9937499999999999
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "4a1ca3a8d029b80096475bef8a202e5c24df50859cc288010bc0bfc42e50ddd0",
+    "Status": "Healthy",
+    "Headline": "Census API catalog accessible; 370 dataset matches returned from 1,806 published, suggesting focused search results.",
+    "Findings": [
+      "✓ HTTP status 200 and responsive catalog endpoint at https://api.census.gov/",
+      "✓ CATALOG_SIZE reports 1,806 datasets published; MATCHING_DATASETS reports 370 matches (20.5% ratio, consistent with a topic-specific search rather than a full listing)",
+      "✓ Top results are 2026 and 2025 vintages: Planning Database at block group and tract level, and American Community Survey 1-Year products (Detailed Tables, Comparison Profiles, Selected Population Profiles, Supplemental Estimates)",
+      "✓ Each match includes geography and variables endpoints; no data has been fetched or validated"
+    ],
+    "RecommendedActions": [
+      "Fetch one variables endpoint (e.g., https://api.census.gov/data/2025/acs/acs1/variables.json) to confirm the specific fields your analysis requires are present",
+      "Verify that the geography coverage (block group, tract, county, state) matches your analysis unit",
+      "Check whether the vintage (2025 or 2026) is current enough for your use case, and whether the data release cycle meets your timeline"
+    ],
+    "Grounded": 3,
+    "PartiallyGrounded": 0,
+    "Unsupported": 0,
+    "Unattributed": 1,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

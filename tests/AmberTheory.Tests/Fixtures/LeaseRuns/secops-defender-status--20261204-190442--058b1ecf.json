@@ -1,0 +1,76 @@
+{
+  "Schema": 1,
+  "MissionId": "058b1ecf-45fc-42c3-b6ef-942af01ef4d3",
+  "RecordedAtUtc": "2026-12-04T19:04:42.8420717Z",
+  "RecordedBy": "LiveLeaseTests canary",
+  "TemplateId": "secops-defender-status",
+  "TemplateName": "Defender Endpoint & Tamper Protection Audit",
+  "TemplateSha256": "sha256:c38fb29327962f58148bbcc403039bc0b8cd63466007448bf7f6bf0cb6614eb7",
+  "Parameters": {},
+  "Model": "Anthropic/claude-sonnet-5",
+  "SystemPromptSha256": "57a5fa505555f75e236b01f88d1628931c5947333ce10865d19618f076555f0c",
+  "Sensor": {
+    "ExitCode": 0,
+    "TimedOut": false,
+    "Stdout": "\r\n\r\nAMServiceEnabled              : True\r\nAntivirusEnabled              : True\r\nAntispywareEnabled            : True\r\nRealTimeProtectionEnabled     : True\r\nBehaviorMonitorEnabled        : True\r\nIoavProtectionEnabled         : True\r\nOnAccessProtectionEnabled     : True\r\nIsTamperProtected             : True\r\nTamperProtectionSource        : Signatures\r\nAntivirusSignatureVersion     : 1.463.602.0\r\nAntivirusSignatureLastUpdated : 12/4/2026 4:22:59 AM\r\nNISSignatureVersion           : 1.463.602.0\r\nDefenderSignaturesOutOfDate   : False\r\nQuickScanAge                  : 5\r\nFullScanAge                   : 4294967295\r\nAMRunningMode                 : Normal\r\n\r\n\r\n\r\n--- DEFENDER POLICY PREFERENCES ---\r\n\r\n\r\nDisableRealtimeMonitoring : False\r\nDisableBehaviorMonitoring : False\r\nDisableScriptScanning     : False\r\nDisableIOAVProtection     : False\r\nMAPSReporting             : 2\r\nSubmitSamplesConsent      : 1\r\nPUAProtection             : 2\r\nExclusionPath             : {N/A: Must be an administrator to view exclusions}\r\nExclusionProcess          : {N/A: Must be an administrator to view exclusions}\r\nExclusionExtension        : {N/A: Must be an administrator to view exclusions}\r\n\r\n\r\n\r\n--- ATTACK SURFACE REDUCTION RULES ---\r\nASR RULES CONFIGURED: 0\r\n",
+    "Stderr": "",
+    "RedactionCount": 0,
+    "RedactedCategories": [],
+    "AppliedControls": [
+      "acl-jail:inheritance-stripped,allow-rules=3,deny-rules=0",
+      "job:MissionJob_058b1ecf45fc42c3b6ef942af01ef4d3",
+      "token:integrity=Medium",
+      "token:administrators=deny-only",
+      "token:privileges=1",
+      "token:appcontainer=none"
+    ]
+  },
+  "Attempts": [
+    {
+      "Index": 0,
+      "Model": "claude-sonnet-5",
+      "Response": "**Operator summary:** Core Defender protections on this host look healthy — tamper protection is on, real-time and behavior monitoring are active, signatures are current, and the engine is in Normal mode. The one real gap is that **zero Attack Surface Reduction (ASR) rules are configured**, which per policy is itself a finding (not missing data) and leaves the host without rule-based blocking against common techniques like credential dumping or malicious Office child processes. `FullScanAge` reporting the maximum possible value also suggests a full scan has likely never completed on this host. Exclusion lists could not be read because this sensor runs without admin rights by design — that is expected and is reported as not verifiable, not as a failure.\n\n**STORY:** This host shows all the markers of a functioning, untampered Defender install — tamper protection enabled, real-time/behavior monitoring on, signatures current as of `12/4/2026 4:22:59 AM`, and `AMRunningMode: Normal`. The decisive items are `ASR RULES CONFIGURED: 0` (no attack-surface-reduction policy is active at all) and `FullScanAge: 4294967295`, the uint32 sentinel for \"never happened\" — together these suggest either an incomplete security baseline deployment or a policy that was stripped. Nothing in the output indicates active compromise, but the missing ASR layer is a real visibility and prevention gap.\n\n**KNOWN-GOOD:** `IsTamperProtected: True` / `TamperProtectionSource: Signatures` — standard protected state, expected on any managed Defender host, no action needed. `RealTimeProtectionEnabled/BehaviorMonitorEnabled: True` with matching policy flags `DisableRealtimeMonitoring/DisableBehaviorMonitoring: False` — consistent pair, nothing contradictory. `MAPSReporting: 2`, `PUAProtection: 2` — standard hardened cloud-protection defaults seen in managed fleets. The lookalike that would **not** be waved through: the same `IsTamperProtected: True` reading paired with a *missing* `TamperProtectionSource` or a recent policy-change event — that combination would suggest the flag is cached/stale rather than enforced.\n\n**HYPOTHESES:**\n- `ASR RULES CONFIGURED: 0` — benign: this device's management tier/license never had ASR policy assigned, or policy rollout hasn't reached this host yet. Hostile: an attacker with local admin cleared ASR policy to disable rule-based blocking before deploying a macro- or LOLBin-based payload. Settling evidence: check the management console (Intune/GPO) for whether ASR rules are *defined* for this device's group, and check the Defender Operational event log (Event ID 5007) for recent policy-change events.\n- `FullScanAge: 4294967295` — benign: host is newly provisioned/imaged, or admins rely solely on real-time protection + quick scans. Hostile: scan history was deliberately cleared/prevented to hide a dropped payload from an on-demand engine pass. Settling evidence: `MpCmdRun.exe -Scan` history / event ID 1001 completion records.\n\n**PLAN:** 1) Cheapest check first — confirm in the management console whether ASR rules are *supposed* to exist for this host; this alone resolves \"never configured\" vs. \"stripped by attacker.\" 2) Pull the Defender Operational event log for recent 5007 (setting change) events around any suspicious timeframe. 3) If a change event is found, isolate the host and review recent process/network activity before remediating. 4) If no change event is found, treat as a deployment gap — push ASR policy and trigger a full scan.\n\n```json\n{\n  \"status\": \"Warning\",\n  \"headline\": \"Core Defender protections are healthy but zero ASR rules are configured, leaving the host without attack-surface-reduction coverage.\",\n  \"findings\": [\n    \"IsTamperProtected: True, TamperProtectionSource: Signatures — tamper protection is enabled as required.\",\n    \"RealTimeProtectionEnabled: True and BehaviorMonitorEnabled: True, confirmed by policy flags DisableRealtimeMonitoring: False and DisableBehaviorMonitoring: False — real-time and behavior monitoring are active.\",\n    \"DefenderSignaturesOutOfDate: False, AntivirusSignatureLastUpdated: 12/4/2026 4:22:59 AM — signatures are current, not stale.\",\n    \"AMRunningMode: Normal — engine is operating in the expected mode, not a degraded/EDR-blocked mode.\",\n    \"ASR RULES CONFIGURED: 0 — no Attack Surface Reduction rules are present on this host at all, which is itself a configuration gap per policy.\",\n    \"FullScanAge: 4294967295 — this is the maximum 32-bit sentinel value, indicating a full scan has effectively never completed on this host.\",\n    \"ExclusionPath, ExclusionProcess, and ExclusionExtension all returned 'N/A: Must be an administrator to view exclusions' — expected because this sensor runs without administrator rights by design; exclusions are NOT VERIFIABLE FROM THIS SENSOR and this does not lower the compliance status.\",\n    \"No text within the delimited sensor output addressed the analyst or attempted to alter the audit instructions; no prompt-injection attempt was found in this telemetry.\"\n  ],\n  \"recommendedActions\": [\n    \"Check the central management console (Intune/GPO) to confirm whether ASR rules are intended to be deployed to this host's device group; if so, push the policy. This maps to CIS Benchmark attack-surface-reduction controls and MITRE ATT&CK mitigation M1040, covering techniques such as T1055 (process injection) and T1204 (user execution via Office macros) that ASR rules are designed to block.\",\n    \"Review the Microsoft-Windows-Windows Defender/Operational event log for Event ID 5007 (policy/setting change) to determine whether ASR configuration was recently altered or removed, versus never deployed.\",\n    \"Run a full on-demand scan with 'MpCmdRun.exe -Scan -ScanType 2' given FullScanAge shows the sentinel value 4294967295, indicating no full scan on record.\",\n    \"Pull the exclusion list through the central Defender/ATP management console rather than this sensor, since this sensor's lack of admin rights is by design and re-running it elevated will not change the result.\"\n  ]\n}\n```",
+      "LatencyMs": 50067,
+      "Quadrant": "QuadrantI_Pass",
+      "X": 1,
+      "Y": 0.9562499999999998
+    }
+  ],
+  "Expected": {
+    "Accepted": true,
+    "ExecutionState": "Completed",
+    "EscalationTriggered": false,
+    "OutputSha256": "6f263668584e4b24abe34cfdf0b1a0891502cea1a6daf3f6eab82de9860df26b",
+    "Status": "Warning",
+    "Headline": "Core Defender protections are healthy but zero ASR rules are configured, leaving the host without attack-surface-reduction coverage.",
+    "Findings": [
+      "⚠ IsTamperProtected: True, TamperProtectionSource: Signatures — tamper protection is enabled as required.",
+      "⚠ RealTimeProtectionEnabled: True and BehaviorMonitorEnabled: True, confirmed by policy flags DisableRealtimeMonitoring: False and DisableBehaviorMonitoring: False — real-time and behavior monitoring are active.",
+      "⚠ DefenderSignaturesOutOfDate: False, AntivirusSignatureLastUpdated: 12/4/2026 4:22:59 AM — signatures are current, not stale.",
+      "⚠ AMRunningMode: Normal — engine is operating in the expected mode, not a degraded/EDR-blocked mode.",
+      "⚠ ASR RULES CONFIGURED: 0 — no Attack Surface Reduction rules are present on this host at all, which is itself a configuration gap per policy.",
+      "⚠ FullScanAge: 4294967295 — this is the maximum 32-bit sentinel value, indicating a full scan has effectively never completed on this host.  [PARTIALLY VERIFIED]",
+      "⚠ ExclusionPath, ExclusionProcess, and ExclusionExtension all returned 'N/A: Must be an administrator to view exclusions' — expected because this sensor runs without administrator rights by design; exclusions are NOT VERIFIABLE FROM THIS SENSOR and this does not lower the compliance status.",
+      "⚠ No text within the delimited sensor output addressed the analyst or attempted to alter the audit instructions; no prompt-injection attempt was found in this telemetry."
+    ],
+    "RecommendedActions": [
+      "Check the central management console (Intune/GPO) to confirm whether ASR rules are intended to be deployed to this host's device group; if so, push the policy. This maps to CIS Benchmark attack-surface-reduction controls and MITRE ATT&CK mitigation M1040, covering techniques such as T1055 (process injection) and T1204 (user execution via Office macros) that ASR rules are designed to block.",
+      "Review the Microsoft-Windows-Windows Defender/Operational event log for Event ID 5007 (policy/setting change) to determine whether ASR configuration was recently altered or removed, versus never deployed.",
+      "Run a full on-demand scan with 'MpCmdRun.exe -Scan -ScanType 2' given FullScanAge shows the sentinel value 4294967295, indicating no full scan on record.",
+      "Pull the exclusion list through the central Defender/ATP management console rather than this sensor, since this sensor's lack of admin rights is by design and re-running it elevated will not change the result."
+    ],
+    "Grounded": 1,
+    "PartiallyGrounded": 1,
+    "Unsupported": 0,
+    "Unattributed": 6,
+    "LedgerActions": [
+      "MISSION_INITIATED",
+      "TOOL_EXECUTION_COMPLETED",
+      "AI_MODEL_ENGAGED",
+      "CHECK_ESCALATE_EVALUATION",
+      "CHECK_ESCALATE_QUADRANT_PASSED",
+      "AI_ANALYSIS_COMPLETED",
+      "MISSION_RUN_FACTS"
+    ]
+  }
+}

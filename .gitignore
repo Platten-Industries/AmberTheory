@@ -84,6 +84,9 @@ private/
 # that work lands, or the link check fails on a clean clone. Docs the suite reads (README, ROADMAP,
 # the Field Guide, TUTORIAL) are a separate decision, because removing them breaks that build.
 demo/
+# Finished cuts copied out of demo/out. Anchored, so only this folder is ignored and nothing else
+# under artifacts/ changes status.
+/artifacts/.Videos/
 docs/A2A-TEMPLATE-BRIDGE.md
 docs/AGENT-MANIFEST-BINDING.md
 native/ambertheory-agent/EXECUTION_POLICY.md
