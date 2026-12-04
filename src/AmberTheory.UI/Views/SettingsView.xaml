@@ -201,7 +201,7 @@
                     <StackPanel Grid.Column="0" Spacing="2">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE8A1;" FontSize="15" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
-                            <TextBlock Text="PLATTEN INDUSTRIES LLC — Community License, Warranty Notice, Operating Guidance &amp; Privacy Policy" FontSize="14" FontWeight="Bold" />
+                            <TextBlock Text="PLATTEN INDUSTRIES LLC — License, Warranty Notice, Operating Guidance &amp; Privacy Policy" FontSize="14" FontWeight="Bold" />
                         </StackPanel>
                         <TextBlock Text="{x:Bind ViewModel.LegalShortNotice, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
