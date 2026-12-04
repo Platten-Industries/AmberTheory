@@ -33,7 +33,7 @@ package is complete: nothing needs to be installed first, not .NET, not a runtim
    **JOB SANDBOX READY**, **ACL JAIL READY** and **LEDGER CHAIN VERIFIED**. All three green means
    the console is ready to run missions.
 
-You can also start `App\MissionController.UI.exe` directly. Prefer `run.bat`: it runs the checks
+You can also start `App\AmberTheory.UI.exe` directly. Prefer `run.bat`: it runs the checks
 and shows the reason on screen if something is wrong.
 
 ## First-run setup (optional)
@@ -51,15 +51,15 @@ folder, into `Program Files`, or into the registry.
 
 | What | Where |
 |---|---|
-| Mission database and audit ledger | `%LOCALAPPDATA%\MissionController\Data\missioncontroller.db` |
-| Encrypted API keys | `%LOCALAPPDATA%\MissionController\Vault\` |
-| Temporary mission jails (cleaned after each run) | `%LOCALAPPDATA%\MissionController\Jails\` |
-| Exported compliance bundles and run records | `%LOCALAPPDATA%\MissionController\ComplianceExports\` and `...\MissionRunRecords\` |
+| Mission database and audit ledger | `%LOCALAPPDATA%\AmberTheory\Data\ambertheory.db` |
+| Encrypted API keys | `%LOCALAPPDATA%\AmberTheory\Vault\` |
+| Temporary mission jails (cleaned after each run) | `%LOCALAPPDATA%\AmberTheory\Jails\` |
+| Exported compliance bundles and run records | `%LOCALAPPDATA%\AmberTheory\ComplianceExports\` and `...\LeaseRunRecords\` |
 | Your settings file | `%LOCALAPPDATA%\AmberTheory\ambertheory.env` |
 | Launcher log (every check `run.bat` made) | `%LOCALAPPDATA%\AmberTheory\launcher.log` |
 | Crash log (written only when AmberTheory fails) | `%LOCALAPPDATA%\AmberTheory\crash.log` |
 
-To open the folder: press **Win+R**, type `%LOCALAPPDATA%\MissionController`, press Enter.
+To open the folder: press **Win+R**, type `%LOCALAPPDATA%\AmberTheory`, press Enter.
 
 To back up: copy the `Data` folder. To move to another PC: copy the package and the `Data`
 folder. API keys do not move (they are encrypted to your Windows account); paste them again.
@@ -77,7 +77,7 @@ before unzipping, choose **Properties**, tick **Unblock**, click OK, then unzip 
 
 **A window opens and closes, or nothing appears.**
 `run.bat` waits a few seconds and prints the end of `crash.log` if AmberTheory exited. If it did not
-exit but shows no window, check Task Manager for `MissionController.UI.exe`, end it, and read
+exit but shows no window, check Task Manager for `AmberTheory.UI.exe`, end it, and read
 `%LOCALAPPDATA%\AmberTheory\crash.log`. The last entry names the failure.
 
 **An error dialog titled "AmberTheory — Unrecoverable Error".**
@@ -88,13 +88,13 @@ line pointing at a key file that does not exist or is the wrong size. Remove or 
 AmberTheory was started from the wrong folder. Use `run.bat`, or start the exe from inside `App\`.
 
 **Self-check shows ACL JAIL FAILED.**
-AmberTheory could not create and lock down a folder under `%LOCALAPPDATA%\MissionController\Jails`.
+AmberTheory could not create and lock down a folder under `%LOCALAPPDATA%\AmberTheory\Jails`.
 Check that folder is not read-only, not on a network drive, and not blocked by antivirus
 "controlled folder access".
 
 **Self-check shows LEDGER CHAIN FAILED.**
 The audit database failed integrity verification. If you moved or edited
-`missioncontroller.db`, restore it from backup. If this is a fresh install, delete the `Data`
+`ambertheory.db`, restore it from backup. If this is a fresh install, delete the `Data`
 folder and start again; a new, empty ledger is created.
 
 **Missions run but analysis says "simulated".**
@@ -106,7 +106,7 @@ The graphics layer could not start. Update the display driver, then try again. R
 sessions without GPU acceleration can also show this.
 
 **You want to check the package without clicking through every page.**
-From inside the `App` folder, run `MissionController.UI.exe --self-test`. The console opens every
+From inside the `App` folder, run `AmberTheory.UI.exe --self-test`. The console opens every
 page, writes `%LOCALAPPDATA%\AmberTheory\self-test.json`, and exits with a code: 0 when every page opened
 and loaded, 2 when a page failed (the report names it and why), 1 when the console could not start,
 3 when the check did not finish. The package build runs this same check before it zips.
@@ -118,4 +118,4 @@ Restore it and add the package folder to the exclusion list, or re-unzip the pac
 ## Uninstall
 
 Delete the package folder. To remove your data as well, delete
-`%LOCALAPPDATA%\MissionController` and `%LOCALAPPDATA%\AmberTheory`. Nothing else is left behind.
+`%LOCALAPPDATA%\AmberTheory` and `%LOCALAPPDATA%\AmberTheory`. Nothing else is left behind.

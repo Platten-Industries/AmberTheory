@@ -32,7 +32,7 @@ internal static class PilotProofChecks
         string Canonical(string? field = null, string? value = null)
         {
             var fields = new Dictionary<string, string> {
-                ["mission"] = expected.MissionId, ["cgroup"] = "123", ["enforcing"] = "true", ["uid"] = "200000",
+                ["mission"] = expected.LeaseId, ["cgroup"] = "123", ["enforcing"] = "true", ["uid"] = "200000",
                 ["exit"] = "-1", ["counted"] = "0", ["reported"] = "0", ["dropped"] = "0",
                 ["workspace"] = "/test/pipe|and\\backslash\nnewline", ["workspaceRemoved"] = "true",
                 ["executionPolicySha256"] = "none", ["executionContext"] = context,

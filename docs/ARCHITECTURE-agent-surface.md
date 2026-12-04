@@ -26,7 +26,7 @@ before it builds anything ([`McpServerCommand`](../src/ambertheory-mcp/McpServer
 `--workspace <dir>` names the one directory `fs_read` and `fs_write` may touch, which must already
 exist and is never created; without it the root is `%LOCALAPPDATA%\AmberTheory\mcp-workspace`, named on
 stderr at startup. `--egress a.b.c.d:port,...` names the only endpoints a `run_command` or
-`run_code` lease may connect to, checked by [`McpEgressPolicy`](../src/MissionController.Host/McpEgressPolicy.cs);
+`run_code` lease may connect to, checked by [`McpEgressPolicy`](../src/AmberTheory.Host/McpEgressPolicy.cs);
 without it neither tool gets network. A bad option or a malformed list exits 2 with nothing built, and stdout carries only JSON-RPC —
 written without the UTF-8 byte order mark it carried until 2026-09-11. `ambertheory-mcp doctor` reports what this host will enforce — kernel, boot command line, daemon,
 token the daemon actually accepted, not merely one present on disk — and exits 0 only when a lease
@@ -59,9 +59,9 @@ fails refuses the call with `-32001` rather than falling back to an anonymous ro
 | Tool | Runs | Enforced by |
 | --- | --- | --- |
 | `run_command` | Builds a lease inline and calls `ILeasedExecutor` | The Linux lease daemon — see [who authors which half of the lease](ARCHITECTURE-linux-substrate.md#who-authors-a-lease-today). A run from here into the daemon is recorded in [`last-hop-probe.json`](../native/ambertheory-agent/evidence/last-hop-probe.json) |
-| `run_code` | A pattern pre-flight, then `run_command` with `/usr/bin/python3`, `/bin/sh` or `/bin/bash` and `argv = ["-c", code]` | As `run_command`. The pre-flight, [`DynamicCodeAstValidator`](../src/MissionController.Core/DynamicCodeAstValidator.cs), is regular expressions despite its name — a filter, not a boundary |
+| `run_code` | A pattern pre-flight, then `run_command` with `/usr/bin/python3`, `/bin/sh` or `/bin/bash` and `argv = ["-c", code]` | As `run_command`. The pre-flight, [`DynamicCodeAstValidator`](../src/AmberTheory.Core/DynamicCodeAstValidator.cs), is regular expressions despite its name — a filter, not a boundary |
 | `fs_read`, `fs_write` | [`WorkspaceGuard`](../src/ambertheory-mcp/WorkspaceGuard.cs) | User space. Containment is judged on the path the kernel reports for the opened **handle**, and that same handle does the read or write, so a junction or symlink inside the workspace cannot redirect it. A file with a second name is refused, because a hard link is reported by the name it was opened by; and a write empties a file only after its handle has passed. Refusals say they are a policy check, not a kernel denial |
-| `diagnose_system` | `IMissionExecutionEngine` | The full Windows pipeline — [control plane](ARCHITECTURE-control-plane.md), [Windows substrate](ARCHITECTURE-windows-substrate.md) |
+| `diagnose_system` | `ILeaseExecutionEngine` | The full Windows pipeline — [control plane](ARCHITECTURE-control-plane.md), [Windows substrate](ARCHITECTURE-windows-substrate.md) |
 | `investigate_system` | `GovernedInvestigationLoop` | A chain of complete missions |
 | `run_agent_brain` | `AgentBrainEngine` | Missions chosen by goal decomposition |
 | `run_governed_crew` | `GovernedCrewEngine` | A mission per templated task. Besides `crewId`, the handler accepts an inline `crewDefinition` that the published schema does not advertise; `GovernedCrewParser` validates it, and it can run tools only through catalog templates — its other tasks are model calls with the prompts it supplies |
@@ -102,24 +102,24 @@ The solution does not build it, and this repository has no tests for it.
 
 ## The Copilot / Semantic Kernel adapter
 
-[`src/MissionController.Infrastructure.Windows/Copilot`](../src/MissionController.Infrastructure.Windows/Copilot)
+[`src/AmberTheory.Infrastructure.Windows/Copilot`](../src/AmberTheory.Infrastructure.Windows/Copilot)
 — for a host that runs Microsoft Copilot or Semantic Kernel tool calls and wants them governed.
 
-- [`CopilotSafetySubstrate`](../src/MissionController.Infrastructure.Windows/Copilot/CopilotSafetySubstrate.cs)
+- [`CopilotSafetySubstrate`](../src/AmberTheory.Infrastructure.Windows/Copilot/CopilotSafetySubstrate.cs)
   (`ICopilotSafetySubstrate`) evaluates the call against a `CopilotSafetyPolicy` through
-  [`CopilotSafetyPolicyEngine`](../src/MissionController.Infrastructure.Windows/Copilot/CopilotSafetyPolicyEngine.cs);
+  [`CopilotSafetyPolicyEngine`](../src/AmberTheory.Infrastructure.Windows/Copilot/CopilotSafetyPolicyEngine.cs);
   a denial seals `COPILOT_POLICY_BLOCKED` and returns. A permitted call has its arguments
   DLP-scrubbed and then runs one of two ways. By default, through `IProcessLauncher` under a job
   object — with the restricted token when the policy asks for it — in the caller's working
   directory when that exists and a fresh jail otherwise. When the call prefers it and an
   `ILeasedExecutor` was supplied, under a Linux lease. Either way it seals `COPILOT_TOOL_SUCCESS` or
   `COPILOT_TOOL_FAILED`, and it can stream to Microsoft Sentinel through
-  [`SentinelCopilotTelemetryBridge`](../src/MissionController.Infrastructure.Windows/Copilot/SentinelCopilotTelemetryBridge.cs).
-- [`AmberTheoryCopilotInvocationFilter`](../src/MissionController.Infrastructure.Windows/Copilot/AmberTheoryCopilotInvocationFilter.cs)
-  and [`AmberTheoryCopilotPlugin`](../src/MissionController.Infrastructure.Windows/Copilot/AmberTheoryCopilotPlugin.cs)
+  [`SentinelCopilotTelemetryBridge`](../src/AmberTheory.Infrastructure.Windows/Copilot/SentinelCopilotTelemetryBridge.cs).
+- [`AmberTheoryCopilotInvocationFilter`](../src/AmberTheory.Infrastructure.Windows/Copilot/AmberTheoryCopilotInvocationFilter.cs)
+  and [`AmberTheoryCopilotPlugin`](../src/AmberTheory.Infrastructure.Windows/Copilot/AmberTheoryCopilotPlugin.cs)
   are shaped for Semantic Kernel's filter and plugin model, but the project takes no Semantic Kernel
   package; a host adapts them.
-  [`SemanticKernelExtensions.AddAmberTheoryCopilotSafety`](../src/MissionController.Infrastructure.Windows/Copilot/SemanticKernelExtensions.cs)
+  [`SemanticKernelExtensions.AddAmberTheoryCopilotSafety`](../src/AmberTheory.Infrastructure.Windows/Copilot/SemanticKernelExtensions.cs)
   registers the set in a host's container. The plugin's workspace is
   `%LOCALAPPDATA%\AmberTheory\copilot-workspace`.
 
@@ -128,4 +128,4 @@ path launches without AppContainer network denial; the Linux path builds its lea
 **empty** exec allow-list, which the daemon treats as "nothing permitted" and refuses — and no
 shipped composition supplies an `ILeasedExecutor`, so that path is unreachable today. The console
 registers the substrate, but no screen uses it. Tests:
-[`CopilotSafetySubstrateTests`](../tests/MissionController.Tests/CopilotSafetySubstrateTests.cs).
+[`CopilotSafetySubstrateTests`](../tests/AmberTheory.Tests/CopilotSafetySubstrateTests.cs).

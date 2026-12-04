@@ -138,7 +138,7 @@ remain separate fault-injection runs, with before/after process and receipt evid
 The target and control run as A2A tasks of one approved agent,
 [cancellation-pilot.contract.json](../native/experiments/alert-cancellation/cancellation-pilot.contract.json)
 (skills `pilot_target` and `pilot_control`). Each skill leases one template from
-[GovernedTemplateCatalog.CancellationPilot.cs](../src/MissionController.Infrastructure.Data/Catalog/GovernedTemplateCatalog.CancellationPilot.cs):
+[GovernedTemplateCatalog.CancellationPilot.cs](../src/AmberTheory.Infrastructure.Data/Catalog/GovernedTemplateCatalog.CancellationPilot.cs):
 `/usr/bin/python3 -I /usr/local/lib/ambertheory/pilot/workload_fixture.py <role> --seconds 240` in a
 300-second lease with no network. A control that survives the proof exits 0 on its own, before
 its lease deadline.

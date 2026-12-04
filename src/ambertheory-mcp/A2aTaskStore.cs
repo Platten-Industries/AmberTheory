@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using MissionController.Infrastructure.Data;
-using MissionController.Core.Interfaces;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Core.Interfaces;
 
 namespace AmberTheoryMcp;
 

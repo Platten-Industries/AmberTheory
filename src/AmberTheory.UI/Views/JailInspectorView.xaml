@@ -1,0 +1,136 @@
+<Page
+    x:Class="AmberTheory.UI.Views.JailInspectorView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:AmberTheory.UI.ViewModels"
+    Style="{StaticResource AmberTheoryPageStyle}"
+    mc:Ignorable="d">
+
+    <Grid RowSpacing="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="Win32 Subprocess Confinement &amp; Jail Inspector" Style="{StaticResource AmberTheoryPageTitleStyle}" />
+            <TextBlock Text="Kernel job objects and NTFS ACL jails: hard resource caps, and every process in a job ends when the job closes" Style="{StaticResource AmberTheoryPageSubtitleStyle}" />
+        </StackPanel>
+
+        <!-- Jail Status & Actions Banner -->
+        <Border Grid.Row="1" Style="{StaticResource AmberTheoryCardStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="JAIL SUBSYSTEM STATUS" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.JailStatusMessage, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Content="Refresh" Style="{StaticResource AmberTheorySecondaryButtonStyle}" Click="RefreshButton_Click" />
+                    <Button Content="Sweep Orphaned Jails" Style="{StaticResource LuminousAccentButtonStyle}" Click="SweepButton_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Active Jails Live List -->
+        <Border Grid.Row="2" Style="{StaticResource AmberTheoryCardStyle}" Padding="18">
+            <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE8B7;" FontSize="16" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
+                    <TextBlock Text="Active / Quarantined Jail Directories (%LOCALAPPDATA%\AmberTheory\Jails\)" FontSize="14" FontWeight="Bold" />
+                </StackPanel>
+
+                <ListView ItemsSource="{x:Bind ViewModel.ActiveJails, Mode=OneWay}" SelectionMode="None" MaxHeight="220">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:JailDirectoryInfoItem">
+                            <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Margin="0,3" Padding="10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Text="{x:Bind DirectoryName, Mode=OneTime}" FontFamily="Consolas" FontWeight="SemiBold" FontSize="13" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
+                                        <TextBlock Text="{x:Bind FullPath, Mode=OneTime}" FontFamily="Consolas" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="2">
+                                        <TextBlock Text="{x:Bind SecurityStatus, Mode=OneTime}" FontSize="11" FontWeight="SemiBold" Foreground="#6CCB5F" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{x:Bind FormattedFileCount, Mode=OneTime}" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </StackPanel>
+        </Border>
+
+        <!-- Security Guardrails Grid -->
+        <Grid Grid.Row="3" ColumnSpacing="16" RowSpacing="16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Card 1: Win32 Job Object Hard Limits -->
+            <Border Grid.Column="0" Style="{StaticResource AmberTheoryCardStyle}" Padding="18">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE7EF;" FontSize="16" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
+                        <TextBlock Text="Win32 Job Object Guardrails" FontSize="15" FontWeight="Bold" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: Enforced on all spawned workers." FontSize="12" />
+                        </Border>
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• JOB_OBJECT_LIMIT_JOB_MEMORY: Hard physical RAM cap per template." FontSize="12" />
+                        </Border>
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK: Prevents nested PowerShell/CLI job errors." FontSize="12" />
+                        </Border>
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• Suspended Process Creation: CREATE_SUSPENDED binding before ResumeThread." FontSize="12" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 2: NT ACL Directory Isolation -->
+            <Border Grid.Column="1" Style="{StaticResource AmberTheoryCardStyle}" Padding="18">
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE8D7;" FontSize="16" Foreground="#6CCB5F" />
+                        <TextBlock Text="NT ACL Filesystem Jails" FontSize="15" FontWeight="Bold" />
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• Root Path: %LOCALAPPDATA%\AmberTheory\Jails\{LeaseId}\" FontSize="12" FontFamily="Consolas" />
+                        </Border>
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• Parent Drive Inheritance: Stripped explicitly (SetAccessRuleProtection)." FontSize="12" />
+                        </Border>
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• Restricted Token: Medium/Low integrity token dropping S-1-5-32-544 (Admin)." FontSize="12" />
+                        </Border>
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10">
+                            <TextBlock Text="• Handle Drain Cycle: Exponential backoff file cleanup retry loop." FontSize="12" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

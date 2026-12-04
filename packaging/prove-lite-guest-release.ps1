@@ -431,7 +431,7 @@ $stageBody['upgrade'] = {
     $before = Get-Manifest
     $receiptBefore = Get-Sha256 $receiptPath
     Wait-Operator @('Close the AmberTheory console. The installer does not close it for you.')
-    Check 'console closed' (-not (Get-Process -Name 'MissionController.UI' -ErrorAction SilentlyContinue))
+    Check 'console closed' (-not (Get-Process -Name 'AmberTheory.UI' -ErrorAction SilentlyContinue))
     Check 'installer exited 0' ((Invoke-Setup $package) -eq 0)
     Check 'installed package verifies against its own records' (Test-InstalledPackage)
     $after = Get-Manifest
@@ -466,7 +466,7 @@ $stageBody['uninstall'] = {
     $uninstaller = @(Get-ChildItem -LiteralPath $InstallDirectory -Filter 'unins*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1)
     Check 'uninstaller present' ($uninstaller.Count -eq 1)
     if ($uninstaller.Count -ne 1) { return }
-    Check 'console closed' (-not (Get-Process -Name 'MissionController.UI' -ErrorAction SilentlyContinue))
+    Check 'console closed' (-not (Get-Process -Name 'AmberTheory.UI' -ErrorAction SilentlyContinue))
     Check 'uninstaller exited 0' ((Invoke-Setup $uninstaller[0].FullName) -eq 0)
     # Inno's uninstaller re-launches itself from %TEMP% and the first process returns early.
     $gone = Wait-Until { -not (Test-Path -LiteralPath $InstallDirectory) } 60

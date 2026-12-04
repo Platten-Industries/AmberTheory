@@ -98,7 +98,7 @@ and its client transcript are retained under `dist`; they are not shipped reposi
 
 The exact three-class test set (`AgentManifestBindingTests`, `AgentManifestCompilerTests`,
 `WslLeasedExecutorWireTests`) was rerun: **71 passed, 0 failed** in
-`tests/MissionController.Tests/TestResults/agent-binding-double-check.trx`. The test project and
+`tests/AmberTheory.Tests/TestResults/agent-binding-double-check.trx`. The test project and
 WinUI project each built with zero warnings/errors; this is not a claim that a whole-solution build
 was run. The broader recorded run in `agent-binding-regression.trx` was **992 passed, 7 failed** out
 of 999. Two bundle tests and the isolated catalog test subsequently passed after correcting the

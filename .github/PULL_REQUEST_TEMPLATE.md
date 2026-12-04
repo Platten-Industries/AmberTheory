@@ -20,7 +20,7 @@ If this change needs no measurement (a typo, a comment), say so.
 
 ## Checklist
 
-- [ ] Full suite run locally and green — `dotnet test tests/MissionController.Tests/MissionController.Tests.csproj -c Debug --no-build` after a separate build step
+- [ ] Full suite run locally and green — `dotnet test tests/AmberTheory.Tests/AmberTheory.Tests.csproj -c Debug --no-build` after a separate build step
 - [ ] No new warnings (`TreatWarningsAsErrors` is on everywhere; a warning is a failure)
 - [ ] No computed fact hand-edited — test count, template census, generated tutorial and published Field Guide hash are each re-derived by their own command (`AGENTS.md`)
 - [ ] Every relative link I added resolves

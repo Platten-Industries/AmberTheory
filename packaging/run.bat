@@ -12,8 +12,8 @@ rem ============================================================================
 
 set "ROOT=%~dp0"
 set "APP=%ROOT%App"
-set "EXE=%APP%\MissionController.UI.exe"
-set "DATA=%LOCALAPPDATA%\MissionController"
+set "EXE=%APP%\AmberTheory.UI.exe"
+set "DATA=%LOCALAPPDATA%\AmberTheory"
 set "AMBERTHEORYDIR=%LOCALAPPDATA%\AmberTheory"
 set "CONFIG=%AMBERTHEORYDIR%\ambertheory.env"
 set "TEMPLATE=%ROOT%config\ambertheory.env.example"
@@ -50,7 +50,7 @@ call :log "windows ok: %VERSTR%"
 
 rem ---- 3. The package is complete ---------------------------------------------
 if not exist "%EXE%" (
-    set "MSG=App\MissionController.UI.exe was not found next to this launcher. Unzip the whole package, keeping the App folder, then run again." & goto :fail
+    set "MSG=App\AmberTheory.UI.exe was not found next to this launcher. Unzip the whole package, keeping the App folder, then run again." & goto :fail
 )
 if not exist "%APP%\Microsoft.WindowsAppRuntime.Bootstrap.dll" (
     set "MSG=The App folder is incomplete (runtime files missing). Unzip the whole package again." & goto :fail
@@ -100,7 +100,7 @@ if defined AMBERTHEORY_RUN_RECORD_KEY_FILE if not exist "%AMBERTHEORY_RUN_RECORD
 )
 
 rem ---- 6. Already running? -----------------------------------------------------
-"%SYS32%\tasklist.exe" /FI "IMAGENAME eq MissionController.UI.exe" 2>nul | "%SYS32%\find.exe" /I "MissionController.UI.exe" >nul
+"%SYS32%\tasklist.exe" /FI "IMAGENAME eq AmberTheory.UI.exe" 2>nul | "%SYS32%\find.exe" /I "AmberTheory.UI.exe" >nul
 if not errorlevel 1 (
     echo AmberTheory is already running. Bring its window to the front, or close it and run again.
     call :log "already running; not starting a second copy"
@@ -122,7 +122,7 @@ rem  if the process is already gone, show the crash log so the reason is on scre
 rem  Not timeout.exe: it refuses to run when stdin is redirected, which is how a
 rem  scheduled task or a deployment script calls this launcher.
 "%PS%" -NoProfile -NonInteractive -Command "Start-Sleep -Seconds 6" >nul 2>nul
-"%SYS32%\tasklist.exe" /FI "IMAGENAME eq MissionController.UI.exe" 2>nul | "%SYS32%\find.exe" /I "MissionController.UI.exe" >nul
+"%SYS32%\tasklist.exe" /FI "IMAGENAME eq AmberTheory.UI.exe" 2>nul | "%SYS32%\find.exe" /I "AmberTheory.UI.exe" >nul
 if errorlevel 1 (
     echo.
     echo AmberTheory exited within a few seconds of starting.

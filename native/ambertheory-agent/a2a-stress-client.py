@@ -526,8 +526,10 @@ class Suite:
             self.check(host.name + "_no_working_tasks", all(r["state"] != "TASK_STATE_WORKING" for r in records))
             with sqlite3.connect("file:" + host.database.as_posix() + "?mode=ro", uri=True) as database:
                 facts = database.execute("SELECT Details FROM AuditLedger WHERE Action='MISSION_RUN_FACTS'").fetchall()
+                # The ledger's column is LeaseId since the rename. The facts row's JSON still says "MissionId":
+                # that name is the record's wire name, kept so earlier records parse.
                 admissions = [row[0].replace("-", "") for row in database.execute(
-                    "SELECT MissionId FROM AuditLedger WHERE Action='A2A_TASK_AUTHORIZED'")]
+                    "SELECT LeaseId FROM AuditLedger WHERE Action='A2A_TASK_AUTHORIZED'")]
             mission_ids = [json.loads(row[0])["MissionId"].replace("-", "") for row in facts]
             task_ids = {r["id"] for r in records}
             self.check(host.name + "_one_execution_per_task", len(mission_ids) == len(set(mission_ids))

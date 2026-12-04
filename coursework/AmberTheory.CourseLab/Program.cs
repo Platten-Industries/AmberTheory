@@ -4,8 +4,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
 using AmberTheory.CourseLab;
 
 var mode = args.Length == 0 ? "all" : args[0];
@@ -154,7 +154,7 @@ if (mode is "all" or "executor")
         outcomes.Contains("cancelled") && outcomes.Contains("exception"),
         "Outcome categories must distinguish failure, timeout, cancellation and exceptions.");
     Check(spans.Count(span => Equals(span.GetTagItem("ambertheory.mission_id"),
-        otherLease.MissionId.ToString("D"))) == 1, "Concurrent mission identity must not bleed.");
+        otherLease.LeaseId.ToString("D"))) == 1, "Concurrent mission identity must not bleed.");
     Check(spans.All(span => span.GetTagItem("ambertheory.wall_ms") is double elapsed && elapsed >= 0),
         "Completed spans must record elapsed wall time.");
     string[] allowedTags = ["ambertheory.mission_id", "ambertheory.exit_code", "ambertheory.timed_out",

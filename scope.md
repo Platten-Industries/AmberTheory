@@ -1,6 +1,6 @@
-# Scope of Work (SOW): Enterprise IT Mission Controller (AmberTheory)
+# Scope of Work (SOW): Enterprise IT AmberTheory (AmberTheory)
 
-**Project Identity:** AI-Native IT & SysOps Mission Controller (AmberTheory)  
+**Project Identity:** AI-Native IT & SysOps AmberTheory (AmberTheory)  
 **Target Platform:** Windows 10/11 Enterprise & Pro (Microsoft Intune / SCCM Managed)  
 **Primary Runtime & Stack:** C# 14 / .NET 10 LTS, WinUI 3 (Windows App SDK 2.5), Native Win32 Interop  
 **Execution Paradigm:** Trunk-First, Zero-Mock Production Pipeline  
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Core Objective
 
-The Enterprise IT Mission Controller (AmberTheory) is a governed, native Windows desktop appliance engineered for Enterprise IT, SecOps, and Campus Systems Administration teams. It bridges frontline operational diagnostics with production-grade AI reasoning models.
+The Enterprise IT AmberTheory (AmberTheory) is a governed, native Windows desktop appliance engineered for Enterprise IT, SecOps, and Campus Systems Administration teams. It bridges frontline operational diagnostics with production-grade AI reasoning models.
 
 The software standardizes institutional runbooks into signed, declarative 1:1:1 execution templates (1 Template $\rightarrow$ 1 Model $\rightarrow$ 1 Dedicated Native Tool $\rightarrow$ 1 Allowed Egress FQDN), executing tools inside low-privilege Win32 Job Object sandboxes and streaming real-time diagnostic synthesis to frontline operators without data leaks, code editing, or administrative privilege escalation.
 
@@ -28,7 +28,7 @@ The software standardizes institutional runbooks into signed, declarative 1:1:1 
 |  ├── Bounded Sequential Project Playbooks (maximum 6 governed agent stages, no dynamic loops)    |
 |  ├── Zero-Mock Hard Error Boundaries (Hard stop on missing keys; zero simulated output)           |
 |  ├── Win32 Job Object Process Clamping (CREATE_SUSPENDED -> AssignToJob -> ResumeThread)          |
-|  ├── Hardened NT ACL Directory Jails (%LOCALAPPDATA%\MissionController\Jails\{MissionId})         |
+|  ├── Hardened NT ACL Directory Jails (%LOCALAPPDATA%\AmberTheory\Jails\{LeaseId})         |
 |  ├── Windows DPAPI Credential Vault (CurrentUser scope + cryptographic memory zeroing)            |
 |  ├── In-Memory Egress Firewall (DelegatingHandler matching active template FQDN)                  |
 |  ├── Native SChannel & Enterprise Proxy Auto-Traversal (WPAD/PAC/Zscaler TLS root trust)          |
@@ -68,7 +68,7 @@ The software standardizes institutional runbooks into signed, declarative 1:1:1 
 ### Phase 2: Windows Kernel Hardening, Job Objects & NT ACL Jails
 * **Win32 Job Object Interop:** P/Invoke bindings for `kernel32.dll` (`CreateJobObject`, `SetInformationJobObject`, `AssignProcessToJobObject`).
 * **Suspended Startup Protocol:** Implement safe process instantiation via `CreateProcessW` with `CREATE_SUSPENDED` (0x00000004), bind to Job Object, apply `JOBOBJECT_EXTENDED_LIMIT_INFORMATION` (enforcing `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, memory limits, and `JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK`), then call `ResumeThread`.
-* **NT ACL Filesystem Jailing:** Provision isolated directory at `%LOCALAPPDATA%\MissionController\Jails\{MissionId}\`. Strip inherited permissions via `SetAccessRuleProtection(true, false)` and grant exclusive `FileSystemAccessRule` only to the current user SID and worker process. Implement post-mission retry handle drain and startup orphan purges.
+* **NT ACL Filesystem Jailing:** Provision isolated directory at `%LOCALAPPDATA%\AmberTheory\Jails\{LeaseId}\`. Strip inherited permissions via `SetAccessRuleProtection(true, false)` and grant exclusive `FileSystemAccessRule` only to the current user SID and worker process. Implement post-mission retry handle drain and startup orphan purges.
 * **In-Memory Egress Firewall:** Custom `DelegatingHandler` pinned to Windows `SocketsHttpHandler` with SChannel certificate store integration and enterprise proxy resolution, dropping any outbound call not matching the active template's `AllowedEgressFqdn`.
 
 ### Phase 3: Governed 1:1:1 Template Engine & Chained Audit Ledger
@@ -76,7 +76,7 @@ The software standardizes institutional runbooks into signed, declarative 1:1:1 
 * **In-Process SQLite Engine:** Configure SQLite in WAL mode (`PRAGMA journal_mode = WAL;`, `PRAGMA synchronous = NORMAL;`).
 * **Sequential SHA-256 Chained Hash Audit Worker:** Implement a dedicated single-threaded `System.Threading.Channels.Channel<AuditLogEntry>` background writer to eliminate WAL lock contention and compute tamper-evident hash chains:
   ```
-EntryHash = SHA256(PreviousHash || Timestamp || MissionId || Action || Details)
+EntryHash = SHA256(PreviousHash || Timestamp || LeaseId || Action || Details)
 ```
 
 ### Phase 4: WinUI 3 Desktop Shell & MVVM Presentation
@@ -131,7 +131,7 @@ EntryHash = SHA256(PreviousHash || Timestamp || MissionId || Action || Details)
 | :--- | :--- |
 | **Model Gateway** | Streams real token chunks from Anthropic Messages or Google Gemini APIs over `IAsyncEnumerable`. If an invalid key or network failure occurs, the engine raises a visible, unhandled error state—never canned or simulated text. |
 | **Process Sandboxing** | Terminating the main application process instantly reaps all running child tools via the Win32 Job Object, leaving zero orphaned processes in Task Manager. |
-| **Filesystem Jail** | Any child tool attempting to read or write outside `%LOCALAPPDATA%\MissionController\Jails\{MissionId}` receives an explicit Win32 `ERROR_ACCESS_DENIED` (5). |
+| **Filesystem Jail** | Any child tool attempting to read or write outside `%LOCALAPPDATA%\AmberTheory\Jails\{LeaseId}` receives an explicit Win32 `ERROR_ACCESS_DENIED` (5). |
 | **Egress Firewall** | Outbound HTTP calls targeting any domain other than the active template's `AllowedEgressFqdn` are dropped in memory by the `DelegatingHandler` and logged as security violations. |
 | **Audit Ledger** | Any direct out-of-band edit or deletion of a row in the SQLite database causes the cryptographic verification tool to fail and display the exact corrupted block ID. |
 | **Deployment** | The MSIX package installs cleanly under a standard (non-admin) corporate user profile via Intune and launches without UAC elevation prompts. |

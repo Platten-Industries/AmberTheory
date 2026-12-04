@@ -17,7 +17,7 @@ if (-not $ResultsDirectory) {
 $ResultsDirectory = [IO.Path]::GetFullPath($ResultsDirectory)
 if (Test-Path -LiteralPath $ResultsDirectory) { throw 'Use a new results directory; earlier measurements are retained.' }
 New-Item -ItemType Directory -Path $ResultsDirectory | Out-Null
-$project = Join-Path $root 'tests\MissionController.Tests\MissionController.Tests.csproj'
+$project = Join-Path $root 'tests\AmberTheory.Tests\AmberTheory.Tests.csproj'
 $groups = @('BundledWslGuestTests', 'ManagedSubstrateCheckTests', 'AmberTheoryGuestPackagingTests')
 $filter = ($groups | ForEach-Object { 'FullyQualifiedName~' + $_ }) -join '|'
 
@@ -40,16 +40,16 @@ function Invoke-DotNet([string[]]$Arguments) {
 
 $sourceHashes = [ordered]@{}
 foreach ($path in @(
-    'src/MissionController.Host/BundledWslGuest.cs', 'src/MissionController.Host/SubstrateLifecycle.cs',
-    'src/MissionController.Infrastructure.Linux/WslLeasedExecutor.cs',
-    'src/MissionController.Infrastructure.Linux/WslLeasedExecutor.Receipts.cs',
-    'src/MissionController.Infrastructure.Linux/WslSubstrateHealthChecker.cs',
-    'src/MissionController.Infrastructure.Linux/WslAgentToken.cs',
+    'src/AmberTheory.Host/BundledWslGuest.cs', 'src/AmberTheory.Host/SubstrateLifecycle.cs',
+    'src/AmberTheory.Infrastructure.Linux/WslLeasedExecutor.cs',
+    'src/AmberTheory.Infrastructure.Linux/WslLeasedExecutor.Receipts.cs',
+    'src/AmberTheory.Infrastructure.Linux/WslSubstrateHealthChecker.cs',
+    'src/AmberTheory.Infrastructure.Linux/WslAgentToken.cs',
     'src/ambertheory-mcp/ManagedBridgeHost.cs',
-    'src/MissionController.UI/App.xaml.cs', 'src/MissionController.UI/KernelLeaseViewModel.cs',
-    'tests/MissionController.Tests/BundledWslGuestTests.cs',
-    'tests/MissionController.Tests/ManagedSubstrateCheckTests.cs',
-    'tests/MissionController.Tests/AmberTheoryGuestPackagingTests.cs',
+    'src/AmberTheory.UI/App.xaml.cs', 'src/AmberTheory.UI/KernelLeaseViewModel.cs',
+    'tests/AmberTheory.Tests/BundledWslGuestTests.cs',
+    'tests/AmberTheory.Tests/ManagedSubstrateCheckTests.cs',
+    'tests/AmberTheory.Tests/AmberTheoryGuestPackagingTests.cs',
     'packaging/ambertheory-guest-package.ps1', 'packaging/test-ambertheory-guest-package.ps1',
     'packaging/verify-community-package.ps1', 'packaging/probe-ambertheory-guest-console.ps1')) {
     $sourceHashes[$path] = Get-SourceHash $path
@@ -59,9 +59,9 @@ Invoke-DotNet @('build', $project, '-c', $Configuration, '-m:1', '-p:UseSharedCo
 if ($probeExitCode -ne 0) { throw "Test build failed ($probeExitCode); no new evidence was written." }
 
 $assemblies = [ordered]@{}
-$assemblyDirectory = Join-Path $root "tests\MissionController.Tests\bin\$Configuration\net10.0-windows"
-foreach ($name in @('MissionController.Tests.dll', 'MissionController.Host.dll',
-    'MissionController.Infrastructure.Linux.dll', 'ambertheory-mcp.dll')) {
+$assemblyDirectory = Join-Path $root "tests\AmberTheory.Tests\bin\$Configuration\net10.0-windows"
+foreach ($name in @('AmberTheory.Tests.dll', 'AmberTheory.Host.dll',
+    'AmberTheory.Infrastructure.Linux.dll', 'ambertheory-mcp.dll')) {
     $assemblies[$name] = (Get-FileHash -LiteralPath (Join-Path $assemblyDirectory $name) -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
@@ -78,7 +78,7 @@ if (-not $results.Count -or [int]$trx.TestRun.ResultSummary.Counters.total -ne $
 }
 $byGroup = [ordered]@{}
 foreach ($group in $groups) {
-    $groupResults = @($results | Where-Object { $_.testName.StartsWith("MissionController.Tests.$group.") })
+    $groupResults = @($results | Where-Object { $_.testName.StartsWith("AmberTheory.Tests.$group.") })
     if (-not $groupResults.Count) { throw "The test runner omitted $group; no evidence was written." }
     $byGroup[$group] = [ordered]@{
         passed = @($groupResults | Where-Object outcome -eq 'Passed').Count

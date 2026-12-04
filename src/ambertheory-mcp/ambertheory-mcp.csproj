@@ -14,7 +14,7 @@
 
     NOT a `dotnet tool`, and not by preference: `PackAsTool` refuses a platform TFM outright -
     NETSDK1146, "PackAsTool does not support TargetPlatformIdentifier being set" - and this project
-    must target net10.0-windows because it references MissionController.Infrastructure.Windows for
+    must target net10.0-windows because it references AmberTheory.Infrastructure.Windows for
     the job object, the restricted token and the ACL jail. Shipping a tool package would mean a
     second, platform-neutral wrapper project carrying the real executable as payload; that is a
     moving part P1 does not need, since the single file already requires nothing of the machine.
@@ -33,20 +33,20 @@
     tests rather than made public, because nothing outside this repository references this project.
   -->
   <ItemGroup>
-    <InternalsVisibleTo Include="MissionController.Tests" />
+    <InternalsVisibleTo Include="AmberTheory.Tests" />
     <InternalsVisibleTo Include="SemanticKernelGovernance" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MissionController.Core\MissionController.Core.csproj" />
-    <ProjectReference Include="..\MissionController.Infrastructure.Linux\MissionController.Infrastructure.Linux.csproj" />
-    <ProjectReference Include="..\MissionController.Infrastructure.Data\MissionController.Infrastructure.Data.csproj" />
-    <ProjectReference Include="..\MissionController.Infrastructure.Network\MissionController.Infrastructure.Network.csproj" />
-    <ProjectReference Include="..\MissionController.Infrastructure.Windows\MissionController.Infrastructure.Windows.csproj" />
+    <ProjectReference Include="..\AmberTheory.Core\AmberTheory.Core.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Linux\AmberTheory.Infrastructure.Linux.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Data\AmberTheory.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Network\AmberTheory.Infrastructure.Network.csproj" />
+    <ProjectReference Include="..\AmberTheory.Infrastructure.Windows\AmberTheory.Infrastructure.Windows.csproj" />
     <!-- Doctor, provision and unmount, shared with the console; the daemon they install is embedded there. -->
-    <ProjectReference Include="..\MissionController.Host\MissionController.Host.csproj" />
+    <ProjectReference Include="..\AmberTheory.Host\AmberTheory.Host.csproj" />
   </ItemGroup>
 
   <ItemGroup>

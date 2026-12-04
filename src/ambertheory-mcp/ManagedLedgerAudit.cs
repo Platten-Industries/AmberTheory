@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
-using MissionController.Core;
-using MissionController.Host;
-using MissionController.Infrastructure.Data;
-using MissionController.Infrastructure.Data.Audit;
+using AmberTheory.Core;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data;
+using AmberTheory.Infrastructure.Data.Audit;
 
 namespace AmberTheoryMcp;
 

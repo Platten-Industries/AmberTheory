@@ -7,6 +7,6 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/MissionController.Infrastructure.Data/MissionController.Infrastructure.Data.csproj" />
+    <ProjectReference Include="../../src/AmberTheory.Infrastructure.Data/AmberTheory.Infrastructure.Data.csproj" />
   </ItemGroup>
 </Project>

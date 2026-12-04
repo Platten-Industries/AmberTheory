@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
 namespace AmberTheory.CourseLab;
 
@@ -27,7 +27,7 @@ public sealed class MeasuredLeasedExecutor : ILeasedExecutor
     {
         ArgumentNullException.ThrowIfNull(lease);
         using var activity = _source.StartActivity("ambertheory.course.execute");
-        activity?.SetTag("ambertheory.mission_id", lease.MissionId.ToString("D"));
+        activity?.SetTag("ambertheory.mission_id", lease.LeaseId.ToString("D"));
         var started = Stopwatch.GetTimestamp();
 
         try

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- Required by [LibraryImport]: the generated marshalling stubs are unsafe code (SYSLIB1062).
+         Matches AmberTheory.Infrastructure.Windows, whose interop surface this suite covers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Enumerated at test time, so a case is added by dropping a file in. Copied rather than
+         embedded so the corpus stays readable as the telemetry it imitates. -->
+    <Content Include="Corpus\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AmberTheory.Core\AmberTheory.Core.csproj" />
+    <ProjectReference Include="..\..\src\AmberTheory.Infrastructure.Windows\AmberTheory.Infrastructure.Windows.csproj" />
+    <ProjectReference Include="..\..\src\AmberTheory.Infrastructure.Network\AmberTheory.Infrastructure.Network.csproj" />
+    <ProjectReference Include="..\..\src\AmberTheory.Infrastructure.Data\AmberTheory.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\src\AmberTheory.Infrastructure.Linux\AmberTheory.Infrastructure.Linux.csproj" />
+    <ProjectReference Include="..\..\src\AmberTheory.Host\AmberTheory.Host.csproj" />
+    <ProjectReference Include="..\..\src\ambertheory-mcp\ambertheory-mcp.csproj" />
+    <!-- Aliased: the sidecar's top-level statements compile to a global internal Program, which the
+         sidecar's InternalsVisibleTo would let shadow ambertheory-mcp's Program in every test that names it. -->
+    <ProjectReference Include="..\..\src\ambertheory-alert-sidecar\ambertheory-alert-sidecar.csproj" Aliases="sidecar" />
+  </ItemGroup>
+
+</Project>

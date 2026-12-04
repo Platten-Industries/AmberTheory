@@ -105,8 +105,8 @@ On the reference machine both are installed user-local under `%LOCALAPPDATA%\Mic
 are **not on `PATH`**, so call that `dotnet.exe` by its full path:
 
 ~~~powershell
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" build MissionController.sln
-& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test tests\MissionController.Tests\MissionController.Tests.csproj
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" build AmberTheory.sln
+& "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test tests\AmberTheory.Tests\AmberTheory.Tests.csproj
 ~~~
 
 The bar is zero errors and zero warnings on both legs. Several tests start real processes, job
@@ -130,12 +130,12 @@ message box, writes the reason to `<data root>\crash.log` and exits;
 
 | What | Where |
 | --- | --- |
-| **The data root** — everything below hangs off it | `AMBERTHEORY_DATA_DIR`, else `<exe dir>\data` when a `ambertheory.portable` marker sits beside the executable or one directory above it, else `%LOCALAPPDATA%\AmberTheory`. [`AmberTheoryDataRoot`](../src/MissionController.Core/AmberTheoryDataRoot.cs) is the only place that decides, and `ambertheory-mcp doctor` prints which of the three chose it |
-| Console database — ledger, registries, memory | `<root>\Data\missioncontroller.db` |
+| **The data root** — everything below hangs off it | `AMBERTHEORY_DATA_DIR`, else `<exe dir>\data` when a `ambertheory.portable` marker sits beside the executable or one directory above it, else `%LOCALAPPDATA%\AmberTheory`. [`AmberTheoryDataRoot`](../src/AmberTheory.Core/AmberTheoryDataRoot.cs) is the only place that decides, and `ambertheory-mcp doctor` prints which of the three chose it |
+| Console database — ledger, registries, memory | `<root>\Data\ambertheory.db` |
 | `ambertheory-mcp` database — a separate chain and memory | `<root>\audit_ledger.db` (`AMBERTHEORY_DB_PATH` overrides) |
 | Jails | `<root>\Jails\{missionId}` |
 | DPAPI vault | `<root>\Vault` |
-| Compliance packages and run records | `<root>\ComplianceExports`, `<root>\MissionRunRecords` |
+| Compliance packages and run records | `<root>\ComplianceExports`, `<root>\LeaseRunRecords` |
 | MCP and Copilot workspaces | `<root>\mcp-workspace`, `<root>\copilot-workspace` |
 | Crash log and self-test report | `<root>\crash.log`, `<root>\self-test.json` |
 | Mount manifest — every change `provision --apply` made, played backwards by `unmount` | `<root>\mount-manifest.json` |

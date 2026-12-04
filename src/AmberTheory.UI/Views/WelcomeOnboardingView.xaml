@@ -1,0 +1,269 @@
+<Page
+    x:Class="AmberTheory.UI.Views.WelcomeOnboardingView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:effects="using:AmberTheory.UI.Effects"
+    Style="{StaticResource AmberTheoryPageStyle}"
+    mc:Ignorable="d">
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Top Welcome Header -->
+        <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,20,0,12" Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                <FontIcon Glyph="&#xE756;" FontSize="28" Foreground="#00E5FF" />
+                <TextBlock Text="Welcome to AmberTheory" Style="{StaticResource AmberTheoryPageTitleStyle}" FontSize="26" FontWeight="Bold" />
+            </StackPanel>
+            <TextBlock Text="Deploy autonomous, enterprise-governed AI agents to solve IT, Security, and System tasks safely." Style="{StaticResource AmberTheoryPageSubtitleStyle}" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Main Wizard Content (Cards by Step) -->
+        <Border Grid.Row="1" MaxWidth="820" MaxHeight="610" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{StaticResource ElectricBorderGlowBrush}" BorderThickness="1" CornerRadius="12" Padding="24" VerticalAlignment="Center">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid>
+                    <!-- STEP 1: Meet Your AI Agent Squad & Read Community License Notices -->
+                    <StackPanel Spacing="12" Visibility="{x:Bind GetStep1Visibility(ViewModel.CurrentStep), Mode=OneWay}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Step 1 of 3: Meet Your Autonomous AI Agent Squad &amp; License Terms" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="Each AI agent is a specialized expert configured with a dedicated reasoning model and sandboxed OS containment." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Grid ColumnSpacing="12" RowSpacing="10" Margin="0,2,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Agent 1: Atlas-Net -->
+                            <Border Grid.Row="0" Grid.Column="0" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="10">
+                                <StackPanel Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="🌐" FontSize="15" />
+                                        <TextBlock Text="Atlas-Net" FontWeight="Bold" FontSize="13" Foreground="#00E5FF" />
+                                        <Border Background="#2000E5FF" CornerRadius="4" Padding="4,1">
+                                            <TextBlock Text="Network Agent" FontSize="9" FontWeight="SemiBold" Foreground="#00E5FF" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="Diagnoses Wi-Fi/Ethernet drops, packet loss, DNS latency, and rogue listening sockets." FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Agent 2: Sentinel-SecOps -->
+                            <Border Grid.Row="0" Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="10">
+                                <StackPanel Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="🛡️" FontSize="15" />
+                                        <TextBlock Text="Sentinel-SecOps" FontWeight="Bold" FontSize="13" Foreground="#FF7043" />
+                                        <Border Background="#20FF7043" CornerRadius="4" Padding="4,1">
+                                            <TextBlock Text="Security Agent" FontSize="9" FontWeight="SemiBold" Foreground="#FF7043" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="Hunts for brute-force attacks, Event 4625 failed login surges, and account intrusions." FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Agent 3: Titan-SysOps -->
+                            <Border Grid.Row="1" Grid.Column="0" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="10">
+                                <StackPanel Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="💾" FontSize="15" />
+                                        <TextBlock Text="Titan-SysOps" FontWeight="Bold" FontSize="13" Foreground="#AB47BC" />
+                                        <Border Background="#20AB47BC" CornerRadius="4" Padding="4,1">
+                                            <TextBlock Text="Storage Agent" FontSize="9" FontWeight="SemiBold" Foreground="#AB47BC" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="Monitors disk drive capacity, finds bloated caches, and suggests safe cleanup targets." FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Agent 4: Aegis-Endpoint -->
+                            <Border Grid.Row="1" Grid.Column="1" Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="10">
+                                <StackPanel Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="🔒" FontSize="15" />
+                                        <TextBlock Text="Aegis-Endpoint" FontWeight="Bold" FontSize="13" Foreground="#6CCB5F" />
+                                        <Border Background="#206CCB5F" CornerRadius="4" Padding="4,1">
+                                            <TextBlock Text="Compliance Agent" FontSize="9" FontWeight="SemiBold" Foreground="#6CCB5F" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="Verifies Microsoft Defender real-time protection, signature freshness, and SChannel TLS." FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Sandboxed Protection Guarantee -->
+                        <Border Background="#1000E5FF" BorderBrush="#3000E5FF" BorderThickness="1" CornerRadius="8" Padding="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE815;" FontSize="16" Foreground="#00E5FF" VerticalAlignment="Center" />
+                                <TextBlock Text="Agent Safety Guarantee: Every agent executes inside a locked Win32 Job Object or Linux BPF-LSM capability lease with Admin privileges stripped." FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- PLATTEN INDUSTRIES LLC Hardcoded Legal & Licensing Panel -->
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                            <StackPanel Spacing="8">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock Text="PLATTEN INDUSTRIES LLC — COMMUNITY LICENSE, WARRANTY, GUIDANCE &amp; PRIVACY" FontSize="10" FontWeight="Bold" Foreground="#00E5FF" />
+                                        <TextBlock Text="{x:Bind ViewModel.LegalShortNotice, Mode=OneWay}" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="{x:Bind GetLegalExpandButtonText(ViewModel.IsLegalViewerExpanded), Mode=OneWay}" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.ToggleLegalViewerCommand}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <!-- Selector Tabs for License, Warranty, Guidance, Privacy Policy -->
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Button Content="1. License" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="eula" />
+                                    <Button Content="2. Warranty Notice" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="liability" />
+                                    <Button Content="3. Operating Guidance" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="terms" />
+                                    <Button Content="4. Privacy Policy (Zero Telemetry)" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="privacy" />
+                                    <Button Content="All Notices" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="all" />
+                                </StackPanel>
+
+                                <!-- Expandable Scrollable Full Legal Text -->
+                                <Border Background="{ThemeResource AmberTheorySurfaceMutedBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Visibility="{x:Bind GetBoolVisibility(ViewModel.IsLegalViewerExpanded), Mode=OneWay}">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="{x:Bind ViewModel.ActiveLegalTitle, Mode=OneWay}" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind ViewModel.ActiveLegalSummary, Mode=OneWay}" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                        <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
+                                            <TextBlock Text="{x:Bind ViewModel.ActiveLegalText, Mode=OneWay}" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Community notice; no additional contract acceptance gate. -->
+                                <TextBlock FontSize="11" TextWrapping="Wrap" Text="AmberTheory is licensed under MIT OR Apache-2.0. No EULA acceptance is required to continue." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- STEP 2: Connect AI Provider -->
+                    <StackPanel Spacing="18" Visibility="{x:Bind GetStep2Visibility(ViewModel.CurrentStep), Mode=OneWay}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Step 2 of 3: Connect Your Agents' Reasoning Brain" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="Connect an Anthropic (sk-ant-…) or Google Gemini (AIza…) API key to give your agents real diagnostic intelligence — the key is verified live and routed to the right provider automatically." FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="10" Margin="0,8,0,0">
+                            <TextBlock Text="AI Provider API Key (Anthropic or Gemini)" FontSize="12" FontWeight="SemiBold" />
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox
+                                    Grid.Column="0"
+                                    PlaceholderText="Paste Anthropic (sk-ant-...) or Gemini (AIza...) key"
+                                    Password="{x:Bind ViewModel.ApiKeyInput, Mode=TwoWay}"
+                                    PasswordChanged="PasswordBox_PasswordChanged"
+                                    KeyDown="PasswordBox_KeyDown"
+                                    Height="36" />
+                                <Button
+                                    Grid.Column="1"
+                                    Content="Verify &amp; Save Key"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    IsEnabled="{x:Bind ViewModel.IsTestingKey, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                    Command="{x:Bind ViewModel.ValidateKeyCommand}" />
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                <ProgressRing IsActive="{x:Bind ViewModel.IsTestingKey, Mode=OneWay}" Width="14" Height="14" />
+                                <TextBlock Text="{x:Bind ViewModel.KeyStatusMessage, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Border Background="#1500E5FF" BorderBrush="#3000E5FF" BorderThickness="1" CornerRadius="8" Padding="12">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <FontIcon Glyph="&#xE783;" FontSize="18" Foreground="#00E5FF" VerticalAlignment="Center" />
+                                <TextBlock Text="Encrypted via Windows DPAPI. PLATTEN INDUSTRIES LLC Zero-Telemetry Privacy Policy: your credentials and ledgers never leave your machine to Platten Industries." FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- STEP 3: Ready to Launch -->
+                    <StackPanel Spacing="16" Visibility="{x:Bind GetStep3Visibility(ViewModel.CurrentStep), Mode=OneWay}">
+                        <StackPanel HorizontalAlignment="Center" Spacing="6">
+                            <FontIcon Glyph="&#xEC0A;" FontSize="38" Foreground="#00E5FF" HorizontalAlignment="Center" />
+                            <TextBlock Text="Your AI Agent Squad Is Ready!" FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" />
+                            <TextBlock Text="Your autonomous agents are pre-configured, hardened, and ready for dispatch under PLATTEN INDUSTRIES LLC governance." FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+                        </StackPanel>
+
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8" Padding="16">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="⚡ WHAT YOUR AGENTS WILL DO FOR YOU:" FontWeight="Bold" FontSize="12" Foreground="#00E5FF" />
+                                <TextBlock Text="• Investigate slow internet, latency, and socket anomalies automatically." FontSize="12" />
+                                <TextBlock Text="• Audit authentication logs to defend against unauthorized logins and attacks." FontSize="12" />
+                                <TextBlock Text="• Explain every technical finding in plain, easy-to-understand English." FontSize="12" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Deep-dive companion to this wizard. Opens the copy that shipped inside this
+                             build, not a URL: the source repository is private, and this console is
+                             expected to run on machines with no egress. -->
+                        <HyperlinkButton
+                            Click="FieldGuideButton_Click"
+                            HorizontalAlignment="Center"
+                            Padding="8,4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE736;" FontSize="14" Foreground="#00E5FF" />
+                                <TextBlock Text="Read the AmberTheory Field Guide — the whole system explained in plain English" FontSize="12" />
+                            </StackPanel>
+                        </HyperlinkButton>
+
+                        <TextBlock
+                            x:Name="FieldGuideStatus"
+                            Visibility="Collapsed"
+                            FontSize="11"
+                            TextWrapping="Wrap"
+                            HorizontalAlignment="Center"
+                            Foreground="{ThemeResource AmberTheoryWarningBrush}" />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Bottom Electric Action Bar -->
+        <Grid Grid.Row="2" MaxWidth="820" Margin="0,12,0,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Back Button -->
+            <Button
+                Grid.Column="0"
+                Content="Back"
+                Visibility="{x:Bind GetBackVisibility(ViewModel.CurrentStep), Mode=OneWay}"
+                Command="{x:Bind ViewModel.PreviousStepCommand}" />
+
+            <!-- Hero action. The aurora is intentionally the only animated colour on this screen. -->
+            <Button
+                Grid.Column="2"
+                Style="{StaticResource ElectricEnergyButtonStyle}"
+                CornerRadius="24"
+                effects:AuroraEnergyShader.IsEnabled="True"
+                Click="NextOrFinishButton_Click">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="⚡" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Bind GetNextButtonText(ViewModel.CurrentStep), Mode=OneWay}" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" />
+                    <FontIcon Glyph="&#xE76C;" FontSize="12" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
+    </Grid>
+</Page>

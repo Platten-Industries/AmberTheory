@@ -42,12 +42,12 @@ WizardStyle=modern
 ; Brand artwork. The icon is the same .ico the console and the MSIX tiles use, and the wizard bitmaps
 ; are generated beside it by brand/build-brand-assets.py at every size Inno scales between, so a
 ; 150% or 200% display gets a bitmap rendered at that size rather than a stretched one.
-SetupIconFile=..\src\MissionController.UI\Assets\ambertheory.ico
+SetupIconFile=..\src\AmberTheory.UI\Assets\ambertheory.ico
 WizardImageFile=installer-brand\wizard-large-*.bmp
 WizardSmallImageFile=installer-brand\wizard-small-*.bmp
 ; Inno 6 skips the welcome page unless told otherwise, which would drop the panel that names the licensor.
 DisableWelcomePage=no
-UninstallDisplayIcon={app}\App\MissionController.UI.exe
+UninstallDisplayIcon={app}\App\AmberTheory.UI.exe
 CloseApplications=no
 RestartApplications=no
 #ifdef SignToolName
@@ -73,7 +73,7 @@ FinishedLabel=Setup has finished installing the AmberTheory Community Test Candi
 FinishedLabelNoIcons=Setup has finished installing the AmberTheory Community Test Candidate.%n%nThis is an experimental test candidate licensed under MIT OR Apache-2.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
 
 [Icons]
-Name: "{group}\AmberTheory Community Test"; Filename: "{app}\App\MissionController.UI.exe"; WorkingDir: "{app}\App"
+Name: "{group}\AmberTheory Community Test"; Filename: "{app}\App\AmberTheory.UI.exe"; WorkingDir: "{app}\App"
 Name: "{group}\Community testing instructions"; Filename: "{app}\docs\COMMUNITY-TESTING.md"
 Name: "{group}\Uninstall AmberTheory Community Test"; Filename: "{uninstallexe}"
 

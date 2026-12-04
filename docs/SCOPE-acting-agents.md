@@ -28,7 +28,7 @@ The acting half was never built. It was simulated, and then the simulation was m
   commit made it a draft composer that says no platform was called.
 - The workflow engine's `OAuthExchange` node throws *"a fabricated token must not enter the credential
   vault"*, and `GovernedHttp` returns `[GOVERNED_HTTP:NOT_IMPLEMENTED] No request was sent`
-  ([`WorkflowExecutionEngine.cs`](../src/MissionController.Core/Workflow/WorkflowExecutionEngine.cs)).
+  ([`WorkflowExecutionEngine.cs`](../src/AmberTheory.Core/Workflow/WorkflowExecutionEngine.cs)).
 
 Every one of those corrections was right. Taken together, they removed every action and kept every
 read, because reads are the easiest thing to prove. The engineering went into containment, which is
@@ -41,26 +41,26 @@ real and proven, so the cage is finished and nothing inside it does anything.
 | Writable sandbox the host never sees | **Exists, proven under root** | `cow_overlay_in_child`, `cow_host_unchanged`, `cow_no_host_mount`, `cow_concurrent_isolation`, `cow_scratch_removed` in [`daemon-probe.json`](../native/ambertheory-agent/evidence/daemon-probe.json) |
 | Running what the agent wrote, and nothing else | **Exists, proven under root** | `scratch_exec_inside`, `scratch_exec_outside_denied`, `scratch_exec_other_lease_denied`, same file |
 | One destination per lease, held by the kernel | **Exists, proven under root** | `egress_permitted_destination_allowed`, `egress_unleased_destination_blocked`, `egress_denied_when_network_off`, `undeclared_egress_refused`, same file. The allow-list is IPv4 addresses and ports; IPv6 is refused outright, and a DNS lookup is a destination like any other ([`SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md)) |
-| One host per request from AmberTheory's own process | **Exists** | [`EgressFirewallHandler`](../src/MissionController.Infrastructure.Network/EgressFirewallHandler.cs), a `DelegatingHandler` scoped per call with `BeginScope(fqdn)`. It guards the console's calls to the model provider. It is a check inside the process that also holds the vault, not a kernel boundary |
-| A credential store | **Exists** | [`DpapiCredentialVault`](../src/MissionController.Infrastructure.Windows/DpapiCredentialVault.cs) behind `ICredentialVault` |
-| An action contract with proof | **Exists, one declared** | `RemediationAction` in [`Models.cs`](../src/MissionController.Core/Models.cs): fix, rollback, a validation command with expected output for each, risk level; [`SandboxedRemediationEngine`](../src/MissionController.Infrastructure.Windows/Remediation/SandboxedRemediationEngine.cs) refuses any step that declares no postcondition. One template declares one: `sysops-time-sync` starts W32Time, pinned by `ExactlyOneTemplateInTheCatalog_DeclaresARemediation`. An unelevated console cannot run it, because W32Time grants start only to SYSTEM, administrators and its own service identity (§5 of the first-remediation handoff, moved out of the repository on 2026-10-14) |
-| A model that chooses the next step | **Exists** | [`GovernedInvestigationLoop`](../src/MissionController.Core/GovernedInvestigationLoop.cs): five-step ceiling, no repeats, catalogue-only selection, proposed values screened and every drop written to the ledger |
+| One host per request from AmberTheory's own process | **Exists** | [`EgressFirewallHandler`](../src/AmberTheory.Infrastructure.Network/EgressFirewallHandler.cs), a `DelegatingHandler` scoped per call with `BeginScope(fqdn)`. It guards the console's calls to the model provider. It is a check inside the process that also holds the vault, not a kernel boundary |
+| A credential store | **Exists** | [`DpapiCredentialVault`](../src/AmberTheory.Infrastructure.Windows/DpapiCredentialVault.cs) behind `ICredentialVault` |
+| An action contract with proof | **Exists, one declared** | `RemediationAction` in [`Models.cs`](../src/AmberTheory.Core/Models.cs): fix, rollback, a validation command with expected output for each, risk level; [`SandboxedRemediationEngine`](../src/AmberTheory.Infrastructure.Windows/Remediation/SandboxedRemediationEngine.cs) refuses any step that declares no postcondition. One template declares one: `sysops-time-sync` starts W32Time, pinned by `ExactlyOneTemplateInTheCatalog_DeclaresARemediation`. An unelevated console cannot run it, because W32Time grants start only to SYSTEM, administrators and its own service identity (§5 of the first-remediation handoff, moved out of the repository on 2026-10-14) |
+| A model that chooses the next step | **Exists** | [`GovernedInvestigationLoop`](../src/AmberTheory.Core/GovernedInvestigationLoop.cs): five-step ceiling, no repeats, catalogue-only selection, proposed values screened and every drop written to the ledger |
 | A signed record of what happened | **Exists** | Guest-signed lease outcomes (roadmap 2.5), the hash-chained ledger, the run-record bundle and its verifiers |
 
 ## 4. Where each part runs
 
 Read from the code on 2026-10-09, not from a design.
 
-**The desktop app is the host.** The console (`MissionController.UI`) and `ambertheory-mcp` are two doors
-onto one engine. Both build `MissionExecutionEngine` over the same catalogue, ledger and lease
-selector ([`App.xaml.cs`](../src/MissionController.UI/App.xaml.cs),
+**The desktop app is the host.** The console (`AmberTheory.UI`) and `ambertheory-mcp` are two doors
+onto one engine. Both build `LeaseExecutionEngine` over the same catalogue, ledger and lease
+selector ([`App.xaml.cs`](../src/AmberTheory.UI/App.xaml.cs),
 [`Program.cs`](../src/ambertheory-mcp/Program.cs)). The console is where a person picks the work, approves
 it and reads the record. `ambertheory-mcp` is how an outside agent, such as Claude Code, asks the same
 engine for the same things.
 
 **The model is never inside a lease, because it is not on this machine.** A mission runs its tool in a
 sandbox, scrubs the output, and only then sends it to the model provider over HTTPS
-([`MissionExecutionEngine.cs`](../src/MissionController.Core/MissionExecutionEngine.cs): the launch,
+([`LeaseExecutionEngine.cs`](../src/AmberTheory.Core/LeaseExecutionEngine.cs): the launch,
 then the credential and DLP scrub, then the model). A lease holds processes on this computer, and
 Claude and Gemini run in their providers' data centres. Through `ambertheory-mcp` the model is the outside
 agent calling in, which is outside for the same reason. The only way to put a model inside a lease is
@@ -81,7 +81,7 @@ and a job object (counted by evaluating `GovernedTemplateCatalog.All`). By what 
   because an AppContainer offers network or none, not a host. On 2026-10-10 they moved under the
   lease: each runs a Python sensor whose publisher's IPv4 addresses are compiled into the lease and
   handed to it, so it needs no DNS
-  ([`LeasedWebProbe`](../src/MissionController.Infrastructure.Data/Catalog/LeasedWebProbe.cs)). None
+  ([`LeasedWebProbe`](../src/AmberTheory.Infrastructure.Data/Catalog/LeasedWebProbe.cs)). None
   has run under a real lease yet.
 - **3 fetch Apple's public catalog for RARE from Windows**: the consumer catalog, review and offer
   sensors. Their destination is declared and recorded, not pinned, so they are the next candidates
@@ -112,11 +112,11 @@ that cannot forget, and away from instructions planted in the platform responses
   ([`main.rs`](../native/ambertheory-agent/src/main.rs)). Roadmap 5.2.
 - **The console owns its substrate in code, not yet in use.** Until 2026-10-10, provisioning and
   `doctor` lived only in `ambertheory-mcp`, and the console used whichever daemon answered on
-  `127.0.0.1:50051`. They now live in [`MissionController.Host`](../src/MissionController.Host), the
+  `127.0.0.1:50051`. They now live in [`AmberTheory.Host`](../src/AmberTheory.Host), the
   console's Kernel Lease page checks, mounts and unmounts through them, and where a managed
   configuration exists the console leases through the bridge's pipe instead, refusing rather than
   falling back when the bridge is down
-  ([`ManagedBridgeClient.cs`](../src/MissionController.Host/ManagedBridgeClient.cs)). What remains is
+  ([`ManagedBridgeClient.cs`](../src/AmberTheory.Host/ManagedBridgeClient.cs)). What remains is
   live: nobody has mounted from the console, and no managed bridge has run. The community installer
   already ships the console, the daemon and a AmberTheory-owned Linux image together
   ([`ambertheory-community.iss`](../packaging/ambertheory-community.iss)). Roadmap 5.0.

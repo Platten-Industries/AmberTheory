@@ -1,15 +1,15 @@
 ﻿<#
 .SYNOPSIS
-    Silent Enterprise Deployment Script for Mission Controller (Intune / SCCM).
+    Silent Enterprise Deployment Script for AmberTheory (Intune / SCCM).
 .DESCRIPTION
     Installs the enterprise signing certificate into TrustedPeople and deploys
     the application MSIX / package with full logging.
 #>
 [CmdletBinding()]
 param (
-    [string]$PackagePath = "$PSScriptRoot\Enterprise.MissionController.msix",
-    [string]$CertificatePath = "$PSScriptRoot\Enterprise.MissionController.cer",
-    [string]$LogPath = "$env:TEMP\MissionController_Install.log"
+    [string]$PackagePath = "$PSScriptRoot\Enterprise.AmberTheory.msix",
+    [string]$CertificatePath = "$PSScriptRoot\Enterprise.AmberTheory.cer",
+    [string]$LogPath = "$env:TEMP\AmberTheory_Install.log"
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,7 +24,7 @@ function Log-Message {
 
 try {
     Log-Message "================================================================="
-    Log-Message "Starting Enterprise Silent Deployment for Mission Controller"
+    Log-Message "Starting Enterprise Silent Deployment for AmberTheory"
     Log-Message "================================================================="
 
     # 1. Trust Enterprise Signing Certificate
@@ -41,14 +41,14 @@ try {
         Log-Message "Deploying MSIX Package from $PackagePath..."
         Add-AppxPackage -Path $PackagePath -ForceApplicationShutdown
         Log-Message "MSIX Package installed successfully."
-    } elseif (Test-Path "$PSScriptRoot\Enterprise.MissionController.zip") {
+    } elseif (Test-Path "$PSScriptRoot\Enterprise.AmberTheory.zip") {
         # Fallback unpackaged enterprise extraction
-        $TargetDir = "$env:ProgramFiles\Enterprise Mission Controller"
+        $TargetDir = "$env:ProgramFiles\Enterprise AmberTheory"
         Log-Message "Extracting standalone distribution to $TargetDir..."
         if (-not (Test-Path $TargetDir)) {
             New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
         }
-        Expand-Archive -Path "$PSScriptRoot\Enterprise.MissionController.zip" -DestinationPath $TargetDir -Force
+        Expand-Archive -Path "$PSScriptRoot\Enterprise.AmberTheory.zip" -DestinationPath $TargetDir -Force
         Log-Message "Standalone enterprise application deployed successfully to $TargetDir."
     } else {
         throw "Neither MSIX nor ZIP package payload found in $PSScriptRoot."

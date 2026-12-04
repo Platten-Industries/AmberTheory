@@ -5,7 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using MissionController.Core.Interfaces;
+using AmberTheory.Core.Interfaces;
 
 namespace AmberTheoryMcp;
 

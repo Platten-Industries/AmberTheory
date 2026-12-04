@@ -108,7 +108,7 @@ Linux results below do not establish those Windows boundaries.
 `ambertheory-mcp`'s `fs_read` and `fs_write` are neither leased nor sensor tools. They run inside
 `ambertheory-mcp`'s own process, confined to its workspace root by
 [`WorkspaceGuard`](../../src/ambertheory-mcp/WorkspaceGuard.cs), a user-space check made on the opened
-handle ([`WorkspaceConfinementTests`](../../tests/MissionController.Tests/WorkspaceConfinementTests.cs)).
+handle ([`WorkspaceConfinementTests`](../../tests/AmberTheory.Tests/WorkspaceConfinementTests.cs)).
 No kernel hook sees those reads and writes: a defect in that check is caught by nothing in this file.
 
 | Gap | Consequence |

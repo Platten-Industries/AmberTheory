@@ -10,8 +10,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $payload = (Resolve-Path -LiteralPath $WindowsPayload).Path.TrimEnd('\')
-$assets = Get-Content -LiteralPath (Join-Path $root 'src\MissionController.UI\obj\project.assets.json') -Raw | ConvertFrom-Json
-$deps = Get-Content -LiteralPath (Join-Path $payload 'MissionController.UI.deps.json') -Raw | ConvertFrom-Json
+$assets = Get-Content -LiteralPath (Join-Path $root 'src\AmberTheory.UI\obj\project.assets.json') -Raw | ConvertFrom-Json
+$deps = Get-Content -LiteralPath (Join-Path $payload 'AmberTheory.UI.deps.json') -Raw | ConvertFrom-Json
 $cacheRoots = @($assets.packageFolders.PSObject.Properties.Name)
 $packageNames = @($assets.libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'package' } | ForEach-Object Name)
 $packageNames += @($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -like 'runtimepack.*' } | ForEach-Object { $_ -replace '^runtimepack\.', '' })
@@ -48,7 +48,7 @@ $rows = @(foreach ($file in Get-ChildItem -LiteralPath $payload -Recurse -File -
     $project = "src/$($file.BaseName)/$($file.BaseName).csproj"
     $row = [ordered]@{ path = 'App/' + $file.FullName.Substring($payload.Length + 1).Replace('\', '/'); sha256 = $hash
         status = 'UNRESOLVED'; source = $null; package = $null; packageAsset = $null; bytes = $file.Length }
-    if ($file.BaseName -like 'MissionController.*' -and (Test-Path -LiteralPath (Join-Path $root $project))) {
+    if ($file.BaseName -like 'AmberTheory.*' -and (Test-Path -LiteralPath (Join-Path $root $project))) {
         # A source project is evidence of location, not proof that an existing binary was rebuilt.
         $row.status = 'PROJECT_SOURCE_PRESENT_NOT_REBUILT'; $row.source = $project
     } elseif ($candidates.ContainsKey($file.Name)) {

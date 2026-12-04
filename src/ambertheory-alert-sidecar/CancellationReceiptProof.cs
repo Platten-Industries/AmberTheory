@@ -7,14 +7,14 @@ namespace AmberTheory.AlertSidecar;
 
 // These expectations must come from the admission owner BEFORE delivery. Never build them
 // from the receipt being checked: a self-signed attacker receipt is internally consistent too.
-internal sealed record ReceiptExpectation(string TaskId, string MissionId, ulong Cgroup,
+internal sealed record ReceiptExpectation(string TaskId, string LeaseId, ulong Cgroup,
     string DaemonKeySha256, string ExecutionContext, string ExecutionPolicySha256,
     string EffectivePolicySha256)
 {
     internal void Check()
     {
         if (!Guid.TryParseExact(TaskId, "N", out var task) || task == Guid.Empty
-            || !Guid.TryParseExact(MissionId, "D", out var mission) || mission != task || Cgroup == 0
+            || !Guid.TryParseExact(LeaseId, "D", out var mission) || mission != task || Cgroup == 0
             || !CancellationReceiptProof.IsHash(DaemonKeySha256)
             || !(ExecutionPolicySha256 == "none" || CancellationReceiptProof.IsHash(ExecutionPolicySha256))
             || !CancellationReceiptProof.IsHash(EffectivePolicySha256) || ExecutionContext is not { Length: > 0 and <= 4096 })
@@ -117,7 +117,7 @@ internal static class CancellationReceiptProof
             throw new InvalidDataException("Native signature refused.");
         var fields = Parse(canonical);
         bool Equal(string key, string value) => fields[key] == value;
-        if (!Equal("mission", expected.MissionId) || !Equal("cgroup", expected.Cgroup.ToString(CultureInfo.InvariantCulture))
+        if (!Equal("mission", expected.LeaseId) || !Equal("cgroup", expected.Cgroup.ToString(CultureInfo.InvariantCulture))
             || !Equal("executionContext", expected.ExecutionContext)
             || !Equal("executionPolicySha256", expected.ExecutionPolicySha256)
             || !Equal("effectivePolicySha256", expected.EffectivePolicySha256)

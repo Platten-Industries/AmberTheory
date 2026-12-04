@@ -1,4 +1,4 @@
-<!-- Companion to ARCHITECTURE.md. Covers MissionController.Infrastructure.Windows: what a Windows
+<!-- Companion to ARCHITECTURE.md. Covers AmberTheory.Infrastructure.Windows: what a Windows
      sensor tool process experiences, in the order it experiences it. Read out of the tree at
      f5ed4a3 on 2026-09-12, after the interop surface moved to source-generated P/Invoke.
      Where this disagrees with the code, the code wins and this is the bug. -->
@@ -13,14 +13,14 @@ not all of them always do.
 
 | Primitive | Class | Seam |
 | --- | --- | --- |
-| Per-mission directory with a protected ACL | [`NtAclJailManager`](../src/MissionController.Infrastructure.Windows/NtAclJailManager.cs) | `IJailManager` |
-| CPU, memory and process-count clamps | [`Win32JobSandbox`](../src/MissionController.Infrastructure.Windows/Win32JobSandbox.cs) | `IJobSandbox` |
-| Reduced authority | [`RestrictedTokenProvider`](../src/MissionController.Infrastructure.Windows/RestrictedTokenProvider.cs) | `IRestrictedTokenProvider` |
-| No network stack | [`SensorAppContainer`](../src/MissionController.Infrastructure.Windows/SensorAppContainer.cs) | applied by the launcher |
-| The suspended launch that ties them together | [`SuspendedProcessLauncher`](../src/MissionController.Infrastructure.Windows/SuspendedProcessLauncher.cs) | `IProcessLauncher` |
+| Per-mission directory with a protected ACL | [`NtAclJailManager`](../src/AmberTheory.Infrastructure.Windows/NtAclJailManager.cs) | `IJailManager` |
+| CPU, memory and process-count clamps | [`Win32JobSandbox`](../src/AmberTheory.Infrastructure.Windows/Win32JobSandbox.cs) | `IJobSandbox` |
+| Reduced authority | [`RestrictedTokenProvider`](../src/AmberTheory.Infrastructure.Windows/RestrictedTokenProvider.cs) | `IRestrictedTokenProvider` |
+| No network stack | [`SensorAppContainer`](../src/AmberTheory.Infrastructure.Windows/SensorAppContainer.cs) | applied by the launcher |
+| The suspended launch that ties them together | [`SuspendedProcessLauncher`](../src/AmberTheory.Infrastructure.Windows/SuspendedProcessLauncher.cs) | `IProcessLauncher` |
 
 Every P/Invoke declaration lives in
-[`Win32Interop.cs`](../src/MissionController.Infrastructure.Windows/Win32Interop.cs). All 25 are
+[`Win32Interop.cs`](../src/AmberTheory.Infrastructure.Windows/Win32Interop.cs). All 25 are
 `[LibraryImport]` — marshalling code generated at compile time, no runtime IL stubs — which imposes
 two rules on anyone adding to that file:
 
@@ -29,7 +29,7 @@ two rules on anyone adding to that file:
   is declared with `EntryPoint = "CreateJobObjectW"` for exactly this reason — without it the
   declaration compiles with zero diagnostics and throws `EntryPointNotFoundException` the first time
   a sandbox is built. It is the one mistake in this file the compiler will not catch, so
-  [`Win32InteropMigrationTests`](../tests/MissionController.Tests/Win32InteropMigrationTests.cs)
+  [`Win32InteropMigrationTests`](../tests/AmberTheory.Tests/Win32InteropMigrationTests.cs)
   constructs a real job object to catch it instead.
 - **Keep the structs blittable.** A struct carrying a managed reference is rejected outright
   (`SYSLIB1051`), which is why `STARTUPINFO`'s three reserved `LPWSTR` fields are `nint` rather than
@@ -39,7 +39,7 @@ two rules on anyone adding to that file:
 
 ## The launch, in order
 
-`MissionExecutionEngine` drives `SuspendedProcessLauncher.LaunchSuspendedInJobAsync`:
+`LeaseExecutionEngine` drives `SuspendedProcessLauncher.LaunchSuspendedInJobAsync`:
 
 1. **Jail.** `ProvisionJailAsync` creates `<data root>\Jails\{missionId}`
    with a protected DACL — inheritance from the parent severed — granting full control to the
@@ -79,7 +79,7 @@ and a live negative probe are different evidence, and the table identifies where
 
 ## Who gets the AppContainer
 
-One expression in `MissionExecutionEngine` decides it:
+One expression in `LeaseExecutionEngine` decides it:
 
 ~~~csharp
 denyNetworkAccess: !template.EgressRule.ToolProcessNeedsNetwork && !template.ToolNeedsLocalSubsystems
@@ -91,44 +91,44 @@ denyNetworkAccess: !template.EgressRule.ToolProcessNeedsNetwork && !template.Too
 | `ModelGateway`, without that measured opt-in | No | Denial could blind the sensor to local services. `Containment_AlsoBlocksWmi_WhichIsWhyWmiTemplatesAreExempt` measures one such failure; per-template comparisons decide the opt-in |
 | Egress scope `ToolProcess` | No | An AppContainer is network-or-none, so it cannot admit the one host this sensor needs. The declared FQDN stays an audited claim until a broker or WFP filter exists |
 
-`SingleToolTemplate.ToolNeedsLocalSubsystems` in [`Models.cs`](../src/MissionController.Core/Models.cs)
+`SingleToolTemplate.ToolNeedsLocalSubsystems` in [`Models.cs`](../src/AmberTheory.Core/Models.cs)
 is the inverse of `NetworkDenialMeasuredHarmless`. The earlier command-text scan was retired;
-[NetworkToolsUnderDenialTests](../tests/MissionController.Tests/NetworkToolsUnderDenialTests.cs)
+[NetworkToolsUnderDenialTests](../tests/AmberTheory.Tests/NetworkToolsUnderDenialTests.cs)
 checks the catalog's opt-ins by running both paths. Linux-leased templates use the guest's policy.
 
 ## The run record
 
-- When a mission ends, [`MissionExecutionEngine`](../src/MissionController.Core/MissionExecutionEngine.cs)
+- When a mission ends, [`LeaseExecutionEngine`](../src/AmberTheory.Core/LeaseExecutionEngine.cs)
   seals what it observed into one `MISSION_RUN_FACTS` ledger row: the template's hash, the bound
   command line (scrubbed like the tool's output), the workspace, the job object's limits **as queried
   back from the kernel**, the tool's token **as read from the process before it ran**, the exit code
   against the template's contract, the redaction count, the model, the quality gate's verdict, and the
   teardown order with what was still running at it.
-- [`MissionRunRecordAssembler`](../src/MissionController.Infrastructure.Data/Compliance/MissionRunRecordAssembler.cs)
+- [`LeaseRunRecordAssembler`](../src/AmberTheory.Infrastructure.Data/Compliance/LeaseRunRecordAssembler.cs)
   builds the six-group record from that row and the mission's other rows, and from nothing else. A
   mission with no facts row is refused rather than described from what is left.
-- [`ComplianceArchiveExporter`](../src/MissionController.Infrastructure.Data/Compliance/ComplianceArchiveExporter.cs)
+- [`ComplianceArchiveExporter`](../src/AmberTheory.Infrastructure.Data/Compliance/ComplianceArchiveExporter.cs)
   writes the bundle: the record, the entries, a Merkle proof for each, the two verification scripts,
   and `signature.json` when a signing key is configured. An unsigned bundle says so, and its scripts
   exit 2 rather than 0.
 
 ## Remediation, secrets and identity
 
-- [`SandboxedRemediationEngine`](../src/MissionController.Infrastructure.Windows/Remediation/SandboxedRemediationEngine.cs)
+- [`SandboxedRemediationEngine`](../src/AmberTheory.Infrastructure.Windows/Remediation/SandboxedRemediationEngine.cs)
   runs a template's declared fix — and its rollback, where the action declares one — through the
   same jail, job object and launcher, with a ledger row for each. Wired in the console only.
   Each step runs only if it declares a postcondition, a probe and the output it expects, and its
   verdict is that measurement, never the exit code; a step that declares none is refused unrun.
   The shipped catalog defines no fixes yet.
-- [`DpapiCredentialVault`](../src/MissionController.Infrastructure.Windows/DpapiCredentialVault.cs)
+- [`DpapiCredentialVault`](../src/AmberTheory.Infrastructure.Windows/DpapiCredentialVault.cs)
   keeps one file per secret under `<data root>\Vault`, protected with DPAPI
   `CurrentUser` scope and fixed application entropy. That protects against other accounts and
   offline copies; any process running as the operator can decrypt it.
-- [`WindowsOperatorIdentityProvider`](../src/MissionController.Infrastructure.Windows/WindowsOperatorIdentityProvider.cs)
+- [`WindowsOperatorIdentityProvider`](../src/AmberTheory.Infrastructure.Windows/WindowsOperatorIdentityProvider.cs)
   names the Windows logon session as the operator for ledger attribution.
 
 The Copilot / Semantic Kernel adapter under
-[`Copilot/`](../src/MissionController.Infrastructure.Windows/Copilot) drives these same primitives;
+[`Copilot/`](../src/AmberTheory.Infrastructure.Windows/Copilot) drives these same primitives;
 it is covered with the other entry points in
 [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md#the-copilot--semantic-kernel-adapter).
 
@@ -156,13 +156,13 @@ subsystems. These figures are checked against `CapabilityManifest.CensusOf` by
 
 | Gap | Consequence | Evidence and limits of that evidence |
 | --- | --- | --- |
-| **Destination pinning on Windows** | A network-capable tool is not restricted to its declared FQDN or port by AmberTheory. `IEgressFirewall` guards the control plane's model requests, not a child tool's sockets. | [MissionExecutionEngine](../src/MissionController.Core/MissionExecutionEngine.cs) passes a network-denial boolean to [SuspendedProcessLauncher](../src/MissionController.Infrastructure.Windows/SuspendedProcessLauncher.cs); neither installs a destination filter. [CapabilityManifestTests](../tests/MissionController.Tests/CapabilityManifestTests.cs) binds the census. Source-confirmed gap; no WFP/broker enforcement is claimed. |
-| **Network denial for local-subsystem templates** | The AppContainer is omitted where it prevents the sensor reading Windows services. Those tools retain a network stack even when their task needs no external connection. | [SensorNetworkContainmentTests](../tests/MissionController.Tests/SensorNetworkContainmentTests.cs), `Containment_AlsoBlocksWmi_WhichIsWhyWmiTemplatesAreExempt`, measures the WMI wall; [NetworkToolsUnderDenialTests](../tests/MissionController.Tests/NetworkToolsUnderDenialTests.cs) compares declared-denied templates inside and outside the container. A passing network test establishes only the endpoints and controls it actually exercised. |
-| **Filesystem confinement outside AppContainer** | The jail protects its scratch directory from other principals; it does not prevent the tool accessing other files allowed to its token. The restricted token retains the operator's user SID. | [NtAclJailManager](../src/MissionController.Infrastructure.Windows/NtAclJailManager.cs) grants the operator full control. [HardeningSubsystemTests](../tests/MissionController.Tests/HardeningSubsystemTests.cs) measures ACL inheritance removal, not read confinement. [RestrictedTokenProvider](../src/MissionController.Infrastructure.Windows/RestrictedTokenProvider.cs) reduces privileges, admin membership and integrity without creating a new user. |
-| **AppContainer filesystem proof** | The container's filesystem access depends on Windows ACLs and its shared `AmberTheory.Sensor.Contained` SID; AmberTheory does not claim a separately measured per-mission filesystem boundary for this path. | [SensorAppContainer](../src/MissionController.Infrastructure.Windows/SensorAppContainer.cs) reuses one profile; [NtAclJailManager](../src/MissionController.Infrastructure.Windows/NtAclJailManager.cs) grants that SID access to jails. Network-denial measurements do not prove filesystem isolation; a dedicated filesystem/cross-mission negative probe is absent. |
-| **Job-object UI limits** | AmberTheory sets no clipboard or window-messaging restrictions for the operator's desktop. A job's resource limits do not establish those UI restrictions; other Windows access checks may still apply. | [Win32JobSandbox](../src/MissionController.Infrastructure.Windows/Win32JobSandbox.cs) sets extended and CPU limits, not `JobObjectBasicUIRestrictions`; [WindowStationAccess](../src/MissionController.Infrastructure.Windows/WindowStationAccess.cs) grants launch access to the current desktop. The [roadmap](ROADMAP.md#open-not-scheduled) leaves UI limits open. Source review only: no clipboard/window-message negative probe or UI-limit run-record readback is claimed. |
-| **Job objects as file/socket policy** | CPU, memory, process-count and lifetime clamps do not select files, executable identities or network destinations. Those require separate controls. | [Win32JobSandbox](../src/MissionController.Infrastructure.Windows/Win32JobSandbox.cs) shows the information classes applied and queried. [EgressAndPrivilegeHardeningTests](../tests/MissionController.Tests/EgressAndPrivilegeHardeningTests.cs), `JobSandbox_NeverPermitsBreakaway_SoChildrenCannotLeaveContainment`, checks job membership flags, not file/socket mediation. |
-| **Resistance to the operator** | A same-account process can access the operator's own files and user-scoped secrets; a local administrator is outside the containment boundary. Token reduction of a child does not isolate AmberTheory from its host operator. | [DpapiCredentialVault](../src/MissionController.Infrastructure.Windows/DpapiCredentialVault.cs) uses `CurrentUser` protection; [EgressAndPrivilegeHardeningTests](../tests/MissionController.Tests/EgressAndPrivilegeHardeningTests.cs) checks the child's reduced token. The [threat model](THREAT-MODEL.md#who-may-drive-the-lease-daemon) separately records the owner-root WSL limit. These controls do not establish protection from a malicious operator. |
+| **Destination pinning on Windows** | A network-capable tool is not restricted to its declared FQDN or port by AmberTheory. `IEgressFirewall` guards the control plane's model requests, not a child tool's sockets. | [LeaseExecutionEngine](../src/AmberTheory.Core/LeaseExecutionEngine.cs) passes a network-denial boolean to [SuspendedProcessLauncher](../src/AmberTheory.Infrastructure.Windows/SuspendedProcessLauncher.cs); neither installs a destination filter. [CapabilityManifestTests](../tests/AmberTheory.Tests/CapabilityManifestTests.cs) binds the census. Source-confirmed gap; no WFP/broker enforcement is claimed. |
+| **Network denial for local-subsystem templates** | The AppContainer is omitted where it prevents the sensor reading Windows services. Those tools retain a network stack even when their task needs no external connection. | [SensorNetworkContainmentTests](../tests/AmberTheory.Tests/SensorNetworkContainmentTests.cs), `Containment_AlsoBlocksWmi_WhichIsWhyWmiTemplatesAreExempt`, measures the WMI wall; [NetworkToolsUnderDenialTests](../tests/AmberTheory.Tests/NetworkToolsUnderDenialTests.cs) compares declared-denied templates inside and outside the container. A passing network test establishes only the endpoints and controls it actually exercised. |
+| **Filesystem confinement outside AppContainer** | The jail protects its scratch directory from other principals; it does not prevent the tool accessing other files allowed to its token. The restricted token retains the operator's user SID. | [NtAclJailManager](../src/AmberTheory.Infrastructure.Windows/NtAclJailManager.cs) grants the operator full control. [HardeningSubsystemTests](../tests/AmberTheory.Tests/HardeningSubsystemTests.cs) measures ACL inheritance removal, not read confinement. [RestrictedTokenProvider](../src/AmberTheory.Infrastructure.Windows/RestrictedTokenProvider.cs) reduces privileges, admin membership and integrity without creating a new user. |
+| **AppContainer filesystem proof** | The container's filesystem access depends on Windows ACLs and its shared `AmberTheory.Sensor.Contained` SID; AmberTheory does not claim a separately measured per-mission filesystem boundary for this path. | [SensorAppContainer](../src/AmberTheory.Infrastructure.Windows/SensorAppContainer.cs) reuses one profile; [NtAclJailManager](../src/AmberTheory.Infrastructure.Windows/NtAclJailManager.cs) grants that SID access to jails. Network-denial measurements do not prove filesystem isolation; a dedicated filesystem/cross-mission negative probe is absent. |
+| **Job-object UI limits** | AmberTheory sets no clipboard or window-messaging restrictions for the operator's desktop. A job's resource limits do not establish those UI restrictions; other Windows access checks may still apply. | [Win32JobSandbox](../src/AmberTheory.Infrastructure.Windows/Win32JobSandbox.cs) sets extended and CPU limits, not `JobObjectBasicUIRestrictions`; [WindowStationAccess](../src/AmberTheory.Infrastructure.Windows/WindowStationAccess.cs) grants launch access to the current desktop. The [roadmap](ROADMAP.md#open-not-scheduled) leaves UI limits open. Source review only: no clipboard/window-message negative probe or UI-limit run-record readback is claimed. |
+| **Job objects as file/socket policy** | CPU, memory, process-count and lifetime clamps do not select files, executable identities or network destinations. Those require separate controls. | [Win32JobSandbox](../src/AmberTheory.Infrastructure.Windows/Win32JobSandbox.cs) shows the information classes applied and queried. [EgressAndPrivilegeHardeningTests](../tests/AmberTheory.Tests/EgressAndPrivilegeHardeningTests.cs), `JobSandbox_NeverPermitsBreakaway_SoChildrenCannotLeaveContainment`, checks job membership flags, not file/socket mediation. |
+| **Resistance to the operator** | A same-account process can access the operator's own files and user-scoped secrets; a local administrator is outside the containment boundary. Token reduction of a child does not isolate AmberTheory from its host operator. | [DpapiCredentialVault](../src/AmberTheory.Infrastructure.Windows/DpapiCredentialVault.cs) uses `CurrentUser` protection; [EgressAndPrivilegeHardeningTests](../tests/AmberTheory.Tests/EgressAndPrivilegeHardeningTests.cs) checks the child's reduced token. The [threat model](THREAT-MODEL.md#who-may-drive-the-lease-daemon) separately records the owner-root WSL limit. These controls do not establish protection from a malicious operator. |
 
 The documentation test keeps this table and its evidence links present, derives the census from
 the current catalog, and requires the UI-limits row while that roadmap item remains open. Closing

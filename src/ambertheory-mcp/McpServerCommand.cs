@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using MissionController.Infrastructure.Data.Audit;
-using MissionController.Infrastructure.Data.Compliance;
-using MissionController.Host;
-using MissionController.Infrastructure.Data.Catalog;
+using AmberTheory.Infrastructure.Data.Audit;
+using AmberTheory.Infrastructure.Data.Compliance;
+using AmberTheory.Host;
+using AmberTheory.Infrastructure.Data.Catalog;
 
 namespace AmberTheoryMcp;
 

@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <EnableAmberTheoryDirect3DShaderBuild Condition="'$(EnableAmberTheoryDirect3DShaderBuild)' == ''">false</EnableAmberTheoryDirect3DShaderBuild>
+    <AmberTheoryDirect3DFxcPath Condition="'$(AmberTheoryDirect3DFxcPath)' == ''"></AmberTheoryDirect3DFxcPath>
+    <AmberTheoryDirect3DDxcPath Condition="'$(AmberTheoryDirect3DDxcPath)' == ''"></AmberTheoryDirect3DDxcPath>
+    <AmberTheoryDirect3DShaderSource>$(MSBuildThisFileDirectory)AmberTheoryComposite.hlsl</AmberTheoryDirect3DShaderSource>
+    <AmberTheoryDirect3DShaderScript>$(MSBuildThisFileDirectory)Compile-Direct3DShaders.ps1</AmberTheoryDirect3DShaderScript>
+    <AmberTheoryDirect3DShaderOutputDirectory>$(IntermediateOutputPath)Direct3DShaders</AmberTheoryDirect3DShaderOutputDirectory>
+    <AmberTheoryDirect3DShaderRuntimeDirectory>Graphics\Shaders</AmberTheoryDirect3DShaderRuntimeDirectory>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EnableAmberTheoryDirect3DShaderBuild)' == 'true'">
+    <None Update="$(AmberTheoryDirect3DShaderSource)" />
+    <Content Include="$(AmberTheoryDirect3DShaderOutputDirectory)\AmberTheoryComposite.VS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(AmberTheoryDirect3DShaderRuntimeDirectory)\AmberTheoryComposite.VS.cso" />
+    <Content Include="$(AmberTheoryDirect3DShaderOutputDirectory)\AmberTheoryComposite.PS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(AmberTheoryDirect3DShaderRuntimeDirectory)\AmberTheoryComposite.PS.cso" />
+    <Content Include="$(AmberTheoryDirect3DShaderOutputDirectory)\AmberTheoryComposite.CS.cso" CopyToOutputDirectory="PreserveNewest" Link="$(AmberTheoryDirect3DShaderRuntimeDirectory)\AmberTheoryComposite.CS.cso" />
+  </ItemGroup>
+
+  <Target
+    Name="CompileAmberTheoryDirect3DShaders"
+    BeforeTargets="PrepareForBuild"
+    Condition="'$(EnableAmberTheoryDirect3DShaderBuild)' == 'true'">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(AmberTheoryDirect3DShaderScript)&quot; -Source &quot;$(AmberTheoryDirect3DShaderSource)&quot; -OutputDirectory &quot;$(AmberTheoryDirect3DShaderOutputDirectory)&quot; -FxcPath &quot;$(AmberTheoryDirect3DFxcPath)&quot; -DxcPath &quot;$(AmberTheoryDirect3DDxcPath)&quot;" />
+  </Target>
+</Project>

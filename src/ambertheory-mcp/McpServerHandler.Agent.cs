@@ -1,9 +1,9 @@
 using System.Text.Json;
-using MissionController.Core;
-using MissionController.Core.Interfaces;
-using MissionController.Core.Models;
-using MissionController.Infrastructure.Linux;
-using MissionController.Infrastructure.Network.Dlp;
+using AmberTheory.Core;
+using AmberTheory.Core.Interfaces;
+using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Linux;
+using AmberTheory.Infrastructure.Network.Dlp;
 
 namespace AmberTheoryMcp;
 
@@ -56,7 +56,7 @@ public partial class McpServerHandler
     private async Task<McpToolCallResult> ExecuteAgentToolAsync(string name, JsonElement args,
         string actor, CancellationToken ct)
     {
-        var mission = _agentInvocation?.MissionId ?? Guid.NewGuid();
+        var mission = _agentInvocation?.LeaseId ?? Guid.NewGuid();
         var binding = _agent!.Manifest.Project.Stages.SingleOrDefault(s => s.StageId == name);
         var authority = new { agentId = _agent.AgentId, contractSha256 = _agent.Sha256,
             tool = name, templateId = binding?.TemplateId, missionId = mission };
@@ -90,7 +90,7 @@ public partial class McpServerHandler
                     throw new InvalidOperationException($"Required parameter '{field.Key}' is missing.");
             var argv = PosixArgumentSplitter.Split(GovernedArgumentBinder.Bind(template, parameters));
             var lease = _agentInvocation ?? _policyCompiler.CompileTemplatePolicy(template, mission,
-                $"{LinuxLeaseSubstrate.DefaultMissionsRoot}/{mission:N}", (uint)template.Tool.TimeoutSeconds);
+                $"{LinuxLeaseSubstrate.DefaultGuestWorkspacesRoot}/{mission:N}", (uint)template.Tool.TimeoutSeconds);
             lease = lease with { RequireEnforcing = true, ExecutionContext = lease.ExecutionContext
                 ?? new LeaseExecutionContext(_agent.AgentId, _agent.Sha256, "local", "stdio", mission.ToString("N")) };
             argv = LeaseEgressArguments.Append(template.Tool, lease, argv);
