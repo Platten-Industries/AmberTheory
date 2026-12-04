@@ -129,6 +129,25 @@ public sealed class ManagedBridgeTests
     }
 
     /// <summary>
+    /// Every managed instance fronts the WSL guest it installed. A guest install's bridge.json loads with or
+    /// without the Substrate field that builds carrying the withdrawn Windows-only mode wrote into it, and the
+    /// configuration a Windows-only install wrote, naming no distro and port 0, is refused at load, and so is
+    /// one that lacks either half alone, so dropping either check fails this case.
+    /// </summary>
+    [Fact]
+    public void AConfigurationThatNamesNoGuestIsRefused()
+    {
+        static ManagedBridgeConfiguration Read(string guest) => JsonSerializer.Deserialize<ManagedBridgeConfiguration>(
+            $$"""{"Schema":1,"ServiceName":"AmberTheoryTest","ServiceSid":"S-1-5-21-1-2-3-1002","PipeName":"pipe",{{guest}},"StateDirectory":"C:\\private","WorkspaceDirectory":"C:\\work","OperatorSids":["S-1-5-21-1-2-3-1001"]}""")!;
+
+        Read("\"Distribution\":\"AmberTheoryTest\",\"Port\":55555").Validate();
+        Read("\"Distribution\":\"AmberTheoryTest\",\"Port\":55555,\"Substrate\":\"linux-lease\"").Validate();
+        Assert.Throws<InvalidDataException>(() => Read("\"Distribution\":\"\",\"Port\":0,\"Substrate\":\"windows-only\"").Validate());
+        Assert.Throws<InvalidDataException>(() => Read("\"Distribution\":\"\",\"Port\":55555").Validate());
+        Assert.Throws<InvalidDataException>(() => Read("\"Distribution\":\"AmberTheoryTest\",\"Port\":0").Validate());
+    }
+
+    /// <summary>
     /// An admitted operator holds only ClientRights on the bridge pipe, so a pipe that grants this account
     /// nothing else must still open. Until 2026-10-18 it did not. CreateFile adds FILE_READ_ATTRIBUTES to
     /// every open, ClientRights lacked it, and the first live gate run refused the admitted operator. The

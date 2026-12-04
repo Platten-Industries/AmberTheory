@@ -49,13 +49,14 @@ public sealed class TheOldNameIsGoneTests
         // record-lines:end
     ];
 
-    // The old-name path parts records may carry, and the only ones: a folder named for what ran, and the frozen
+    // The old-name path parts records may carry, and the only ones: folders named for what ran, and the frozen
     // canary. Listed, not derived: a record merged in at a path the rename should have moved (a branch cut before
     // it) would otherwise make that part, say splat-agent, allowed in every current file.
     private static readonly string[] KeptNames =
     [
         // kept-names:begin
         @"2026-11-05-splat-guest",
+        @"2026-11-14-splat-guest",
         @"splat-canary",
         // kept-names:end
     ];
