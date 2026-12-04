@@ -21,7 +21,9 @@ Support and the Corporate edition are available from Platten Industries LLC
 under a separate agreement; see COMMERCIAL.md.
 
 Independent programs and third-party dependencies retain their own licenses;
-packaging them here does not relicense them.
+packaging them here does not relicense them. THIRD-PARTY-LICENSES.txt supplies
+the copyright and license notices for the C libraries and Rust crates linked
+into the Linux lease daemon.
 
 This package makes no warranty of security. Installation does not establish
 the Row 2.4 caller-identity boundary.

@@ -139,7 +139,7 @@ $manifest = [ordered]@{
     schema = 1; product = 'AmberTheory Community Test Candidate'; version = $Version
     builtUtc = [DateTimeOffset]::UtcNow.ToString('o'); publisher = 'Platten Industries LLC'
     license = 'MIT OR Apache-2.0'; commercialLicense = 'Support and the Corporate edition by separate agreement with Platten Industries; see COMMERCIAL.md.'
-    thirdPartyLicenseScope = 'Third-party components retain their own licenses.'
+    thirdPartyLicenseScope = 'Third-party components retain their own licenses; see THIRD-PARTY-LICENSES.txt, ThirdParty/ and (when bundled) Linux/Guest/THIRD-PARTY-LICENSES.txt.'
     sourceReferenceCommit = $commit; compiledPayloadRebuilt = $false
     customDllSourceCompleteness = if ($dependencies.unresolvedDlls -eq 0) { 'PROJECT_SOURCES_LOCATED; PRESERVED_BINARIES_NOT_REBUILT' } else { 'UNRESOLVED_DLLS; SEE DEPENDENCIES.json' }
     sourceArchiveIncluded = $true; runtime = $runtime.runtimeOptions.includedFrameworks

@@ -29,7 +29,8 @@ distro, stop existing workloads, or remove WSL data on uninstall.
 
 Sharing the package needs no agreement: keep the copyright and license notices and the NOTICE
 file. Third-party components inside it keep their own licenses; NOTICE names the libraries the
-guest daemon links statically. The authoritative terms
+guest daemon links statically, and THIRD-PARTY-LICENSES.txt carries the copyright and license
+texts for those C libraries and the daemon's Rust crates. The authoritative terms
 are in LICENSE-MIT, LICENSE-APACHE and NOTICE; COMMERCIAL.md describes support and the Corporate
 edition.
 
