@@ -74,8 +74,8 @@ The tested Community host SHA-256 is
 `5b3599e1c32d8fe95b5c82aa4434129ddd69f6287766a7efe5e8b1221aee89fa`;
 the tested daemon SHA-256 is
 `870ad87ee3f5d9ba0077fb710583c9c6649798e22d08a89c2ac4d4c60e4adbeb`.
-Its build manifest labels the artifact `AGPL-3.0-only`. No Corporate artifact was produced or
-certified by this proof.
+Its build manifest labels the artifact `AGPL-3.0-only`, the license it was built under before the
+2026-11-29 relicensing (NOTICE). No Corporate artifact was produced or certified by this proof.
 
 A separate resident-service check (kept locally, not in git, at
 `dist/agent-bridge-proof-results/resident-audit-2cc43f2d511f4e8d84e6ad45083e2e5c/resident-audit.json`)

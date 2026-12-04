@@ -15,7 +15,8 @@ because the kernel loads only GPL-compatible LSM programs, and each generated
 vmlinux.h is GPL-2.0-only (both in LICENSE-GPL-2.0).
 
 Using, copying, changing and distributing AmberTheory, commercially or not, needs no
-further agreement and no payment. Keep the copyright and license notices.
+further agreement and no payment. Keep the copyright and license notices; under
+Apache-2.0, also keep the NOTICE file and mark the files you changed.
 Support and the Corporate edition are available from Platten Industries LLC
 under a separate agreement; see COMMERCIAL.md.
 

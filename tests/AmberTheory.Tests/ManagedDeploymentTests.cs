@@ -129,4 +129,22 @@ public sealed class ManagedDeploymentTests
         Assert.Contains("for ($attempt = 1; $profile; $attempt++)", script);
         Assert.Contains("run this unmount again to finish", script);
     }
+
+    /// <summary>
+    /// Schema 1 is the only manifest the script writes, and the only one it acts on. Builds that carried the
+    /// withdrawn Windows-only mode wrote schema 2, naming no guest; Assert-Manifest and the guest steps both
+    /// refuse it, so a guest step run against one throws instead of reporting success.
+    /// </summary>
+    [Fact]
+    public void OnlyASchemaOneManifestIsActedOn()
+    {
+        using var resource = typeof(ManagedBridgeCommand).Assembly.GetManifestResourceStream("managed-deployment.ps1");
+        Assert.NotNull(resource);
+        string script = new StreamReader(resource).ReadToEnd();
+
+        const string Refusal = "if ($manifest.Schema -ne 1 -or $manifest.Instance -ne $Instance -or $manifest.Root -ne $root) { throw 'Foreign deployment manifest.' }";
+        Assert.Equal(2, script.Split(Refusal).Length - 1);
+        Assert.Contains("$manifest = [ordered]@{ Schema = 1;", script);
+        Assert.DoesNotContain("WindowsOnly", script);
+    }
 }

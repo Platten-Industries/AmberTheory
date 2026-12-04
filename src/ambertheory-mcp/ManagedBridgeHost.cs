@@ -141,8 +141,6 @@ internal static class ManagedBridgeHost
         SubstrateDoctor.WslRunner? wsl = null, WslAgentToken? token = null,
         Func<CancellationToken, Task<int>>? startDaemon = null)
     {
-        if (!config.HasLinuxLease)
-            return new SubstrateReport(1, $"Managed service: {config.ServiceName}. {AbsentLinuxLease.Reason}");
         var guest = new ManagedGuest(config.Distribution);
         token ??= new WslAgentToken(guest.ReadTokenAsync);
         wsl ??= SubstrateDoctor.RunWslAsync;

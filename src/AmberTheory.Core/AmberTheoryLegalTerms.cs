@@ -9,7 +9,7 @@ namespace AmberTheory.Core;
 public sealed record LegalDocumentSection(
     string Key, string Uri, string ShortTitle, string Title, string Summary, string FullText);
 
-/// <summary>Community license and informational notices. Existing resource keys remain stable.</summary>
+/// <summary>License and informational notices. Existing resource keys remain stable.</summary>
 public static class AmberTheoryLegalTerms
 {
     public const string OwnerEntity = "PLATTEN INDUSTRIES LLC";
@@ -156,7 +156,7 @@ public static class AmberTheoryLegalTerms
             Uri: "ambertheory://legal/terms-of-use",
             ShortTitle: "Operating Guidance",
             Title: TermsOfUseTitle,
-            Summary: "Operating guidance, configured external services and output rights; no additional Community license conditions.",
+            Summary: "Operating guidance, configured external services and output rights; no additional license conditions.",
             FullText: TermsOfUseText),
         new LegalDocumentSection(
             Key: "privacy",
