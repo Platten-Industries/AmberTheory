@@ -53,7 +53,7 @@
     Record the sleep stage as SKIPPED. The run then cannot be PASS.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File packaging\prove-lite-guest-release.ps1 -Installer .\AmberTheory-Community-0.2.0-Setup.exe
+    powershell -ExecutionPolicy Bypass -File packaging\prove-lite-guest-release.ps1 -Installer .\AmberTheory-Community-0.3.0-Setup.exe
 #>
 [CmdletBinding()]
 param(
@@ -296,7 +296,7 @@ $stageBody['install'] = {
 
 $stageBody['import'] = {
     Wait-Operator @(
-        'Start "AmberTheory Community Test" from the Start menu and open the Kernel Lease page.',
+        'Start "AmberTheory Community Preview" from the Start menu and open the Kernel Lease page.',
         'Press Plan mount, read the import plan, then press "Import Lite guest: apply the plan below".',
         'Wait for "Guest imported". Leave the console open.')
     Check 'Lite guest registered under the derived name' ((Get-Distributions) -contains $distro) $distro
