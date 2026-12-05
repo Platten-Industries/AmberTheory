@@ -1,0 +1,65 @@
+{
+  "what": "AmberTheory Community Preview 0.3.0 built signed on the development PC: the client, mcp and installer stages of packaging/run-v1-proof.ps1, each run alone with -Stage, AMBERTHEORY_SIGNING_METADATA set",
+  "commit": "bc8c3e71ba7365636938fbce468c6505e2c3cbef",
+  "commitNote": "main as pull request 8 merged it; the tracked tree differed only in the two probe records the reprove stage had rewritten an hour earlier",
+  "recordedUtc": "2026-12-05T01:43:49Z",
+  "service": "Azure Artifact Signing, Public Trust certificate profile",
+  "signerSubject": "CN=Platten Industries LLC, O=Platten Industries LLC, L=La Fayette, S=Georgia, C=US",
+  "issuer": "CN=Microsoft ID Verified CS AOC CA 03, O=Microsoft Corporation, C=US",
+  "signerThumbprint": "1B5AD33CE7009D93D1FB8659998BE48AE393451C",
+  "suite": "Release, inside build-client-dist.ps1: Failed 0, Passed 1330, Skipped 6, Total 1336",
+  "installer": {
+    "file": "AmberTheory-Community-0.3.0-Setup.exe",
+    "bytes": 171008600,
+    "sha256": "923b95d67c16be4c51749856d7b609960efc578d9ccd8d650644dba01d51c013",
+    "status": "Valid",
+    "signatureType": "Authenticode",
+    "timestamped": true
+  },
+  "ambertheoryMcp": {
+    "file": "ambertheory-mcp.exe",
+    "bytes": 115571080,
+    "sha256": "03d875af19d782387c1fe768169a36d17674bd4a353983d9ab5ac56a766ad29a",
+    "status": "Valid",
+    "signatureType": "Authenticode",
+    "timestamped": true,
+    "daemonSha256": "8cbacf8ad72f009622de3f052d25e41f1278ed5f03e7d15de2aa0f4292975077",
+    "daemonBuildId": "db1d486e3800eb8c24ec14bcd9bb41059c66a544",
+    "minimumGlibc": "2.39"
+  },
+  "client": {
+    "console": "AmberTheory.UI.exe",
+    "consoleSha256": "34d8d17aade335616f34f736893adad60aac9731d5249b39320e47c0dd53371f",
+    "status": "Valid",
+    "signatureType": "Authenticode",
+    "timestamped": true,
+    "ownBinariesSigned": 8,
+    "selfTest": "10 of 10 pages opened and loaded"
+  },
+  "payload": {
+    "files": 788,
+    "dlls": "294 in all, 7 first-party, 287 byte-matched to their packages, 0 unresolved",
+    "guestArchiveSha256": "02126661e0100fa02ba73c5d46e54f9005dc8264f72d9bae5ef728ae55570ee5",
+    "guestSnapshot": "20261014T000000Z",
+    "guestPackages": 131,
+    "guestSourceStatus": "NOT_INCLUDED"
+  },
+  "rootProofSameCommit": {
+    "record": "native/ambertheory-agent/evidence/daemon-probe.json",
+    "verdict": "PASS",
+    "recordedUtc": "2026-12-05T00:30:21Z",
+    "bpfSourceSha256": "9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+    "daemonBinarySha256": "f44a887462e6592536b7344da057e331cff28184e97909906a39af1d58d30c66"
+  },
+  "stageRecords": "dist/v1-proof/bc8c3e71ba73: stage-3-client, stage-4-mcp and stage-5-installer, each PASS; that directory is not tracked",
+  "notCovered": [
+    "the installer was not run on any machine, so the installed tree and the import of the guest are unmeasured",
+    "the second-machine stage of run-v1-proof.ps1 was not run, on the operator's instruction of 2026-12-04, and neither was its report stage",
+    "the daemon in the installer (8cbacf8a) is the portable build, not the binary the root proof exercised (f44a8874); both were built from this commit",
+    "the packaged guest has not been started under root with this daemon",
+    "the uninstaller was not read back: Inno signs it inside Setup and fails the compile otherwise, but it was not extracted",
+    "the guest's source packages are not in the installer; it carries their names and versions only",
+    "the MSIX package",
+    "SmartScreen reputation"
+  ]
+}

@@ -24,6 +24,9 @@ supplied beside it. A candidate built on or after 2026-11-17 is signed by Platte
 not publisher authentication. Check the publisher Windows shows before you run it.
 A candidate built before the 2026-11-29 relicensing, including the signed one in that record,
 presents the GNU AGPL-3.0 it was built under instead (NOTICE).
+The 0.3.0 preview built on 2026-12-04 is signed the same way and presents the MIT and Apache-2.0
+licenses (`packaging/evidence/community-preview-0.3.0-signed.json`). It has not been installed on
+any machine yet.
 Installation does not create a Windows account, change certificate trust, select a default WSL
 distro, stop existing workloads, or remove WSL data on uninstall.
 

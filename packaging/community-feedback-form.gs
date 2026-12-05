@@ -32,9 +32,9 @@ const CONFIG = {
 // One place for the package, so a rebuilt installer is a one-line change here. The build record
 // (docs/audits/*-community-installer-build.md) is where this hash is authoritative.
 const PACKAGE = {
-  version: '0.2.0',
-  file: 'AmberTheory-Community-0.2.0-Setup.exe',
-  sha256: '33d2c7bb8d0885ec5bed1f4ecaabaa7bf21ef078b231b6947b02d72ffcc39436',
+  version: '0.3.0',
+  file: 'AmberTheory-Community-0.3.0-Setup.exe',
+  sha256: '923b95d67c16be4c51749856d7b609960efc578d9ccd8d650644dba01d51c013',
   // Resolves only once docs/COMMUNITY-TESTING.md is on main. Open it before sharing the form.
   guideUrl: 'https://github.com/Platten-Industries/AmberTheory/blob/main/docs/COMMUNITY-TESTING.md',
 };
