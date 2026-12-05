@@ -8,7 +8,7 @@ param(
     [Parameter(Mandatory)][string]$DaemonBinary,
     [Parameter(Mandatory)][string]$CompilerPath,
     [Parameter(Mandatory)][string]$OutputDir,
-    [ValidatePattern('^\d{1,5}\.\d{1,5}\.\d{1,5}$')][string]$Version = '0.2.0',
+    [ValidatePattern('^\d{1,5}\.\d{1,5}\.\d{1,5}$')][string]$Version = '0.3.0',
     [string]$RootfsPath,
     [ValidatePattern('^[a-fA-F0-9]{64}$')][string]$RootfsSha256,
     [string]$GuestBuildDirectory,
@@ -136,7 +136,7 @@ $runtime = Get-Content -LiteralPath (Join-Path $payload 'AmberTheory.UI.runtimec
 $commit = (& git -C $root rev-parse HEAD | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'Could not record the source-reference revision.' }
 $manifest = [ordered]@{
-    schema = 1; product = 'AmberTheory Community Test Candidate'; version = $Version
+    schema = 1; product = 'AmberTheory Community Preview'; version = $Version
     builtUtc = [DateTimeOffset]::UtcNow.ToString('o'); publisher = 'Platten Industries LLC'
     license = 'MIT OR Apache-2.0'; commercialLicense = 'Support and the Corporate edition by separate agreement with Platten Industries; see COMMERCIAL.md.'
     thirdPartyLicenseScope = 'Third-party components retain their own licenses; see THIRD-PARTY-LICENSES.txt, ThirdParty/ and (when bundled) Linux/Guest/THIRD-PARTY-LICENSES.txt.'

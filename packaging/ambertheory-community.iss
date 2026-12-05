@@ -13,21 +13,21 @@
 
 [Setup]
 AppId={{BC70D39D-EC65-5358-A8E5-4EECF0F794FB}
-AppName=AmberTheory Community Test Candidate
+AppName=AmberTheory Community Preview
 AppVersion={#AppVersion}
 AppPublisher=Platten Industries LLC
 AppPublisherURL=https://github.com/Platten-Industries/AmberTheory
 AppContact=Platten Industries LLC, 27 Pledger Pkwy, LaFayette, GA
 AppSupportPhone=706-239-7969
 AppCopyright=Copyright (C) 2026 Platten Industries LLC. MIT OR Apache-2.0.
-AppComments=Experimental test candidate. {#LicensePreamble}
+AppComments=Preview release. {#LicensePreamble}
 VersionInfoCompany=Platten Industries LLC
 ; Keep both grants inside the bootstrap loader's limited version-resource field.
 VersionInfoDescription=AmberTheory: MIT OR Apache-2.0 / Platten Industries
 VersionInfoVersion={#AppVersion}
-VersionInfoProductTextVersion={#AppVersion} experimental
+VersionInfoProductTextVersion={#AppVersion} preview
 DefaultDirName={autopf}\Platten Industries\AmberTheory Community
-DefaultGroupName=AmberTheory Community Test
+DefaultGroupName=AmberTheory Community Preview
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
@@ -69,13 +69,13 @@ Source: "{#StageDir}\Linux\rootfs.tar.xz"; DestDir: "{app}\Linux"; Flags: ignore
 WelcomeLabel1=Welcome to AmberTheory
 WelcomeLabel2=This installs [name/ver] on your computer.%n%nAmberTheory is published by Platten Industries LLC under the MIT License or the Apache License 2.0, at your option.%n%nLicensor: Platten Industries LLC%n27 Pledger Pkwy, LaFayette, GA%n706-239-7969, plattenindustries@gmail.com%n%nThe next pages show the full license and the community testing limits. Read both before continuing.
 FinishedHeadingLabel=AmberTheory is installed
-FinishedLabel=Setup has finished installing the AmberTheory Community Test Candidate.%n%nThis is an experimental test candidate licensed under MIT OR Apache-2.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
-FinishedLabelNoIcons=Setup has finished installing the AmberTheory Community Test Candidate.%n%nThis is an experimental test candidate licensed under MIT OR Apache-2.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
+FinishedLabel=Setup has finished installing AmberTheory Community Preview.%n%nThis is a preview release licensed under MIT OR Apache-2.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
+FinishedLabelNoIcons=Setup has finished installing AmberTheory Community Preview.%n%nThis is a preview release licensed under MIT OR Apache-2.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
 
 [Icons]
-Name: "{group}\AmberTheory Community Test"; Filename: "{app}\App\AmberTheory.UI.exe"; WorkingDir: "{app}\App"
+Name: "{group}\AmberTheory Community Preview"; Filename: "{app}\App\AmberTheory.UI.exe"; WorkingDir: "{app}\App"
 Name: "{group}\Community testing instructions"; Filename: "{app}\docs\COMMUNITY-TESTING.md"
-Name: "{group}\Uninstall AmberTheory Community Test"; Filename: "{uninstallexe}"
+Name: "{group}\Uninstall AmberTheory Community Preview"; Filename: "{uninstallexe}"
 
 [Code]
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -89,7 +89,7 @@ begin
   { Silent acceptance is not evidence of a person reviewing the supplied grant. }
   Result := not WizardSilent;
   if not Result then
-    MsgBox('Run this community candidate interactively to review its license and deployment limits.', mbError, MB_OK);
+    MsgBox('Run this preview installer interactively to review its license and deployment limits.', mbError, MB_OK);
 end;
 
 { WSL import must run in the selected owner's session. An elevated installer cannot infer that

@@ -1,6 +1,6 @@
-# AmberTheory community test candidate
+# AmberTheory Community Preview
 
-This is an experimental binary installer, not a completed secondary-principal deployment.
+This is a preview binary installer, not a completed secondary-principal deployment.
 The installer carries the complete compiled Windows payload, including its DLLs, a standalone
 MCP executable and the Linux daemon. No compiler is required to inspect or launch the Windows
 payload. PACKAGE-MANIFEST.json records the bundled runtime and SHA-256 of every Windows file.
