@@ -31,6 +31,26 @@ internal static class ProcessContainmentInspector
                 controls.Add(inJob.Value ? $"job:{job.JobName}" : $"job:{job.JobName}:not-a-member");
             }
 
+            if (job.ReadBackLimits().UiRestrictions is { } uiFlags && uiFlags != 0)
+            {
+                controls.Add($"job:ui-restrictions=0x{uiFlags:x2}");
+            }
+
+            if (Win32Interop.GetProcessMitigationPolicy(
+                    process.DangerousGetHandle(),
+                    Win32Interop.ProcessImageLoadPolicy,
+                    out var imageLoad,
+                    (nuint)Marshal.SizeOf<Win32Interop.PROCESS_MITIGATION_IMAGE_LOAD_POLICY>()))
+            {
+                var imageControls = new List<string>(2);
+                if (imageLoad.NoRemoteImages) imageControls.Add("no-remote");
+                if (imageLoad.NoLowMandatoryLabelImages) imageControls.Add("no-low-label");
+                if (imageControls.Count > 0)
+                {
+                    controls.Add($"mitigation:image-load={string.Join(',', imageControls)}");
+                }
+            }
+
             if (!Win32Interop.OpenProcessToken(process.DangerousGetHandle(), Win32Interop.TOKEN_QUERY, out SafeAccessTokenHandle token))
             {
                 int error = Marshal.GetLastWin32Error();

@@ -60,6 +60,29 @@ public sealed class LeaseRunFacts
     public ulong? KernelRefusals { get; set; }
     public ulong? KernelRefusalsReported { get; set; }
     public bool? KernelRefusalEvidenceComplete { get; set; }
+    public Dictionary<string, ulong>? KernelRefusalsByHook { get; set; }
+
+    public static Dictionary<string, ulong>? FormatViolationsByHook(IReadOnlyDictionary<uint, ulong>? byHook)
+    {
+        if (byHook is null)
+        {
+            return null;
+        }
+
+        var formatted = new Dictionary<string, ulong>(StringComparer.Ordinal);
+        foreach (var (rawWord, count) in byHook)
+        {
+            bool expired = (rawWord & 0x100u) != 0;
+            uint baseHook = rawWord & ~0x100u;
+            string name = Enum.IsDefined(typeof(KernelViolationHook), (int)baseHook) && baseHook != 0
+                ? ((KernelViolationHook)(int)baseHook).ToString()
+                : $"Hook{baseHook}";
+            string key = expired ? $"{name}:expired" : name;
+            formatted[key] = count;
+        }
+
+        return formatted;
+    }
 
     // The guest's own signature over what the lease did (roadmap 2.5). Until 2026-09-25 the
     // kernel-enforced path had the weakest receipt of anything here: a Windows mission sealed its
@@ -161,7 +184,8 @@ public record EnforcementStateEvidence(
     string? GuestSignedOutcome = null,
     string? GuestOutcomeSignature = null,
     string? GuestOutcomeKeyId = null,
-    string? GuestOutcomePublicKey = null);
+    string? GuestOutcomePublicKey = null,
+    IReadOnlyDictionary<string, ulong>? KernelRefusalsByHook = null);
 
 /// <summary>
 /// Group 4: Outcome

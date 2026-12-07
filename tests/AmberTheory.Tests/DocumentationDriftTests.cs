@@ -627,6 +627,7 @@ public class DocumentationDriftTests
             ["ACCEPT"] = KernelViolationHook.Accept,
             ["MMAP_EXEC"] = KernelViolationHook.MapExecutable,
             ["MPROTECT_EXEC"] = KernelViolationHook.MakeExecutable,
+            ["TIOCSTI"] = KernelViolationHook.TerminalIoctl,
         };
 
         Assert.Equal(named.Keys.Order(), kernel.Keys.Order());

@@ -32,6 +32,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
 
     private readonly SqliteStorageContext _context;
     private readonly byte[]? _explicitHmacKey;
+    private readonly string? _keyedMarkerPath;
     private const string GenesisHash = "0000000000000000000000000000000000000000000000000000000000000000";
 
     // The statements that rely on an index, hoisted so StorageIndexTests plans these exact strings.
@@ -53,9 +54,13 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
             : $"SELECT COUNT(*) FROM AuditLedger {redactable};";
     }
 
-    /// <param name="explicitHmacKey">The operator's key, read from their key file by
-    /// <see cref="LedgerKeyFile"/>; null for an unkeyed chain.</param>
-    public SqliteChainedAuditLedger(SqliteStorageContext context, byte[]? explicitHmacKey = null)
+    /// <param name="explicitHmacKey">The operator's or host's HMAC key; null for an unkeyed chain.</param>
+    /// <param name="keyedMarkerPath">
+    /// Optional Vault marker path (H1.7). Once a ledger writes or observes a keyed entry, this marker
+    /// records the key fingerprint out-of-band so swapping the database file for an unkeyed one fails
+    /// closed rather than silently writing a second <see cref="KeyedAction"/> migration row.
+    /// </param>
+    public SqliteChainedAuditLedger(SqliteStorageContext context, byte[]? explicitHmacKey = null, string? keyedMarkerPath = null)
     {
         _context = context ?? throw new ArgumentNullException(nameof(context));
         // An empty key would read as keyed while HMAC-ing with nothing.
@@ -65,6 +70,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         }
 
         _explicitHmacKey = explicitHmacKey;
+        _keyedMarkerPath = keyedMarkerPath;
     }
 
     /// <summary>The database this ledger writes, so a caller can confirm it shares one transaction with it.</summary>
@@ -107,6 +113,8 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         LedgerRow? newest = await ReadNewestAsync(conn, tx, cancellationToken);
         bool keyed = newest is { HashVersion: KeyedVersion };
 
+        EnforceKeyedMarkerBeforeAppend(keyed);
+
         if (keyed && _explicitHmacKey is null)
         {
             throw new InvalidOperationException(
@@ -131,6 +139,10 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         }
 
         await InsertAsync(conn, tx, missionId, templateId, action, details, operatorIdentity, previousHash, cancellationToken);
+        if (_explicitHmacKey is not null)
+        {
+            PersistKeyedMarker();
+        }
     }
 
     /// <summary>Writes one entry after <paramref name="previousHash"/> and returns its hash.</summary>
@@ -469,7 +481,102 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         // A host holding a key vouches only for a chain it keyed. Unkeyed history counts once a keyed
         // entry commits to it - the migration AppendLogAsync records - and not before: otherwise a
         // keyed chain rewritten wholesale as SHA-256 would verify.
-        return !(anyEntry && _explicitHmacKey is not null && !keyedSeen);
+        if (anyEntry && _explicitHmacKey is not null && !keyedSeen)
+        {
+            return false;
+        }
+
+        if (_keyedMarkerPath is not null && File.Exists(_keyedMarkerPath))
+        {
+            string? expectedFingerprint = ReadMarkerFingerprint(_keyedMarkerPath);
+            if (_explicitHmacKey is null || !keyedSeen || expectedFingerprint is null ||
+                !string.Equals(expectedFingerprint, MarkerKeyFingerprint(_explicitHmacKey), StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static string MarkerKeyFingerprint(ReadOnlySpan<byte> key)
+    {
+        ReadOnlySpan<byte> domain = "ambertheory-ledger-key-fingerprint/1\0"u8;
+        byte[] buf = new byte[domain.Length + key.Length];
+        domain.CopyTo(buf);
+        key.CopyTo(buf.AsSpan(domain.Length));
+        try
+        {
+            return "sha256:" + Convert.ToHexString(SHA256.HashData(buf)).ToLowerInvariant();
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(buf);
+        }
+    }
+
+    private static string? ReadMarkerFingerprint(string path)
+    {
+        try
+        {
+            string line = File.ReadAllText(path).Trim();
+            return line.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && line.Length == 71 ? line : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private void EnforceKeyedMarkerBeforeAppend(bool databaseCurrentlyKeyed)
+    {
+        if (_keyedMarkerPath is null || !File.Exists(_keyedMarkerPath))
+        {
+            return;
+        }
+
+        string? recordedFingerprint = ReadMarkerFingerprint(_keyedMarkerPath)
+            ?? throw new InvalidOperationException($"Keyed ledger marker '{_keyedMarkerPath}' is unreadable or corrupted; refusing to extend the ledger.");
+
+        if (_explicitHmacKey is null)
+        {
+            throw new InvalidOperationException(
+                "This host's audit ledger was previously keyed (recorded in Vault), and no key was supplied; refusing to append.");
+        }
+
+        string suppliedFingerprint = MarkerKeyFingerprint(_explicitHmacKey);
+        if (!string.Equals(recordedFingerprint, suppliedFingerprint, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "This host's audit ledger was keyed under a different key than the one supplied; refusing to extend.");
+        }
+
+        if (!databaseCurrentlyKeyed)
+        {
+            throw new InvalidOperationException(
+                "This host's audit ledger was previously keyed, but the database file now holds an unkeyed or empty chain. " +
+                "Refusing to re-key a replaced or truncated ledger (H1.7).");
+        }
+    }
+
+    private void PersistKeyedMarker()
+    {
+        if (_keyedMarkerPath is null || _explicitHmacKey is null || File.Exists(_keyedMarkerPath))
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(_keyedMarkerPath)!);
+        string tmp = _keyedMarkerPath + ".tmp-" + Guid.NewGuid().ToString("N");
+        File.WriteAllText(tmp, MarkerKeyFingerprint(_explicitHmacKey) + "\n");
+        try
+        {
+            File.Move(tmp, _keyedMarkerPath, overwrite: false);
+        }
+        catch (IOException) when (File.Exists(_keyedMarkerPath))
+        {
+            try { File.Delete(tmp); } catch (IOException) { }
+        }
     }
 
     /// <param name="apply">

@@ -52,6 +52,7 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
         SafeAccessTokenHandle? restrictedToken = null;
         IntPtr attributeList = IntPtr.Zero;
         IntPtr capabilitiesBlock = IntPtr.Zero;
+        IntPtr mitigationPolicyBlock = IntPtr.Zero;
         IntPtr appContainerSidBuffer = IntPtr.Zero;
         IntPtr environmentBlock = IntPtr.Zero;
         WindowStationAccess.Outcome? windowStation = null;
@@ -126,6 +127,37 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
                 }
             }
 
+            // Every Windows tool launch carries an extended attribute list: at minimum the image-load
+            // mitigation policy (refusing DLL loads from remote UNC/SMB shares and from Low-integrity
+            // untrusted directories), plus the zero-capability AppContainer when denyNetworkAccess is set.
+            int attributeCount = denyNetworkAccess ? 2 : 1;
+            IntPtr listSize = IntPtr.Zero;
+            Win32Interop.InitializeProcThreadAttributeList(IntPtr.Zero, attributeCount, 0, ref listSize);
+            attributeList = Marshal.AllocHGlobal(listSize);
+
+            if (!Win32Interop.InitializeProcThreadAttributeList(attributeList, attributeCount, 0, ref listSize))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to initialize process attribute list.");
+            }
+
+            ulong mitigationMask =
+                Win32Interop.PROCESS_CREATION_MITIGATION_POLICY_IMAGE_LOAD_NO_REMOTE_ALWAYS_ON |
+                Win32Interop.PROCESS_CREATION_MITIGATION_POLICY_IMAGE_LOAD_NO_LOW_LABEL_ALWAYS_ON;
+            mitigationPolicyBlock = Marshal.AllocHGlobal(sizeof(ulong));
+            Marshal.WriteInt64(mitigationPolicyBlock, unchecked((long)mitigationMask));
+
+            if (!Win32Interop.UpdateProcThreadAttribute(
+                    attributeList,
+                    0,
+                    Win32Interop.PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY,
+                    mitigationPolicyBlock,
+                    new IntPtr(sizeof(ulong)),
+                    IntPtr.Zero,
+                    IntPtr.Zero))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to attach image-load mitigation policy to the sensor launch.");
+            }
+
             if (denyNetworkAccess)
             {
                 // FAIL CLOSED, exactly as the privilege drop does below. A template that declares its
@@ -147,17 +179,6 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
                 windowStation = WindowStationAccess.EnsureAppContainerMayAttach(containerSid);
 
                 appContainerSidBuffer = SensorAppContainer.AllocateNativeSid(containerSid);
-
-                // Called twice by contract: the first call fails with ERROR_INSUFFICIENT_BUFFER and
-                // reports the size through listSize, which is why its return value is not checked.
-                IntPtr listSize = IntPtr.Zero;
-                Win32Interop.InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref listSize);
-                attributeList = Marshal.AllocHGlobal(listSize);
-
-                if (!Win32Interop.InitializeProcThreadAttributeList(attributeList, 1, 0, ref listSize))
-                {
-                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to initialize process attribute list for network isolation.");
-                }
 
                 var capabilities = new Win32Interop.SECURITY_CAPABILITIES
                 {
@@ -181,13 +202,13 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
                 {
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to attach AppContainer capabilities to the sensor launch.");
                 }
-
-                // cb must describe the EXTENDED struct and the flag must be set, or the kernel reads
-                // only the STARTUPINFO prefix and launches the tool with full network access.
-                siex.lpAttributeList = attributeList;
-                siex.StartupInfo.cb = Marshal.SizeOf<Win32Interop.STARTUPINFOEX>();
-                creationFlags |= Win32Interop.EXTENDED_STARTUPINFO_PRESENT;
             }
+
+            // cb must describe the EXTENDED struct and the flag must be set, or the kernel reads
+            // only the STARTUPINFO prefix and silently drops the attribute list.
+            siex.lpAttributeList = attributeList;
+            siex.StartupInfo.cb = Marshal.SizeOf<Win32Interop.STARTUPINFOEX>();
+            creationFlags |= Win32Interop.EXTENDED_STARTUPINFO_PRESENT;
 
             if (dropAdminPrivileges)
             {
@@ -206,31 +227,18 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
                             "The filter never matches SYSTEM, LOCAL SERVICE or NETWORK SERVICE; run the host under an ordinary account.");
                     }
 
-                    success = denyNetworkAccess
-                        ? Win32Interop.CreateProcessAsUserExtendedW(
-                            restrictedToken,
-                            null,
-                            fullCommandLine,
-                            ref sa,
-                            ref sa,
-                            true,
-                            creationFlags,
-                            environmentBlock,
-                            workingDirectory,
-                            ref siex,
-                            out pi)
-                        : Win32Interop.CreateProcessAsUserW(
-                            restrictedToken,
-                            null,
-                            fullCommandLine,
-                            ref sa,
-                            ref sa,
-                            true,
-                            creationFlags,
-                            environmentBlock,
-                            workingDirectory,
-                            ref si,
-                            out pi);
+                    success = Win32Interop.CreateProcessAsUserExtendedW(
+                        restrictedToken,
+                        null,
+                        fullCommandLine,
+                        ref sa,
+                        ref sa,
+                        true,
+                        creationFlags,
+                        environmentBlock,
+                        workingDirectory,
+                        ref siex,
+                        out pi);
                 }
                 catch (Exception ex) when (ex is not SecurityException)
                 {
@@ -252,29 +260,17 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
             }
             else
             {
-                success = denyNetworkAccess
-                    ? Win32Interop.CreateProcessExtendedW(
-                        null,
-                        fullCommandLine,
-                        ref sa,
-                        ref sa,
-                        true,
-                        creationFlags,
-                        environmentBlock,
-                        workingDirectory,
-                        ref siex,
-                        out pi)
-                    : Win32Interop.CreateProcessW(
-                        null,
-                        fullCommandLine,
-                        ref sa,
-                        ref sa,
-                        true,
-                        creationFlags,
-                        environmentBlock,
-                        workingDirectory,
-                        ref si,
-                        out pi);
+                success = Win32Interop.CreateProcessExtendedW(
+                    null,
+                    fullCommandLine,
+                    ref sa,
+                    ref sa,
+                    true,
+                    creationFlags,
+                    environmentBlock,
+                    workingDirectory,
+                    ref siex,
+                    out pi);
             }
 
             if (!success)
@@ -405,6 +401,7 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
                 Marshal.FreeHGlobal(attributeList);
             }
             if (capabilitiesBlock != IntPtr.Zero) Marshal.FreeHGlobal(capabilitiesBlock);
+            if (mitigationPolicyBlock != IntPtr.Zero) Marshal.FreeHGlobal(mitigationPolicyBlock);
             if (appContainerSidBuffer != IntPtr.Zero) Marshal.FreeHGlobal(appContainerSidBuffer);
             if (environmentBlock != IntPtr.Zero) Marshal.FreeHGlobal(environmentBlock);
         }
@@ -451,14 +448,27 @@ public sealed class SuspendedProcessLauncher : IProcessLauncher
 
         // A .NET parent launched by pwsh inherits its module path. Windows PowerShell 5.1
         // can then load PS7's same-named built-ins and lose Get-FileHash/Get-ExecutionPolicy.
-        // Resolve the Windows interpreter's own modules first without dropping custom modules.
+        // Drop user-writable profile/Documents module folders as well so a module planted under
+        // %USERPROFILE%\Documents\WindowsPowerShell\Modules cannot auto-import inside a sensor launch.
         if (Path.GetFileName(executable).Equals("powershell.exe", StringComparison.OrdinalIgnoreCase) ||
             Path.GetFileName(executable).Equals("cmd.exe", StringComparison.OrdinalIgnoreCase))
         {
             string windowsModules = Path.Combine(system, "WindowsPowerShell", "v1.0", "Modules");
+            string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\');
+            string userDocs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments).TrimEnd('\\');
             var inheritedModules = (variables.TryGetValue("PSModulePath", out var modules) ? modules : string.Empty)
                 .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Where(path => !path.TrimEnd('\\').Equals(windowsModules, StringComparison.OrdinalIgnoreCase));
+                .Where(path =>
+                {
+                    string trimmed = path.TrimEnd('\\');
+                    if (trimmed.Equals(windowsModules, StringComparison.OrdinalIgnoreCase)) return false;
+                    if (!string.IsNullOrEmpty(userDocs) &&
+                        (trimmed.Equals(userDocs, StringComparison.OrdinalIgnoreCase) ||
+                         trimmed.StartsWith(userDocs + "\\", StringComparison.OrdinalIgnoreCase))) return false;
+                    if (!string.IsNullOrEmpty(userProfile) &&
+                        trimmed.StartsWith(userProfile + "\\", StringComparison.OrdinalIgnoreCase)) return false;
+                    return true;
+                });
             variables["PSModulePath"] = string.Join(';', new[] { windowsModules }.Concat(inheritedModules));
         }
 

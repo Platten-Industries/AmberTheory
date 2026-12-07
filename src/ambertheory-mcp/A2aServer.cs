@@ -43,19 +43,25 @@ internal static class A2aServer
             string lockPath = Path.GetFullPath(db) + ".a2a-" + config.AgentId + ".lock";
             Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
             using var instance = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-            byte[]? key = Environment.GetEnvironmentVariable(LedgerKeyFile.EnvironmentVariable) is { Length: > 0 } keyFile
-                ? LedgerKeyFile.Read(keyFile) : null;
+            string dataRoot = AmberTheoryDataRoot.Current.Root;
+            byte[] key = Environment.GetEnvironmentVariable(LedgerKeyFile.EnvironmentVariable) is { Length: > 0 } keyFile
+                ? LedgerKeyFile.Read(keyFile)
+                : HostLedgerKeyStore.EnsureDefaultKey(dataRoot);
             var chain = await SqliteChainedAuditLedger.InspectAsync(db, key);
             if (chain.Keyed && chain.KeyMatches != true) throw new InvalidOperationException("The configured audit ledger key is required.");
             var context = new SqliteStorageContext(db);
             var approval = await new AgentManifestImporter(context).LoadApprovedAsync(config.AgentId, config.AgentVersion, config.CancellationPilot);
-            var ledger = new SqliteChainedAuditLedger(context, key);
+            var ledger = new SqliteChainedAuditLedger(context, key, HostLedgerKeyStore.MarkerPathFor(dataRoot, db));
             var revocations = new IncidentRevocationManager(ledger, new SqliteRevocationStore(context));
             using var signer = Environment.GetEnvironmentVariable(RunRecordKeyFile.EnvironmentVariable) is { Length: > 0 } signingFile
                 ? RunRecordKeyFile.Load(signingFile) : null;
             var merkle = new MerkleTreeEngine();
-            var records = new LeaseRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle, signer));
-            var executor = new WslLeasedExecutor();
+            var records = new LeaseRunRecordAssembler(
+                ledger,
+                merkle,
+                new ComplianceArchiveExporter(merkle, signer),
+                signer is null ? null : new LedgerCheckpointBuilder(ledger, merkle, signer));
+            var executor = new WslLeasedExecutor(pinDataRoot: dataRoot);
             var compiler = new TemplatePolicyCompiler();
             await using var bridge = new A2aBridge(config, approval, context, ledger, caller =>
                 new McpServerHandler(executor, compiler, ledger, agent: approval, runRecords: records,

@@ -29,14 +29,20 @@ public static class EnvelopeCommand
 {
     /// <param name="dbPath">The database the server reads: an approval made anywhere else is one no server sees.</param>
     /// <param name="actor">Who is approving, as the ledger writes an identity.</param>
-    public static async Task<int> RunAsync(McpServerCommand.Envelope command, TextWriter output, string dbPath, string actor, CancellationToken ct = default)
+    public static async Task<int> RunAsync(
+        McpServerCommand.Envelope command,
+        TextWriter output,
+        string dbPath,
+        string actor,
+        CancellationToken ct = default,
+        string? defaultKeyRoot = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(output);
 
         try
         {
-            return await ActAsync(command, output, dbPath, actor, ct);
+            return await ActAsync(command, output, dbPath, actor, defaultKeyRoot, ct);
         }
         catch (SqliteException ex)
         {
@@ -49,7 +55,13 @@ public static class EnvelopeCommand
         }
     }
 
-    private static async Task<int> ActAsync(McpServerCommand.Envelope command, TextWriter output, string dbPath, string actor, CancellationToken ct)
+    private static async Task<int> ActAsync(
+        McpServerCommand.Envelope command,
+        TextWriter output,
+        string dbPath,
+        string actor,
+        string? defaultKeyRoot,
+        CancellationToken ct)
     {
         if (command.List)
         {
@@ -64,7 +76,7 @@ public static class EnvelopeCommand
                 return McpServerCommand.UsageExitCode;
             }
 
-            var (withdrawStore, withdrawLedger, refusal) = await OpenAsync(dbPath, command.LedgerKeyPath);
+            var (withdrawStore, withdrawLedger, refusal) = await OpenAsync(dbPath, command.LedgerKeyPath, defaultKeyRoot);
             if (refusal is not null)
             {
                 output.WriteLine(refusal);
@@ -114,7 +126,7 @@ public static class EnvelopeCommand
             return McpServerCommand.UsageExitCode;
         }
 
-        var (store, ledger, problem) = await OpenAsync(dbPath, command.LedgerKeyPath);
+        var (store, ledger, problem) = await OpenAsync(dbPath, command.LedgerKeyPath, defaultKeyRoot);
         if (problem is not null)
         {
             output.WriteLine(problem);
@@ -226,12 +238,19 @@ public static class EnvelopeCommand
     }
 
     /// <summary>The store and the ledger on one database, or the sentence that says why not.</summary>
-    private static async Task<(TaskEnvelopeStore? Store, SqliteChainedAuditLedger? Ledger, string? Refusal)> OpenAsync(string dbPath, string? ledgerKeyPath)
+    private static async Task<(TaskEnvelopeStore? Store, SqliteChainedAuditLedger? Ledger, string? Refusal)> OpenAsync(
+        string dbPath,
+        string? ledgerKeyPath,
+        string? defaultKeyRoot)
     {
         byte[]? ledgerKey;
         try
         {
-            ledgerKey = ledgerKeyPath is null ? null : LedgerKeyFile.Read(ledgerKeyPath);
+            ledgerKey = ledgerKeyPath is not null
+                ? LedgerKeyFile.Read(ledgerKeyPath)
+                : defaultKeyRoot is not null
+                    ? HostLedgerKeyStore.EnsureDefaultKey(defaultKeyRoot)
+                    : null;
         }
         catch (InvalidOperationException ex)
         {
@@ -244,10 +263,11 @@ public static class EnvelopeCommand
         {
             return (null, null, ledgerKey is null
                 ? $"The audit ledger at {dbPath} is keyed. Re-run with --ledger-key <file>."
-                : $"The audit ledger at {dbPath} was not keyed by {ledgerKeyPath}.");
+                : $"The audit ledger at {dbPath} was not keyed by {ledgerKeyPath ?? HostLedgerKeyStore.DefaultKeyPath(defaultKeyRoot!)}.");
         }
 
         var context = new SqliteStorageContext(dbPath);
-        return (new TaskEnvelopeStore(context), new SqliteChainedAuditLedger(context, ledgerKey), null);
+        string? markerPath = defaultKeyRoot is not null ? HostLedgerKeyStore.MarkerPathFor(defaultKeyRoot, dbPath) : null;
+        return (new TaskEnvelopeStore(context), new SqliteChainedAuditLedger(context, ledgerKey, markerPath), null);
     }
 }

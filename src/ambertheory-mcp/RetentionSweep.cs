@@ -29,7 +29,8 @@ public static class RetentionSweep
     public static async Task<int> RunAsync(
         McpServerCommand.Retain retain,
         TextWriter output,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? defaultKeyRoot = null)
     {
         ArgumentNullException.ThrowIfNull(retain);
         ArgumentNullException.ThrowIfNull(output);
@@ -53,9 +54,25 @@ public static class RetentionSweep
         }
 
         byte[]? ledgerKey;
+        string? keySource = retain.LedgerKeyPath;
         try
         {
-            ledgerKey = retain.LedgerKeyPath is null ? null : LedgerKeyFile.Read(retain.LedgerKeyPath);
+            if (retain.LedgerKeyPath is not null)
+            {
+                ledgerKey = LedgerKeyFile.Read(retain.LedgerKeyPath);
+            }
+            else if (defaultKeyRoot is not null)
+            {
+                ledgerKey = HostLedgerKeyStore.TryReadDefaultKey(defaultKeyRoot);
+                if (ledgerKey is not null)
+                {
+                    keySource = HostLedgerKeyStore.DefaultKeyPath(defaultKeyRoot);
+                }
+            }
+            else
+            {
+                ledgerKey = null;
+            }
         }
         catch (InvalidOperationException ex)
         {
@@ -73,11 +90,11 @@ public static class RetentionSweep
             output.WriteLine();
             output.WriteLine(ledgerKey is null
                 ? $"  The audit ledger at {dbPath} is keyed. Re-run with --ledger-key <file>."
-                : $"  The audit ledger at {dbPath} was not keyed by {retain.LedgerKeyPath}.");
+                : $"  The audit ledger at {dbPath} was not keyed by {keySource}.");
             return McpServerCommand.UsageExitCode;
         }
 
-        output.WriteLine(ledgerKey is null ? "  ledger     unkeyed" : $"  ledger     keyed by {retain.LedgerKeyPath}");
+        output.WriteLine(ledgerKey is null ? "  ledger     unkeyed" : $"  ledger     keyed by {keySource}");
 
         var policy = new RetentionPolicy();
         output.WriteLine();
@@ -89,7 +106,8 @@ public static class RetentionSweep
         output.WriteLine($"    audit detail           {Window(policy.AuditDetailRetention)}  (row kept, text erased)");
 
         var context = new SqliteStorageContext(dbPath);
-        var ledger = new SqliteChainedAuditLedger(context, ledgerKey);
+        string? markerPath = defaultKeyRoot is not null ? HostLedgerKeyStore.MarkerPathFor(defaultKeyRoot, dbPath) : null;
+        var ledger = new SqliteChainedAuditLedger(context, ledgerKey, markerPath);
         var service = new DataRetentionService(context, ledger);
 
         // Vacuum is skipped on a preview by SweepAsync, and asking for it here would misreport the

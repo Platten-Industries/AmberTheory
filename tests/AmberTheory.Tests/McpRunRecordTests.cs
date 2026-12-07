@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -52,6 +54,13 @@ public class McpRunRecordTests : IDisposable
     /// </summary>
     private sealed class ReportingLeasedExecutor : ILeasedExecutor
     {
+        private static readonly RSA GuestRsa = RSA.Create(2048);
+        private const string DefaultSignedOutcome = "ambertheory-lease-outcome-v1\nmission m1\nexit 0\n";
+        public static readonly string DefaultPublicKeyBase64 = Convert.ToBase64String(GuestRsa.ExportRSAPublicKey());
+        public static readonly string DefaultKeyId = Convert.ToHexString(SHA256.HashData(GuestRsa.ExportRSAPublicKey())).ToLowerInvariant();
+        public static readonly string DefaultSignatureBase64 = Convert.ToBase64String(
+            GuestRsa.SignData(Encoding.UTF8.GetBytes(DefaultSignedOutcome), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1));
+
         public LeaseSpec? LastLease { get; private set; }
         public IReadOnlyList<string>? LastArgv { get; private set; }
         public string? LastCommand { get; private set; }
@@ -70,10 +79,10 @@ public class McpRunRecordTests : IDisposable
             ViolationsReported: 2,
             ViolationsComplete: true,
             ViolationsDropped: 0,
-            SignedOutcome: "ambertheory-lease-outcome-v1\nmission m1\nexit 0\n",
-            OutcomeSignature: "c2lnbmF0dXJl",
-            OutcomeKeyId: "guest-ed25519-1",
-            OutcomePublicKey: "cHVibGlj");
+            SignedOutcome: DefaultSignedOutcome,
+            OutcomeSignature: DefaultSignatureBase64,
+            OutcomeKeyId: DefaultKeyId,
+            OutcomePublicKey: DefaultPublicKeyBase64);
 
         public int ExitCode { get; set; }
         public string StandardOutput { get; set; } = "6.6.87.2-microsoft-standard-WSL2\n";
@@ -367,7 +376,7 @@ public class McpRunRecordTests : IDisposable
 
         Assert.Equal(2ul, record.EnforcementState.KernelRefusals);
         Assert.True(record.EnforcementState.KernelRefusalEvidenceComplete);
-        Assert.Equal("guest-ed25519-1", record.EnforcementState.GuestOutcomeKeyId);
+        Assert.Equal(ReportingLeasedExecutor.DefaultKeyId, record.EnforcementState.GuestOutcomeKeyId);
         Assert.Equal("ambertheory-lease-outcome-v1\nmission m1\nexit 0\n", record.EnforcementState.GuestSignedOutcome);
 
         Assert.Equal("Completed", record.Outcome.ExecutionState);

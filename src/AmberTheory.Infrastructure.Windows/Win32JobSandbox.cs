@@ -33,6 +33,22 @@ public sealed class Win32JobSandbox : IJobSandbox
     /// </summary>
     private const uint MaxActiveProcesses = 32;
 
+    /// <summary>
+    /// UI isolation flags applied to every job via <c>JobObjectBasicUIRestrictions</c>. Prevents a
+    /// contained tool on the operator's interactive window station from reading or writing the
+    /// clipboard, sending window messages to outside handles, mutating display/system parameters,
+    /// sharing the global atom table, switching desktops or calling <c>ExitWindowsEx</c>.
+    /// </summary>
+    public const uint ContainmentUiRestrictions =
+        Win32Interop.JOB_OBJECT_UILIMIT_HANDLES |
+        Win32Interop.JOB_OBJECT_UILIMIT_READCLIPBOARD |
+        Win32Interop.JOB_OBJECT_UILIMIT_WRITECLIPBOARD |
+        Win32Interop.JOB_OBJECT_UILIMIT_SYSTEMPARAMETERS |
+        Win32Interop.JOB_OBJECT_UILIMIT_DISPLAYSETTINGS |
+        Win32Interop.JOB_OBJECT_UILIMIT_GLOBALATOMS |
+        Win32Interop.JOB_OBJECT_UILIMIT_DESKTOP |
+        Win32Interop.JOB_OBJECT_UILIMIT_EXITWINDOWS;
+
     private readonly SafeJobObjectHandle _jobHandle;
     private bool _disposed;
     public string JobName { get; }
@@ -76,6 +92,29 @@ public sealed class Win32JobSandbox : IJobSandbox
         finally
         {
             Marshal.FreeHGlobal(pLimits);
+        }
+
+        var uiRestrictions = new Win32Interop.JOBOBJECT_BASIC_UI_RESTRICTIONS
+        {
+            UIRestrictionsClass = ContainmentUiRestrictions
+        };
+        int uiLength = Marshal.SizeOf<Win32Interop.JOBOBJECT_BASIC_UI_RESTRICTIONS>();
+        IntPtr pUi = Marshal.AllocHGlobal(uiLength);
+        try
+        {
+            Marshal.StructureToPtr(uiRestrictions, pUi, false);
+            if (!Win32Interop.SetInformationJobObject(
+                _jobHandle,
+                Win32Interop.JobObjectInfoClass.JobObjectBasicUIRestrictions,
+                pUi,
+                (uint)uiLength))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to configure Job Object UI restrictions.");
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pUi);
         }
     }
 
@@ -243,7 +282,23 @@ public sealed class Win32JobSandbox : IJobSandbox
             Marshal.FreeHGlobal(pCpu);
         }
 
-        return new JobLimitsReadback(processMemory, jobMemory, cpuRatePercent, activeProcessLimit, killOnJobClose);
+        uint? uiRestrictions = null;
+        int uiLength = Marshal.SizeOf<Win32Interop.JOBOBJECT_BASIC_UI_RESTRICTIONS>();
+        IntPtr pUi = Marshal.AllocHGlobal(uiLength);
+        try
+        {
+            if (Win32Interop.QueryInformationJobObject(
+                    _jobHandle, Win32Interop.JobObjectInfoClass.JobObjectBasicUIRestrictions, pUi, (uint)uiLength, out _))
+            {
+                uiRestrictions = Marshal.PtrToStructure<Win32Interop.JOBOBJECT_BASIC_UI_RESTRICTIONS>(pUi).UIRestrictionsClass;
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pUi);
+        }
+
+        return new JobLimitsReadback(processMemory, jobMemory, cpuRatePercent, activeProcessLimit, killOnJobClose, uiRestrictions);
     }
 
     public bool? ContainsProcess(SafeProcessHandle process)

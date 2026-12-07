@@ -96,8 +96,13 @@ public sealed class RsaRunRecordSigner : IRunRecordSigner, IDisposable
 {
     private readonly RSA _rsa;
 
-    internal RsaRunRecordSigner(RSA rsa)
+    public RsaRunRecordSigner(RSA rsa)
     {
+        ArgumentNullException.ThrowIfNull(rsa);
+        if (rsa.KeySize < RunRecordKeyFile.MinimumKeyBits)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rsa), $"Run record RSA key must be at least {RunRecordKeyFile.MinimumKeyBits} bits.");
+        }
         _rsa = rsa;
         PublicKeyDer = rsa.ExportRSAPublicKey();
         KeyId = KeyIdOf(PublicKeyDer);

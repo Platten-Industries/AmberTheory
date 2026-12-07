@@ -85,8 +85,17 @@ public static class Program
         {
             // The approver is whoever runs the command: the logon session, as the server's own rows say it.
             string approver = (await new WindowsOperatorIdentityProvider("ambertheory-mcp-envelope").ResolveAsync()).ToLedgerIdentity();
-            return await EnvelopeCommand.RunAsync(envelope, Console.Out,
-                Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH") ?? AmberTheoryDataRoot.Layout.LedgerDatabase, approver);
+            return await EnvelopeCommand.RunAsync(
+                envelope,
+                Console.Out,
+                Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH") ?? AmberTheoryDataRoot.Layout.LedgerDatabase,
+                approver,
+                defaultKeyRoot: AmberTheoryDataRoot.Current.Root);
+        }
+
+        if (command is McpServerCommand.ProveLive proveLive)
+        {
+            return await ProveLiveCommand.RunAsync(proveLive, Console.Out, Console.Error);
         }
 
         if (command is McpServerCommand.Provision provision)
@@ -111,7 +120,7 @@ public static class Program
 
         if (command is McpServerCommand.Retain retain)
         {
-            return await RetentionSweep.RunAsync(retain, Console.Out);
+            return await RetentionSweep.RunAsync(retain, Console.Out, defaultKeyRoot: AmberTheoryDataRoot.Current.Root);
         }
 
         return await RunServerAsync((McpServerCommand.Serve)command);
@@ -146,13 +155,27 @@ public static class Program
 
         Console.Error.WriteLine($"ambertheory-mcp: data root {AmberTheoryDataRoot.Current}");
 
+        string dataRoot = AmberTheoryDataRoot.Current.Root;
         string dbPath = Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH")
             ?? AmberTheoryDataRoot.Layout.LedgerDatabase;
         byte[]? ledgerKey;
+        string? keyDescription = serve.LedgerKeyPath;
         SqliteChainedAuditLedger.ChainState chain;
         try
         {
-            ledgerKey = serve.LedgerKeyPath is null ? null : LedgerKeyFile.Read(serve.LedgerKeyPath);
+            if (serve.LedgerKeyPath is not null)
+            {
+                ledgerKey = LedgerKeyFile.Read(serve.LedgerKeyPath);
+            }
+            else if (managed is null)
+            {
+                ledgerKey = HostLedgerKeyStore.EnsureDefaultKey(dataRoot);
+                keyDescription = $"default host DPAPI key ({HostLedgerKeyStore.DefaultKeyPath(dataRoot)})";
+            }
+            else
+            {
+                ledgerKey = null;
+            }
             chain = await SqliteChainedAuditLedger.InspectAsync(dbPath, ledgerKey);
         }
         catch (InvalidOperationException ex)
@@ -167,13 +190,13 @@ public static class Program
         {
             Console.Error.WriteLine(ledgerKey is null
                 ? $"ambertheory-mcp: the audit ledger at {dbPath} is keyed; start the server with --ledger-key <file>."
-                : $"ambertheory-mcp: the audit ledger at {dbPath} was not keyed by {serve.LedgerKeyPath}.");
+                : $"ambertheory-mcp: the audit ledger at {dbPath} was not keyed by {keyDescription}.");
             return McpServerCommand.UsageExitCode;
         }
 
         Console.Error.WriteLine(ledgerKey is null
             ? "ambertheory-mcp: no --ledger-key given; the audit ledger chains unkeyed"
-            : $"ambertheory-mcp: the audit ledger is keyed by {serve.LedgerKeyPath}");
+            : $"ambertheory-mcp: the audit ledger is keyed by {keyDescription}");
         // The signing key for run record bundles, if the operator configured one. A bundle exported
         // without it says it is unsigned rather than implying otherwise.
         RsaRunRecordSigner? runRecordSigner = null;
@@ -206,10 +229,14 @@ public static class Program
             }
             Console.Error.WriteLine($"ambertheory-mcp: agent {agent.AgentId}, approved contract {agent.Sha256}; only declared tools are available");
         }
-        var auditLedger = new SqliteChainedAuditLedger(storageContext, ledgerKey);
+        string? markerPath = managed is null ? HostLedgerKeyStore.MarkerPathFor(dataRoot, dbPath) : null;
+        var auditLedger = new SqliteChainedAuditLedger(storageContext, ledgerKey, markerPath);
         var merkleEngine = new MerkleTreeEngine();
         var runRecords = new LeaseRunRecordAssembler(
-            auditLedger, merkleEngine, new ComplianceArchiveExporter(merkleEngine, runRecordSigner));
+            auditLedger,
+            merkleEngine,
+            new ComplianceArchiveExporter(merkleEngine, runRecordSigner),
+            runRecordSigner is null ? null : new LedgerCheckpointBuilder(auditLedger, merkleEngine, runRecordSigner));
         var revocationStore = new SqliteRevocationStore(storageContext);
         var revocationManager = new IncidentRevocationManager(auditLedger, revocationStore);
         var templateRegistry = new SqliteTemplateRegistry(storageContext);
@@ -249,8 +276,8 @@ public static class Program
         // lease compiled from the template by the compiler that used to be constructed and never called.
         var guest = managed is null ? null : new ManagedGuest(managed.Distribution);
         var guestToken = guest is null ? null : new WslAgentToken(guest.ReadTokenAsync);
-        var leasedExecutor = guest is null ? new WslLeasedExecutor()
-            : new WslLeasedExecutor("127.0.0.1", managed!.Port, guestToken!, guest.StartDaemonAsync, guest.HoldAwake);
+        var leasedExecutor = guest is null ? new WslLeasedExecutor(pinDataRoot: dataRoot)
+            : new WslLeasedExecutor("127.0.0.1", managed!.Port, guestToken!, guest.StartDaemonAsync, guest.HoldAwake, pinDataRoot: dataRoot);
         var policyCompiler = new TemplatePolicyCompiler();
         // The managed service owns its guest, so its health check reaches the daemon the way a lease does.
         var healthChecker = managed is null ? new WslSubstrateHealthChecker()
@@ -331,7 +358,11 @@ public static class Program
             revocationManager: revocationManager,
             // The host's own key, so verify_run_record can say a bundle was signed by THIS host and
             // not merely by a holder of the key the bundle carries with it.
-            recordVerifier: new RunRecordLedgerVerifier(auditLedger, merkleEngine, runRecordSigner),
+            recordVerifier: new RunRecordLedgerVerifier(
+                auditLedger,
+                merkleEngine,
+                runRecordSigner,
+                pinnedGuestOutcomeKeyId: GuestOutcomeKeyPinStore.TryRead(dataRoot)?.KeyId),
             credentialSanitizer: credSanitizer,
             dlpSanitizer: dlpSanitizer,
             agent: agent,

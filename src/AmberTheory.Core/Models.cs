@@ -537,10 +537,11 @@ public record JobLimitsReadback(
     long? JobMemoryLimitBytes,
     int? CpuRatePercent,
     uint? ActiveProcessLimit,
-    bool? KillOnJobClose)
+    bool? KillOnJobClose,
+    uint? UiRestrictions = null)
 {
     /// <summary>Nothing was read back: the sandbox cannot query its limits.</summary>
-    public static JobLimitsReadback Unavailable { get; } = new(null, null, null, null, null);
+    public static JobLimitsReadback Unavailable { get; } = new(null, null, null, null, null, null);
 }
 
 public record JobResourceMetrics(

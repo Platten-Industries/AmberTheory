@@ -77,24 +77,13 @@ public sealed class SqliteStorageContext
         var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
-        // Enable WAL mode and NORMAL synchronous for maximum concurrency and durability.
-        //
-        // secure_delete is a RETENTION prerequisite, not a performance setting: without it SQLite
-        // leaves deleted row bytes intact in free pages, so purged mission telemetry (event log
-        // dumps, local account enumerations, registry reads) stays recoverable from the .db file
-        // with a hex editor long after the retention job claims to have erased it. It is set per
-        // connection because a pragma applied only at init would not cover the pooled connections
-        // the retention sweep actually deletes through.
-        //
-        // foreign_keys constrains nothing yet: no table declares a foreign key. It stays on so the
-        // first REFERENCES anyone writes is enforced, where SQLite's default would ignore it. The
-        // audit ledger must never gain one: it records tool calls and brain sessions that have no
-        // Missions row, and a cascading delete would cut links out of the hash chain.
+        // Enable WAL mode and FULL synchronous so committed audit-ledger rows survive an OS crash or
+        // power loss rather than sitting un-fsynced in the WAL tail (H1.11).
         try
         {
             using var cmd = conn.CreateCommand();
             cmd.CommandText =
-                "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;";
+                "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON; PRAGMA secure_delete = ON;";
             cmd.ExecuteNonQuery();
         }
         catch

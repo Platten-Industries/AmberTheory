@@ -10,6 +10,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using AmberTheory.Core;
 using AmberTheory.Core.Enums;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
@@ -36,6 +37,13 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
 
     /// <summary>Revalidates an explicitly selected guest before each connection, even with a cached token.</summary>
     private readonly Func<CancellationToken, Task>? _validateGuest;
+
+    /// <summary>
+    /// Optional host data root whose <c>Vault\guest-outcome-key.pin.json</c> pins the guest daemon's
+    /// RSA outcome signing key across sessions (H1.9). When set, every signed EXIT frame is verified
+    /// cryptographically and checked against the pin even on unbound invocations.
+    /// </summary>
+    private readonly string? _pinDataRoot;
 
     /// <summary>
     /// Held for the whole of a lease, so WSL cannot stop the guest under it. WSL stops a distro about
@@ -81,12 +89,13 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
         int port = 50051,
         string authTokenPath = "/etc/ambertheory/agent.token",
         string? authToken = null,
-        Func<IDisposable>? holdGuestAwake = null)
+        Func<IDisposable>? holdGuestAwake = null,
+        string? pinDataRoot = null)
         // The shared default unless this caller named its own path or token, so one host reads the
         // secret once however many components talk to the daemon.
         : this(host, port, authTokenPath == WslAgentToken.DefaultPath && string.IsNullOrWhiteSpace(authToken)
             ? WslAgentToken.Default
-            : new WslAgentToken(authTokenPath, authToken), holdGuestAwake: holdGuestAwake)
+            : new WslAgentToken(authTokenPath, authToken), holdGuestAwake: holdGuestAwake, pinDataRoot: pinDataRoot)
     {
     }
 
@@ -109,7 +118,8 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
         WslAgentToken token,
         Func<CancellationToken, Task<int>>? startDaemon = null,
         Func<IDisposable>? holdGuestAwake = null,
-        Func<CancellationToken, Task>? validateGuest = null)
+        Func<CancellationToken, Task>? validateGuest = null,
+        string? pinDataRoot = null)
     {
         ArgumentNullException.ThrowIfNull(token);
         _host = host;
@@ -118,6 +128,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
         _startDaemon = startDaemon ?? StartInstalledServiceAsync;
         _holdGuestAwake = holdGuestAwake ?? GuestHold.Acquire;
         _validateGuest = validateGuest;
+        _pinDataRoot = pinDataRoot;
     }
 
     public Task<ProcessExecutionResult> ExecuteLeasedAsync(
@@ -462,6 +473,25 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                             string? outcomeSignature = Text("outcomeSignature");
                             string? outcomeKeyId = Text("outcomeKeyId");
                             string? outcomePublicKey = Text("outcomePublicKey");
+
+                            if (_pinDataRoot is not null
+                                && (signedOutcome is not null || outcomeSignature is not null || outcomePublicKey is not null))
+                            {
+                                if (string.IsNullOrEmpty(signedOutcome)
+                                    || string.IsNullOrEmpty(outcomeSignature)
+                                    || string.IsNullOrEmpty(outcomePublicKey))
+                                {
+                                    throw new InvalidOperationException("Guest EXIT frame carried a partial outcome signature.");
+                                }
+
+                                outcomeKeyId = GuestOutcomeKeyPinStore.VerifyAndEnforcePin(
+                                    _pinDataRoot,
+                                    signedOutcome,
+                                    outcomeSignature,
+                                    outcomePublicKey,
+                                    outcomeKeyId,
+                                    source: "wsl-lease-exit").KeyId;
+                            }
 
                             if (outcome is not null)
                             {

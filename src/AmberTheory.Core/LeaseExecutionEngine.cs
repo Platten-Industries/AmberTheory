@@ -447,6 +447,7 @@ public sealed class LeaseExecutionEngine : ILeaseExecutionEngine
             facts.KernelRefusals = leaseOutcome.ViolationsCounted;
             facts.KernelRefusalsReported = leaseOutcome.ViolationsReported;
             facts.KernelRefusalEvidenceComplete = leaseOutcome.ViolationsComplete;
+            facts.KernelRefusalsByHook = LeaseRunFacts.FormatViolationsByHook(leaseOutcome.ViolationsByHook);
             facts.GuestSignedOutcome = leaseOutcome.SignedOutcome;
             facts.GuestOutcomeSignature = leaseOutcome.OutcomeSignature;
             facts.GuestOutcomeKeyId = leaseOutcome.OutcomeKeyId;

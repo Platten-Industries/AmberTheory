@@ -216,13 +216,21 @@ public partial class App : Application
 
         // Infrastructure - Data & Audit & Semantic Memory & Merkle Compliance
         services.AddSingleton<SqliteStorageContext>();
-        // The console has no command line, so the operator's key file reaches it through this variable.
-        // A variable naming a file that will not do stops the start rather than chaining unkeyed.
-        services.AddSingleton<IAuditLedger>(sp => new SqliteChainedAuditLedger(
-            sp.GetRequiredService<SqliteStorageContext>(),
-            Environment.GetEnvironmentVariable(LedgerKeyFile.EnvironmentVariable) is { Length: > 0 } keyPath
+        // The console has no command line, so an explicit operator key file reaches it through
+        // AMBERTHEORY_LEDGER_KEY_FILE; when unset, HostLedgerKeyStore seals and loads a default
+        // per-user DPAPI HMAC key under Vault (H2) and records a keyed-since marker (H1.7).
+        services.AddSingleton<IAuditLedger>(sp =>
+        {
+            var ctx = sp.GetRequiredService<SqliteStorageContext>();
+            string dataRoot = AmberTheoryDataRoot.Current.Root;
+            byte[] key = Environment.GetEnvironmentVariable(LedgerKeyFile.EnvironmentVariable) is { Length: > 0 } keyPath
                 ? LedgerKeyFile.Read(keyPath)
-                : null));
+                : HostLedgerKeyStore.EnsureDefaultKey(dataRoot);
+            return new SqliteChainedAuditLedger(
+                ctx,
+                key,
+                keyedMarkerPath: HostLedgerKeyStore.MarkerPathFor(dataRoot, ctx.DatabasePath));
+        });
         services.AddSingleton<ITemplateRegistry, SqliteTemplateRegistry>();
         services.AddSingleton<IProjectTemplateRegistry, SqliteProjectTemplateRegistry>();
         services.AddSingleton<ISemanticMemoryIndex, SqliteSemanticMemoryIndex>();
@@ -235,12 +243,24 @@ public partial class App : Application
         // The operator's run record signing key, named the same way as the ledger key. Without it the
         // console still exports bundles; they say they are unsigned. A variable naming a file that
         // will not do stops the start rather than exporting something that cannot be attributed.
+        if (Environment.GetEnvironmentVariable(RunRecordKeyFile.EnvironmentVariable) is { Length: > 0 } signingKeyPath)
+        {
+            services.AddSingleton<IRunRecordSigner>(_ => RunRecordKeyFile.Load(signingKeyPath));
+        }
         services.AddSingleton<IComplianceArchiveExporter>(sp => new ComplianceArchiveExporter(
             sp.GetRequiredService<IMerkleProofEngine>(),
-            Environment.GetEnvironmentVariable(RunRecordKeyFile.EnvironmentVariable) is { Length: > 0 } signingKeyPath
-                ? RunRecordKeyFile.Load(signingKeyPath)
-                : null));
-        services.AddSingleton<ILeaseRunRecordAssembler, LeaseRunRecordAssembler>();
+            sp.GetService<IRunRecordSigner>()));
+        services.AddSingleton<ILeaseRunRecordAssembler>(sp =>
+        {
+            var ledger = sp.GetRequiredService<IAuditLedger>();
+            var merkle = sp.GetRequiredService<IMerkleProofEngine>();
+            var signer = sp.GetService<IRunRecordSigner>();
+            return new LeaseRunRecordAssembler(
+                ledger,
+                merkle,
+                sp.GetRequiredService<IComplianceArchiveExporter>(),
+                signer is null ? null : new LedgerCheckpointBuilder(ledger, merkle, signer));
+        });
 
         // Infrastructure - Identity & Zero-Trust Auth
         services.AddSingleton<ITokenValidator, JwtTokenValidator>();
@@ -258,7 +278,7 @@ public partial class App : Application
         var bundledGuest = managedBridge is null
             ? BundledWslGuest.BesideApp(AppContext.BaseDirectory, AmberTheoryDataRoot.Current.Root) : null;
         services.AddSingleton<ILeasedExecutor>(_ => managedBridge is not null
-            ? managedBridge : bundledGuest?.Executor ?? new WslLeasedExecutor());
+            ? managedBridge : bundledGuest?.Executor ?? new WslLeasedExecutor(pinDataRoot: AmberTheoryDataRoot.Current.Root));
         services.AddSingleton<ITemplatePolicyCompiler, TemplatePolicyCompiler>();
         // The lease selector is asked first. What it leaves to Windows is then asked of the socket
         // filter: a template that claims socket denial is launched under a token the filter is keyed

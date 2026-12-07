@@ -22,8 +22,26 @@ internal static partial class Win32Interop
     // failure this whole path exists to prevent.
     public const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
 
+    // PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY: attaches process image-load / exploit mitigations at spawn.
+    public static readonly IntPtr PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY = new(0x00020007);
+
     // PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES: attaches a SECURITY_CAPABILITIES to the child.
     public static readonly IntPtr PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES = new(0x00020009);
+
+    // Process Creation Mitigation Policy Flags (winbase.h)
+    public const ulong PROCESS_CREATION_MITIGATION_POLICY_IMAGE_LOAD_NO_REMOTE_ALWAYS_ON = 0x00000001UL << 52;
+    public const ulong PROCESS_CREATION_MITIGATION_POLICY_IMAGE_LOAD_NO_LOW_LABEL_ALWAYS_ON = 0x00000001UL << 56;
+    public const int ProcessImageLoadPolicy = 10; // PROCESS_MITIGATION_POLICY.ProcessImageLoadPolicy
+
+    // Job Object Basic UI Restriction Flags (winnt.h)
+    public const uint JOB_OBJECT_UILIMIT_HANDLES = 0x00000001;
+    public const uint JOB_OBJECT_UILIMIT_READCLIPBOARD = 0x00000002;
+    public const uint JOB_OBJECT_UILIMIT_WRITECLIPBOARD = 0x00000004;
+    public const uint JOB_OBJECT_UILIMIT_SYSTEMPARAMETERS = 0x00000008;
+    public const uint JOB_OBJECT_UILIMIT_DISPLAYSETTINGS = 0x00000010;
+    public const uint JOB_OBJECT_UILIMIT_GLOBALATOMS = 0x00000020;
+    public const uint JOB_OBJECT_UILIMIT_DESKTOP = 0x00000040;
+    public const uint JOB_OBJECT_UILIMIT_EXITWINDOWS = 0x00000080;
 
     // Job Object Limit Flags
     public const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000;
@@ -153,6 +171,21 @@ internal static partial class Win32Interop
     {
         public uint ControlFlags;
         public uint CpuRate;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct JOBOBJECT_BASIC_UI_RESTRICTIONS
+    {
+        public uint UIRestrictionsClass;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PROCESS_MITIGATION_IMAGE_LOAD_POLICY
+    {
+        public uint Flags;
+
+        public readonly bool NoRemoteImages => (Flags & 0x1u) != 0;
+        public readonly bool NoLowMandatoryLabelImages => (Flags & 0x2u) != 0;
     }
 
     // Blittable by construction. The three reserved LPWSTR fields are raw pointers rather than
@@ -371,6 +404,14 @@ internal static partial class Win32Interop
         SafeProcessHandle ProcessHandle,
         SafeJobObjectHandle JobHandle,
         [MarshalAs(UnmanagedType.Bool)] out bool Result);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetProcessMitigationPolicy(
+        IntPtr hProcess,
+        int MitigationPolicy,
+        out PROCESS_MITIGATION_IMAGE_LOAD_POLICY lpBuffer,
+        nuint dwLength);
 
     // --- AppContainer network isolation -------------------------------------------------------
     // A job object clamps CPU, memory and PIDs but has no concept of a socket. An AppContainer does:

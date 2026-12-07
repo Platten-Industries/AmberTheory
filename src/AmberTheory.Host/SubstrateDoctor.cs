@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AmberTheory.Core;
+using AmberTheory.Infrastructure.Data;
 using AmberTheory.Infrastructure.Data.Audit;
 using AmberTheory.Infrastructure.Data.Compliance;
 using AmberTheory.Infrastructure.Data.Catalog;
@@ -33,7 +34,8 @@ public static class SubstrateDoctor
         WslSubstrateHealthChecker? health = null,
         string? defaultWorkspace = null,
         string? ledgerPath = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? defaultKeyRoot = null)
     {
         ArgumentNullException.ThrowIfNull(doctor);
         ArgumentNullException.ThrowIfNull(output);
@@ -65,7 +67,9 @@ public static class SubstrateDoctor
             $"{census.NetworkDenied} of {census.Templates} catalog templates run network-denied; "
             + $"{census.Unconfined} keep a network stack ({census.NeedsNetwork} needs it, "
             + $"{census.LocalSubsystems} would lose WMI, the Event Log, Defender or the SCM inside the container)");
-        var (ledgerMark, ledgerDetail) = await LedgerLineAsync(ledgerPath ?? LedgerPath(), doctor.LedgerKeyPath, ct);
+        string? effectiveDefaultKeyRoot = defaultKeyRoot ?? (ledgerPath is null ? AmberTheoryDataRoot.Current.Root : null);
+        var (ledgerMark, ledgerDetail) = await LedgerLineAsync(
+            ledgerPath ?? LedgerPath(), doctor.LedgerKeyPath, effectiveDefaultKeyRoot, ct);
         Line(output, ledgerMark, "audit ledger", ledgerDetail);
         var (signingMark, signingDetail) = RunRecordKeyLine(doctor.RunRecordKeyPath);
         Line(output, signingMark, "run records", signingDetail);
@@ -130,6 +134,14 @@ public static class SubstrateDoctor
                     : status.CeilingPolicy
                         ? "the guest bounds every lease from /etc/ambertheory/policy.json, whoever holds the token"
                         : $"none in the guest, so the token alone authorizes what a lease may name. {doctor.CeilingRemedy}");
+
+            string pinRoot = defaultKeyRoot ?? AmberTheoryDataRoot.Current.Root;
+            if (GuestOutcomeKeyPinStore.TryRead(pinRoot) is { } guestPin)
+            {
+                string shortKey = guestPin.KeyId.Length > 16 ? guestPin.KeyId[..16] + "..." : guestPin.KeyId;
+                Line(output, "ok", "outcome key pin",
+                    $"pinned to guest RSA key {shortKey} (pinned {guestPin.PinnedAtUtc:u})");
+            }
         }
 
         output.WriteLine();
@@ -192,13 +204,31 @@ public static class SubstrateDoctor
     /// Keyed or not is a property of the chain already written, so it is read from the file - without
     /// creating it - rather than inferred from the options this run was given.
     /// </summary>
-    private static async Task<(string Mark, string Detail)> LedgerLineAsync(string path, string? keyPath, CancellationToken ct)
+    private static async Task<(string Mark, string Detail)> LedgerLineAsync(
+        string path,
+        string? keyPath,
+        string? defaultKeyRoot,
+        CancellationToken ct)
     {
         byte[]? key;
+        string? keyDescription = keyPath;
         SqliteChainedAuditLedger.ChainState chain;
         try
         {
-            key = keyPath is null ? null : LedgerKeyFile.Read(keyPath);
+            if (keyPath is not null)
+            {
+                key = LedgerKeyFile.Read(keyPath);
+            }
+            else if (defaultKeyRoot is not null && HostLedgerKeyStore.TryReadDefaultKey(defaultKeyRoot) is { } dpapiKey)
+            {
+                key = dpapiKey;
+                keyDescription = $"default DPAPI vault key ({HostLedgerKeyStore.DefaultKeyPath(defaultKeyRoot)})";
+            }
+            else
+            {
+                key = null;
+            }
+
             chain = await SqliteChainedAuditLedger.InspectAsync(path, key, ct);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or System.Data.Common.DbException)
@@ -211,14 +241,19 @@ public static class SubstrateDoctor
             return (key, chain.KeyMatches) switch
             {
                 (null, _) => ("FAIL", $"{path} - keyed, and no key file was given, so the server would refuse to start"),
-                (_, true) => ("ok", $"{path} - keyed by {keyPath}: no entry can be rewritten unnoticed without that key, and a saved audit anchor catches deleted newest entries"),
-                _ => ("FAIL", $"{path} - keyed, but not by {keyPath}, so the server would refuse to start"),
+                (_, true) => ("ok", $"{path} - keyed by {keyDescription}: no entry can be rewritten unnoticed without that key, and a saved audit anchor catches deleted newest entries"),
+                _ => ("FAIL", $"{path} - keyed, but not by {keyDescription}, so the server would refuse to start"),
             };
+        }
+
+        if (key is null && defaultKeyRoot is not null && !chain.Exists)
+        {
+            return ("ok", $"{path} - not created yet; first host start seals a default DPAPI ledger key under {HostLedgerKeyStore.DefaultKeyPath(defaultKeyRoot)}");
         }
 
         return key is null
             ? ("--", $"{path} - hash-chained and UNKEYED, so a rewrite by this user is undetectable; --ledger-key keys it")
-            : ("ok", $"{path} - {(chain.Exists ? "unkeyed so far; its next entry keys it" : "not created yet; its first entry will be keyed")}, by {keyPath}");
+            : ("ok", $"{path} - {(chain.Exists ? "unkeyed so far; its next entry keys it" : "not created yet; its first entry will be keyed")}, by {keyDescription}");
     }
 
     /// <summary>

@@ -576,7 +576,9 @@ public enum KernelViolationHook
     // a library written into the working directory or /tmp, or a memfd. The detail word is the
     // file's inode. Memory no file backs is not judged, so a JIT is not refused here.
     MapExecutable = 19,  // mmap_file: asked for with PROT_EXEC
-    MakeExecutable = 20  // file_mprotect: asked of a mapping that already exists
+    MakeExecutable = 20, // file_mprotect: asked of a mapping that already exists
+    // Input pushed into a terminal via ioctl (TIOCSTI / TIOCLINUX) by either file_ioctl or file_ioctl_compat.
+    TerminalIoctl = 21   // file_ioctl / file_ioctl_compat
 }
 
 public record LeaseViolationEvent(

@@ -9,8 +9,10 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using AmberTheory.Core;
 using AmberTheory.Core.Interfaces;
 using AmberTheory.Core.Models;
+using AmberTheory.Infrastructure.Data.Audit;
 
 namespace AmberTheory.Infrastructure.Data.Compliance;
 
@@ -56,6 +58,7 @@ public sealed class RunRecordLedgerVerifier
     private readonly IAuditLedger _ledger;
     private readonly IMerkleProofEngine _merkle;
     private readonly IRunRecordSigner? _hostSigner;
+    private readonly string? _pinnedGuestOutcomeKeyId;
 
     /// <param name="hostSigner">
     /// This host's own run record key, when it has one. A bundle carries the public key its signature
@@ -63,11 +66,19 @@ public sealed class RunRecordLedgerVerifier
     /// files - it cannot say whose. Comparing that key with the host's own is what turns it into a
     /// statement about this host: the key the signature verified under, not the id the bundle gives.
     /// </param>
-    public RunRecordLedgerVerifier(IAuditLedger ledger, IMerkleProofEngine merkle, IRunRecordSigner? hostSigner = null)
+    /// <param name="pinnedGuestOutcomeKeyId">
+    /// Optional SHA-256 fingerprint of the guest daemon's pinned RSA outcome public key (H1.9).
+    /// </param>
+    public RunRecordLedgerVerifier(
+        IAuditLedger ledger,
+        IMerkleProofEngine merkle,
+        IRunRecordSigner? hostSigner = null,
+        string? pinnedGuestOutcomeKeyId = null)
     {
         _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
         _merkle = merkle ?? throw new ArgumentNullException(nameof(merkle));
         _hostSigner = hostSigner;
+        _pinnedGuestOutcomeKeyId = pinnedGuestOutcomeKeyId;
     }
 
     public async Task<LedgerAgreementResult> VerifyAsync(string bundlePath, CancellationToken ct = default)
@@ -140,6 +151,19 @@ public sealed class RunRecordLedgerVerifier
 
         checks.Add(CheckSignature(files, record.LeaseId));
         checks.Add(CheckMerkleRoot(record, entries));
+        checks.Add(CheckEntryDetailsCommitments(entries));
+
+        if (files.ContainsKey("checkpoint.json") || files.ContainsKey("chain_inclusion.json"))
+        {
+            checks.Add(CheckBundledChainInclusion(files, entries));
+        }
+
+        if (!string.IsNullOrEmpty(record.EnforcementState.GuestSignedOutcome)
+            || !string.IsNullOrEmpty(record.EnforcementState.GuestOutcomeSignature)
+            || !string.IsNullOrEmpty(record.EnforcementState.GuestOutcomePublicKey))
+        {
+            checks.Add(CheckGuestOutcomeSignature(record.EnforcementState));
+        }
 
         // From here on, the host. Everything above would have passed inside the bundle too.
         bool ledgerVerifies = await _ledger.VerifyLedgerIntegrityAsync(ct);
@@ -149,7 +173,8 @@ public sealed class RunRecordLedgerVerifier
                 : "The host's LEDGER does not verify. Nothing can be established against it, including this bundle - the disagreement may be the ledger's, not the bundle's."));
 
         var live = await _ledger.ReadAnchorAsync(record.LeaseId, ct);
-        checks.AddRange(CompareWithLedger(anchor, live, entries));
+        var liveEntries = await _ledger.GetAuditLogsAsync(record.LeaseId, int.MaxValue, ct);
+        checks.AddRange(CompareWithLedger(anchor, live, entries, liveEntries));
 
         return Result(bundlePath, record.LeaseId, checks);
     }
@@ -166,7 +191,8 @@ public sealed class RunRecordLedgerVerifier
     private static IEnumerable<LedgerAgreementCheck> CompareWithLedger(
         LedgerAnchor? anchor,
         LedgerAnchor? live,
-        IReadOnlyList<AuditLogEntry> bundleEntries)
+        IReadOnlyList<AuditLogEntry> bundleEntries,
+        IReadOnlyList<AuditLogEntry> liveEntries)
     {
         if (anchor is null)
         {
@@ -278,6 +304,22 @@ public sealed class RunRecordLedgerVerifier
                 ? $"The anchor lists the same {anchor.LeaseEntries.Count} rows the ledger holds."
                 : $"The anchor lists {anchor.LeaseEntries.Count} rows for this mission; the ledger holds {live.LeaseEntries.Count}. " +
                   "Either the ledger changed since the export, or the anchor never described it.");
+
+        if (liveEntries.Count > 0)
+        {
+            var liveRowById = liveEntries.ToDictionary(e => e.Id);
+            var commitmentMismatches = bundleEntries
+                .Where(e => liveRowById.TryGetValue(e.Id, out var l)
+                    && l.DetailsCommitment is not null
+                    && !string.Equals(l.DetailsCommitment, e.DetailsCommitment, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (commitmentMismatches.Count > 0)
+            {
+                yield return new("details-commitments-match-ledger", false,
+                    "The bundle's DetailsCommitment disagrees with the host ledger for " +
+                    string.Join(", ", commitmentMismatches.Take(10).Select(e => $"row {e.Id} ({e.Action})")) + ".");
+            }
+        }
     }
 
     /// <summary>
@@ -415,6 +457,123 @@ public sealed class RunRecordLedgerVerifier
             matches
                 ? $"The {entries.Count} entries rebuild the root the record names."
                 : $"The entries rebuild {Short(rebuilt)}; the record names {Short(claimed)}.");
+    }
+
+    private static LedgerAgreementCheck CheckEntryDetailsCommitments(IReadOnlyList<AuditLogEntry> entries)
+    {
+        foreach (var entry in entries)
+        {
+            if (entry.DetailsCommitment is not null && entry.DetailsSalt is not null)
+            {
+                string actual = SqliteChainedAuditLedger.ComputeDetailsCommitment(entry.DetailsSalt, entry.Details);
+                if (!string.Equals(actual, entry.DetailsCommitment, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new("entry-details-commitments", false,
+                        $"Row {entry.Id} ({entry.Action}) Details text does not match its salted DetailsCommitment.");
+                }
+            }
+            else if (entry.HashVersion is SqliteChainedAuditLedger.UnkeyedVersion or SqliteChainedAuditLedger.KeyedVersion
+                     && entry.DetailsCommitment is null)
+            {
+                return new("entry-details-commitments", false,
+                    $"Row {entry.Id} ({entry.Action}) is hash version {entry.HashVersion} without a DetailsCommitment.");
+            }
+
+            if (entry.HashVersion == SqliteChainedAuditLedger.PlaintextVersion)
+            {
+                string expected = SqliteChainedAuditLedger.ComputeEntryHash(
+                    entry.PreviousHash,
+                    entry.TimestampUtc.ToString("O", CultureInfo.InvariantCulture),
+                    entry.LeaseId.ToString("D"),
+                    entry.TemplateId,
+                    entry.Action,
+                    entry.Details,
+                    entry.OperatorIdentity);
+                if (!string.Equals(expected, entry.EntryHash, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new("entry-details-commitments", false,
+                        $"Row {entry.Id} ({entry.Action}) plaintext Details do not recompute its EntryHash.");
+                }
+            }
+            else if (entry.HashVersion == SqliteChainedAuditLedger.UnkeyedVersion && entry.DetailsCommitment is not null)
+            {
+                string expected = SqliteChainedAuditLedger.ComputeEntryHashV2(
+                    entry.PreviousHash,
+                    entry.TimestampUtc.ToString("O", CultureInfo.InvariantCulture),
+                    entry.LeaseId.ToString("D"),
+                    entry.TemplateId,
+                    entry.Action,
+                    entry.DetailsCommitment,
+                    entry.OperatorIdentity);
+                if (!string.Equals(expected, entry.EntryHash, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new("entry-details-commitments", false,
+                        $"Row {entry.Id} ({entry.Action}) DetailsCommitment does not recompute its unkeyed EntryHash.");
+                }
+            }
+        }
+
+        return new("entry-details-commitments", true,
+            $"Every non-redacted entry's Details payload matches its salted commitment across {entries.Count} row(s).");
+    }
+
+    private static LedgerAgreementCheck CheckBundledChainInclusion(
+        IReadOnlyDictionary<string, byte[]> files,
+        IReadOnlyList<AuditLogEntry> entries)
+    {
+        try
+        {
+            var checkpoint = files.ContainsKey("checkpoint.json")
+                ? Read<SignedLedgerCheckpoint>(files, "checkpoint.json")
+                : null;
+            var proofs = files.ContainsKey("chain_inclusion.json")
+                ? Read<List<MerkleProof>>(files, "chain_inclusion.json")
+                : null;
+            var consistency = files.ContainsKey("chain_consistency.json")
+                ? Read<LedgerConsistency>(files, "chain_consistency.json")
+                : null;
+            var inclusion = ChainInclusionCheck.Verify(checkpoint, proofs, entries, consistency);
+            return new("chain-inclusion", inclusion.Holds, inclusion.Verdict);
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException)
+        {
+            return new("chain-inclusion", false, $"Bundled chain inclusion proof could not be read: {ex.Message}");
+        }
+    }
+
+    private LedgerAgreementCheck CheckGuestOutcomeSignature(EnforcementStateEvidence state)
+    {
+        if (string.IsNullOrEmpty(state.GuestSignedOutcome)
+            || string.IsNullOrEmpty(state.GuestOutcomeSignature)
+            || string.IsNullOrEmpty(state.GuestOutcomePublicKey))
+        {
+            return new("guest-outcome-signature", false,
+                "The record carries a partial guest outcome signature (text, signature, or public key is missing).");
+        }
+
+        if (!GuestOutcomeKeyPinStore.VerifySignature(
+                state.GuestSignedOutcome,
+                state.GuestOutcomeSignature,
+                state.GuestOutcomePublicKey,
+                state.GuestOutcomeKeyId,
+                out string verifiedKeyId,
+                out string? failureReason)
+            || string.IsNullOrEmpty(verifiedKeyId))
+        {
+            return new("guest-outcome-signature", false, failureReason ?? "Guest outcome signature verification failed.");
+        }
+
+        if (_pinnedGuestOutcomeKeyId is not null
+            && !string.Equals(verifiedKeyId, _pinnedGuestOutcomeKeyId, StringComparison.OrdinalIgnoreCase))
+        {
+            return new("guest-outcome-signature", false,
+                $"Guest outcome was signed by key {Short(verifiedKeyId)}, which does not match this host's pinned guest key {Short(_pinnedGuestOutcomeKeyId)}.");
+        }
+
+        return new("guest-outcome-signature", true,
+            _pinnedGuestOutcomeKeyId is not null
+                ? $"Guest outcome RSA signature verified against pinned guest key {Short(verifiedKeyId)}."
+                : $"Guest outcome RSA signature verified under key {Short(verifiedKeyId)}.");
     }
 
     private static Dictionary<string, byte[]> ReadBundle(Stream bundle)

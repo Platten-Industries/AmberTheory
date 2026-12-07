@@ -32,6 +32,7 @@ public abstract record McpServerCommand
                ambertheory-mcp envelope --withdraw <task-class> [--ledger-key <file>]
                ambertheory-mcp a2a --configuration <approved-a2a.json>
                ambertheory-mcp doctor [--workspace <dir>] [--egress <a.b.c.d:port,...>] [--ledger-key <file>] [--run-record-key <file>]
+               ambertheory-mcp prove-live [--output <dir>] [--ledger-key <file>] [--run-record-key <file>]
                ambertheory-mcp provision [--apply] [--egress <a.b.c.d:port,...>]
                ambertheory-mcp unmount [--apply] [--manifest <file>]
                ambertheory-mcp new-run-record-key <file>
@@ -48,6 +49,12 @@ public abstract record McpServerCommand
                               BPF-LSM, the daemon and its token - and exit. Exits 0 only
                               when a lease would reach the kernel. Serves nothing, and
                               creates nothing.
+          prove-live          Execute one live 4-vector Ring-0 breach attempt inside an
+                              enforcing Linux BPF-LSM lease (protected file read, unleased
+                              binary exec, rogue native .so load, and unauthorized TCP
+                              egress), seal a keyed HMAC audit ledger and signed run-record
+                              bundle, verify the receipt end-to-end, and exit 0 only when
+                              every attack was refused in the kernel.
           provision           Do what doctor reports missing: build and install the lease
                               daemon in the guest and start it under systemd, so it is there
                               after a restart. Reports only, until --apply.
@@ -171,6 +178,11 @@ public abstract record McpServerCommand
         if (args.Count > 0 && args[0] == "envelope")
         {
             return ParseEnvelope(args.Skip(1).ToArray());
+        }
+
+        if (args.Count > 0 && args[0] == "prove-live")
+        {
+            return ParseProveLive(args.Skip(1).ToArray());
         }
 
         var given = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -474,7 +486,7 @@ public abstract record McpServerCommand
                 : envelope with { LedgerKeyPath = keyFull };
         }
 
-        if (command is not (Serve { LedgerKeyPath: null } or Doctor { LedgerKeyPath: null }))
+        if (command is not (Serve { LedgerKeyPath: null } or Doctor { LedgerKeyPath: null } or ProveLive { LedgerKeyPath: null }))
         {
             return command;
         }
@@ -490,7 +502,13 @@ public abstract record McpServerCommand
             return error;
         }
 
-        return command is Serve serve ? serve with { LedgerKeyPath = full } : ((Doctor)command) with { LedgerKeyPath = full };
+        return command switch
+        {
+            Serve serve => serve with { LedgerKeyPath = full },
+            Doctor doc => doc with { LedgerKeyPath = full },
+            ProveLive prove => prove with { LedgerKeyPath = full },
+            _ => command,
+        };
     }
 
     /// <summary>The same for the run record signing key, from <see cref="RunRecordKeyFile.EnvironmentVariable"/>.</summary>
@@ -498,7 +516,7 @@ public abstract record McpServerCommand
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(environment);
-        if (command is not (Serve { RunRecordKeyPath: null } or Doctor { RunRecordKeyPath: null }))
+        if (command is not (Serve { RunRecordKeyPath: null } or Doctor { RunRecordKeyPath: null } or ProveLive { RunRecordKeyPath: null }))
         {
             return command;
         }
@@ -514,7 +532,13 @@ public abstract record McpServerCommand
             return error;
         }
 
-        return command is Serve serve ? serve with { RunRecordKeyPath = full } : ((Doctor)command) with { RunRecordKeyPath = full };
+        return command switch
+        {
+            Serve serve => serve with { RunRecordKeyPath = full },
+            Doctor doc => doc with { RunRecordKeyPath = full },
+            ProveLive prove => prove with { RunRecordKeyPath = full },
+            _ => command,
+        };
     }
 
     /// <summary>A key file that will not do stops the server before it starts, like a missing workspace.</summary>
@@ -635,6 +659,80 @@ public abstract record McpServerCommand
     /// nothing to restore afterwards and no undo to write. An unqualified invocation reports what the
     /// sweep would take, counted by the sweep's own predicates.
     /// </summary>
+    private static McpServerCommand ParseProveLive(IReadOnlyList<string> rest)
+    {
+        var given = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int i = 0; i < rest.Count; i++)
+        {
+            string arg = rest[i];
+            int equals = arg.IndexOf('=');
+            string option = equals < 0 ? arg : arg[..equals];
+            if (option is not ("--output" or "--ledger-key" or "--run-record-key"))
+            {
+                return arg.StartsWith('-')
+                    ? new UsageError($"unknown option '{arg}' for `prove-live`.")
+                    : new UsageError($"unexpected argument '{arg}' for `prove-live`.");
+            }
+
+            string? value = equals >= 0
+                ? arg[(equals + 1)..]
+                : (i + 1 < rest.Count && !rest[i + 1].StartsWith('-') ? rest[++i] : null);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return new UsageError(option switch
+                {
+                    "--output" => "--output needs a directory path.",
+                    "--ledger-key" => "--ledger-key needs the key file's path.",
+                    _ => "--run-record-key needs the key file's path.",
+                });
+            }
+
+            if (!given.TryAdd(option, value))
+            {
+                return new UsageError($"{option} was given more than once.");
+            }
+        }
+
+        string? outputDir = null;
+        if (given.TryGetValue("--output", out string? rawOut))
+        {
+            try
+            {
+                outputDir = Path.GetFullPath(rawOut);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                return new UsageError($"--output '{rawOut}' is not a usable path: {ex.Message}");
+            }
+
+            if (File.Exists(outputDir))
+            {
+                return new UsageError($"--output '{outputDir}' is an existing file, not a directory.");
+            }
+        }
+
+        string? ledgerKey = null;
+        if (given.TryGetValue("--ledger-key", out string? keyPath)
+            && CheckKeyFile(keyPath, "--ledger-key", LedgerKeyFile.Problem, out ledgerKey) is UsageError keyError)
+        {
+            return keyError;
+        }
+
+        string? runRecordKey = null;
+        if (given.TryGetValue("--run-record-key", out string? signingPath)
+            && CheckKeyFile(signingPath, "--run-record-key", RunRecordKeyFile.Problem, out runRecordKey) is UsageError signingError)
+        {
+            return signingError;
+        }
+
+        return new ProveLive(outputDir, ledgerKey, runRecordKey);
+    }
+
+    public sealed record ProveLive(
+        string? OutputDirectory = null,
+        string? LedgerKeyPath = null,
+        string? RunRecordKeyPath = null) : McpServerCommand;
+
     public sealed record Retain(bool Apply, string? LedgerKeyPath = null) : McpServerCommand;
 
     public sealed record ShowHelp : McpServerCommand;

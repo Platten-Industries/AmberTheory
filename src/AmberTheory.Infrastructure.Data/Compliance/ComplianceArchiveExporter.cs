@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -269,6 +270,13 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
         sb.AppendLine($"- **Limits the kernel held:** `{(limits is null ? NotRecorded : LimitsText(limits))}`");
         sb.AppendLine($"- **Controls read back:** `{Shown(enforcement.AttachedControls, "none")}`");
         sb.AppendLine($"- **Admission:** `{enforcement.AdmissionVerdict}`");
+        if (enforcement.KernelRefusalsByHook is { Count: > 0 } byHook)
+        {
+            string hookSummary = string.Join(", ", byHook
+                .OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .Select(kv => $"{kv.Key}={kv.Value.ToString(CultureInfo.InvariantCulture)}"));
+            sb.AppendLine($"- **Kernel refusals by hook:** `{hookSummary}`");
+        }
         sb.AppendLine();
         sb.AppendLine("## 4. Outcome");
         sb.AppendLine($"- **Execution state:** `{outcome.ExecutionState}`");
@@ -339,7 +347,8 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
     private static string LimitsText(JobLimitsReadback limits) =>
         $"memory {Megabytes(limits.JobMemoryLimitBytes)} per job and {Megabytes(limits.ProcessMemoryLimitBytes)} per process, " +
         $"CPU {(limits.CpuRatePercent is { } cpu ? $"{cpu}%" : "uncapped")}, " +
-        $"{Shown(limits.ActiveProcessLimit)} processes at most, kill on close {Shown(limits.KillOnJobClose)}";
+        $"{Shown(limits.ActiveProcessLimit)} processes at most, kill on close {Shown(limits.KillOnJobClose)}" +
+        (limits.UiRestrictions is { } ui && ui != 0 ? $", UI restrictions 0x{ui:x2}" : string.Empty);
 
     private static string Megabytes(long? bytes) => bytes is { } b ? $"{b / (1024 * 1024)} MB" : "uncapped";
 
@@ -574,6 +583,24 @@ def main():
 
     if not entries or not root:
         fail('There are no entries to verify.')
+    for entry in entries:
+        entry_id = entry['Id']
+        version = entry.get('HashVersion') or 0
+        commitment = entry.get('DetailsCommitment')
+        salt = entry.get('DetailsSalt')
+        details = entry.get('Details') or ''
+        if commitment and salt:
+            if sha256_hex(f'{salt}|{details}') != commitment.lower():
+                fail(f'Entry {entry_id} Details text does not match its salted DetailsCommitment.')
+        mission_field = entry.get('MissionId') or entry.get('LeaseId') or ''
+        if version == 1:
+            expected_hash = sha256_hex(f""{entry['PreviousHash']}|{entry['TimestampUtc']}|{mission_field}|{entry['TemplateId']}|{entry['Action']}|{details}|{entry['OperatorIdentity']}"")
+            if expected_hash != (entry['EntryHash'] or '').lower():
+                fail(f'Entry {entry_id} plaintext Details do not recompute its EntryHash.')
+        elif version == 2 and commitment:
+            expected_hash = sha256_hex(f""{entry['PreviousHash']}|{entry['TimestampUtc']}|{mission_field}|{entry['TemplateId']}|{entry['Action']}|{commitment}|{entry['OperatorIdentity']}"")
+            if expected_hash != (entry['EntryHash'] or '').lower():
+                fail(f'Entry {entry_id} DetailsCommitment does not recompute its unkeyed EntryHash.')
     leaves = {entry['Id']: leaf_hash(entry) for entry in entries}
     if len(leaves) != len(entries):
         fail('audit_chain.json lists an entry id twice.')
@@ -786,6 +813,33 @@ $entries = @((Read-Evidence 'audit_chain.json') | Where-Object { $null -ne $_ })
 $proofs = @((Read-Evidence 'merkle_proofs.json') | Where-Object { $null -ne $_ })
 
 if ($entries.Count -eq 0 -or [string]::IsNullOrEmpty($root)) { Stop-Verification 'There are no entries to verify.' }
+
+foreach ($entry in $entries) {
+    $id = [string]$entry.Id
+    $version = if ($null -ne $entry.HashVersion) { [int]$entry.HashVersion } else { 0 }
+    $commitment = [string]$entry.DetailsCommitment
+    $salt = [string]$entry.DetailsSalt
+    $details = [string]$entry.Details
+    if ((-not [string]::IsNullOrEmpty($commitment)) -and (-not [string]::IsNullOrEmpty($salt))) {
+        $actualCommitment = Get-Sha256Hex ""$salt|$details""
+        if ($actualCommitment -ne $commitment.ToLowerInvariant()) {
+            Stop-Verification ""Entry $id Details text does not match its salted DetailsCommitment.""
+        }
+    }
+    $entryMission = if ($null -ne $entry.MissionId) { [string]$entry.MissionId } else { [string]$entry.LeaseId }
+    $tsText = Get-RoundTripText $entry.TimestampUtc
+    if ($version -eq 1) {
+        $expectedHash = Get-Sha256Hex ""$($entry.PreviousHash)|$tsText|$entryMission|$($entry.TemplateId)|$($entry.Action)|$details|$($entry.OperatorIdentity)""
+        if ($expectedHash -ne ([string]$entry.EntryHash).ToLowerInvariant()) {
+            Stop-Verification ""Entry $id plaintext Details do not recompute its EntryHash.""
+        }
+    } elseif ($version -eq 2 -and (-not [string]::IsNullOrEmpty($commitment))) {
+        $expectedHash = Get-Sha256Hex ""$($entry.PreviousHash)|$tsText|$entryMission|$($entry.TemplateId)|$($entry.Action)|$commitment|$($entry.OperatorIdentity)""
+        if ($expectedHash -ne ([string]$entry.EntryHash).ToLowerInvariant()) {
+            Stop-Verification ""Entry $id DetailsCommitment does not recompute its unkeyed EntryHash.""
+        }
+    }
+}
 
 $leaves = @{}
 foreach ($entry in $entries) {

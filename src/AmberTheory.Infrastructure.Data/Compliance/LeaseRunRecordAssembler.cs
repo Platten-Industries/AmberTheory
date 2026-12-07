@@ -153,7 +153,8 @@ public sealed class LeaseRunRecordAssembler : ILeaseRunRecordAssembler
             GuestSignedOutcome: facts.GuestSignedOutcome,
             GuestOutcomeSignature: facts.GuestOutcomeSignature,
             GuestOutcomeKeyId: facts.GuestOutcomeKeyId,
-            GuestOutcomePublicKey: facts.GuestOutcomePublicKey);
+            GuestOutcomePublicKey: facts.GuestOutcomePublicKey,
+            KernelRefusalsByHook: facts.KernelRefusalsByHook);
 
         var outcome = new OutcomeEvidence(
             ExecutionState: facts.ExecutionState,
