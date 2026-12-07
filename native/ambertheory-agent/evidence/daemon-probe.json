@@ -1,20 +1,20 @@
 {
   "schema": 4,
-  "bpf_source_sha256": "9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+  "bpf_source_sha256": "742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15",
   "kernel_release": "6.18.33.2-microsoft-standard-WSL2",
   "guest_os": "Ubuntu 26.04.1 LTS",
-  "daemon_binary_sha256": "f44a887462e6592536b7344da057e331cff28184e97909906a39af1d58d30c66",
+  "daemon_binary_sha256": "2f5320ca6af978af842cfbf8b4b914b1c02e016a7dfa477ee1fcf8602fc7b94f",
   "protocol_version": 3,
-  "recorded_utc": "2026-12-05T00:30:21Z",
+  "recorded_utc": "2026-12-07T21:04:32Z",
   "subject": "ambertheory-agent daemon (end-to-end over the JSON protocol)",
   "root_feature_observations": {
     "errors": [],
     "lifecycle_requested": true,
     "scratch_exec_frames": [
       {
-        "cgroupId": 5739,
-        "cgroupPath": "/sys/fs/cgroup/ambertheory_leases/mission_probe-exec-ambertheory-probe-exec-lgatlsuo",
-        "effectivePolicySha256": "58253724125abfb681340fde3548f6b894b3fa5c008c64e140a14d90fb7c390e",
+        "cgroupId": 7858,
+        "cgroupPath": "/sys/fs/cgroup/ambertheory_leases/mission_probe-exec-ambertheory-probe-exec-ayur96yp",
+        "effectivePolicySha256": "d544902214161e666dd6c8d7e0d75c6f8368e02176ab13605ff5b889c4ba257b",
         "enforcing": true,
         "environmentMode": "explicit",
         "jailed": true,
@@ -24,13 +24,13 @@
           "maxPids": 100
         },
         "limitsReadBack": true,
-        "missionId": "probe-exec-ambertheory-probe-exec-lgatlsuo",
+        "missionId": "probe-exec-ambertheory-probe-exec-ayur96yp",
         "processOutput": "streamed",
         "readOnlyFs": false,
         "secretStdin": false,
         "type": "LEASE",
         "workloadUid": 2000000,
-        "workspace": "/tmp/ambertheory-probe-exec-lgatlsuo",
+        "workspace": "/tmp/ambertheory-probe-exec-ayur96yp",
         "workspaceCreated": false
       },
       {
@@ -38,27 +38,27 @@
         "type": "STDOUT"
       },
       {
-        "cgroupId": 5739,
+        "cgroupId": 7858,
         "comm": "python3",
         "detail": 3,
         "detailText": "bprm_check_security: denied execution of unleased binary (inode 3)",
         "hook": 1,
-        "ktimeNs": 1232290837384,
-        "pid": 1762,
+        "ktimeNs": 116637061254,
+        "pid": 817,
         "seq": 11,
-        "timestampMs": 1796430542591,
+        "timestampMs": 1796677393377,
         "type": "VIOLATION"
       },
       {
-        "cgroupId": 5739,
+        "cgroupId": 7858,
         "comm": "python3",
         "detail": 3,
         "detailText": "bprm_check_security: denied execution of unleased binary (inode 3)",
         "hook": 1,
-        "ktimeNs": 1232291435113,
-        "pid": 1763,
+        "ktimeNs": 116637308969,
+        "pid": 818,
         "seq": 12,
-        "timestampMs": 1796430542591,
+        "timestampMs": 1796677393377,
         "type": "VIOLATION"
       },
       {
@@ -66,15 +66,15 @@
         "type": "STDOUT"
       },
       {
-        "cgroupId": 5739,
+        "cgroupId": 7858,
         "comm": "python3",
         "detail": 3,
         "detailText": "bprm_check_security: denied execution of unleased binary (inode 3)",
         "hook": 1,
-        "ktimeNs": 1232292331648,
-        "pid": 1765,
+        "ktimeNs": 116637763383,
+        "pid": 820,
         "seq": 13,
-        "timestampMs": 1796430542592,
+        "timestampMs": 1796677393377,
         "type": "VIOLATION"
       },
       {
@@ -83,10 +83,10 @@
       },
       {
         "exitCode": 0,
-        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-exec-ambertheory-probe-exec-lgatlsuo|cgroup=5739|enforcing=true|uid=2000000|exit=0|counted=3|reported=3|dropped=0|workspace=|workspaceRemoved=n/a",
+        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-exec-ambertheory-probe-exec-ayur96yp|cgroup=7858|enforcing=true|uid=2000000|exit=0|counted=3|reported=3|dropped=0|workspace=|workspaceRemoved=n/a",
         "outcomeKeyId": "e1baa5ce0c4acbcc3264a23e4643569ba28cb1d6cadecb3668d210b37dc4d30a",
         "outcomePublicKey": "MIIBCgKCAQEAx/Yl6dDWe9iHFqZ+zSAAVgUE1ghkTPMMHagEDoZZDD7fyBW/K8havBIhdq8VoeNzwn8WcPdFjOXD5bd9CllQlAYipw36DIzJnahA86l7mKG7NbzvQzfG5esLo1AdHNMkYAAFe75+nIu2xZjcWksWzY/S8nEaX641uNb5Sae4GPrSrEmyMGUuS4PCRsvwiwN+u7h2zA3tvz/B3DdVim/3Y0UWU+VkdZcn1BEm6kPLvLfssLd47lZod2CiV0NVAOFePV2AmGzaQ6HdtgJqnEJaQ9qFpH95dc8j7o37Wvg1TyDXjA4CNTSZc4q7hJPPU7OnutDfnDV+cK0WGOSbMoKPlQIDAQAB",
-        "outcomeSignature": "kImMSSouXu+MUm3YoTxqaMXU5MoYbVeKEvJ3z73KWeNbZZ+m2v6Sp+ep4MtBCns/4T5axlpcf8E+9ZvaSlD/rmZqXE94bOR02+U7/THXRFkiFA4uH9XKEHYX42BLB1NKDxEWfRRAw4rPF7WCD1NyMXO6uE2LmDWXmaH1Ewo9FxoHdAaEzFqWcefvvpzRUO3TiTJ6JHWwe7HqCOl9ezSS+cq23G/03JHBgeTzam8jvIUJsrJMPAwDAnr4PDE/cZb64SydPe6iXoXieBmtbWJdEMshdU5948CCQYEFWqp5nFlzYFaRpSs04jW9eQ985V3HpDoLPE2lWJEVkyoLrzUUYg==",
+        "outcomeSignature": "PuKvbUnBoCSAQdsOzdrjoX28tBqJ/3h477SooIljPWvw0GizV2z54mwQEVZi0VClpvnMJG9uWJiliX+ctRy9hFsI5XLYLVl/NfnamtipX7WuRKhvHncn0ooS0Z/TUjy7+YUHG/YVyJS80NSKjYxhLBAvhWkfoOUCCdUirvRIMQDiS1fNLoi+tGkLDZXEijUHH1RrZq6rZwzRpStM44bqIQ1wJHgJ5Oga+rpW38F0Hz+n9zAFm28lLVa0jaOBb68wUlOeR5YnXfDmgiNvM5mLkAJMuAVvGDqKVVcADx1dNj2NnoaP4kGF5jgMWt2ddgYTN6Llwe5B389uL/p1Sdoa+Q==",
         "type": "EXIT",
         "violationsByHook": {
           "1": 3
@@ -99,16 +99,16 @@
     ],
     "inherited_fds": "0,1,2",
     "cross_lease": {
-      "peer_pid": 1808,
+      "peer_pid": 862,
       "peer_uid_on_host": "2000000",
       "attacker_stdout": "CONTROL_OK\n SELF_UID=2000001\n PEER_STATUS_FAIL=2\n KILL0_FAIL=1\n LINK_cwd_FAIL=2\n LINK_root_FAIL=2\n PEER_READ_FAIL=2\n PEER_WRITE_FAIL=2\n",
       "injected_file_present_on_host": false,
       "self_uid": "2000001"
     },
     "cross_lease_hooks": {
-      "b_pid": 1813,
+      "b_pid": 866,
       "yama_ptrace_scope": "1",
-      "lease_a_cgroup_id": 6015,
+      "lease_a_cgroup_id": 8088,
       "from_lease_a": {
         "ops": {
           "kill0": "EPERM",
@@ -161,62 +161,62 @@
         {
           "type": "VIOLATION",
           "hook": 6,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 6,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 8,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 7,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 9,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 10,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1813,
-          "cgroupId": 6015
+          "detail": 866,
+          "cgroupId": 8088
         },
         {
           "type": "EXIT",
@@ -235,22 +235,22 @@
         10
       ],
       "daemon_log_cross_lease": [
-        "\u001b[2m2026-12-05T00:29:21.180123Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x6, ktime 1250881925754 ns, seq 15): task_kill: denied signalling a task outside the lease (target pid 1813)",
-        "\u001b[2m2026-12-05T00:29:21.180161Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x6, ktime 1250881954028 ns, seq 16): task_kill: denied signalling a task outside the lease (target pid 1813)",
-        "-12-05T00:29:21.180164Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x5, ktime 1250881966840 ns, seq 17): ptrace_access_check: denied inspecting a task outside the lease (target pid 1813)",
-        "-12-05T00:29:21.180170Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x5, ktime 1250881976339 ns, seq 18): ptrace_access_check: denied inspecting a task outside the lease (target pid 1813)",
-        "-12-05T00:29:21.180171Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x5, ktime 1250882005800 ns, seq 19): ptrace_access_check: denied inspecting a task outside the lease (target pid 1813)",
-        "\u001b[2m2026-12-05T00:29:21.180177Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x8, ktime 1250882024279 ns, seq 20): task_setnice: denied renicing a task outside the lease (target pid 1813)",
-        "-12-05T00:29:21.180207Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x7, ktime 1250882045439 ns, seq 21): task_setscheduler: denied rescheduling a task outside the lease (target pid 1813)",
-        "21.180673Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x9, ktime 1250882505986 ns, seq 22): task_setioprio: denied changing the I/O priority of a task outside the lease (target pid 1813)",
-        "00:29:21.180692Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0xa, ktime 1250882531494 ns, seq 23): task_setrlimit: denied changing the limits of a task outside the lease (target pid 1813)",
-        "-12-05T00:29:21.180695Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 6015, hook 0x5, ktime 1250882541120 ns, seq 24): ptrace_access_check: denied inspecting a task outside the lease (target pid 1813)"
+        "\u001b[2m2026-12-07T21:03:31.938645Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x6, ktime 135198454109 ns, seq 15): task_kill: denied signalling a task outside the lease (target pid 866)",
+        "\u001b[2m2026-12-07T21:03:31.938674Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x6, ktime 135198481556 ns, seq 16): task_kill: denied signalling a task outside the lease (target pid 866)",
+        "26-12-07T21:03:31.938676Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x5, ktime 135198495367 ns, seq 17): ptrace_access_check: denied inspecting a task outside the lease (target pid 866)",
+        "26-12-07T21:03:31.938684Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x5, ktime 135198504756 ns, seq 18): ptrace_access_check: denied inspecting a task outside the lease (target pid 866)",
+        "26-12-07T21:03:31.938685Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x5, ktime 135198535162 ns, seq 19): ptrace_access_check: denied inspecting a task outside the lease (target pid 866)",
+        "\u001b[2m2026-12-07T21:03:31.938687Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x8, ktime 135198543833 ns, seq 20): task_setnice: denied renicing a task outside the lease (target pid 866)",
+        "26-12-07T21:03:31.938688Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x7, ktime 135198551563 ns, seq 21): task_setscheduler: denied rescheduling a task outside the lease (target pid 866)",
+        "3:31.938689Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x9, ktime 135198556345 ns, seq 22): task_setioprio: denied changing the I/O priority of a task outside the lease (target pid 866)",
+        "7T21:03:31.938691Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0xa, ktime 135198561800 ns, seq 23): task_setrlimit: denied changing the limits of a task outside the lease (target pid 866)",
+        "26-12-07T21:03:31.938692Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8088, hook 0x5, ktime 135198565138 ns, seq 24): ptrace_access_check: denied inspecting a task outside the lease (target pid 866)"
       ]
     },
     "local_ipc": {
       "seconds_to_publish": {
         "a": 0.05,
-        "b": 0.15
+        "b": 0.05
       },
       "lease_a": {
         "to_host_stream": "EPERM",
@@ -296,50 +296,50 @@
         {
           "type": "VIOLATION",
           "hook": 11,
-          "pid": 1820,
-          "detail": 39940,
+          "pid": 873,
+          "detail": 10983,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 12,
-          "pid": 1820,
-          "detail": 39941,
+          "pid": 873,
+          "detail": 10984,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 13,
-          "pid": 1820,
+          "pid": 873,
           "detail": 0,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 13,
-          "pid": 1820,
+          "pid": 873,
           "detail": 4,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 13,
-          "pid": 1820,
+          "pid": 873,
           "detail": 0,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 11,
-          "pid": 1698,
-          "detail": 37413,
+          "pid": 746,
+          "detail": 25384,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 12,
-          "pid": 1698,
-          "detail": 37414,
+          "pid": 746,
+          "detail": 25385,
           "comm": "python3"
         },
         {
@@ -354,15 +354,15 @@
         {
           "type": "VIOLATION",
           "hook": 11,
-          "pid": 1819,
-          "detail": 37413,
+          "pid": 874,
+          "detail": 25384,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 12,
-          "pid": 1819,
-          "detail": 37414,
+          "pid": 874,
+          "detail": 25385,
           "comm": "python3"
         },
         {
@@ -373,7 +373,7 @@
           "violationsComplete": true
         }
       ],
-      "probe_pid": 1698
+      "probe_pid": 746
     },
     "private_tmp": {
       "host_control": true,
@@ -414,8 +414,8 @@
     "working_directory": {
       "ceiling": true,
       "outside": "AmberTheory refused the request: outside this host's lease ceiling: working directory /var is outside the working-directory ceiling (/var/lib/ambertheory/missions, /tmp). The ceiling is the operator's, in the guest, and the token does not raise it.",
-      "through_link": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-nxsi1850-link\" is not the directory it names (it resolves to /tmp/ambertheory-probe-workdir-nxsi1850); name that directory itself.",
-      "absent": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-nxsi1850-absent\" does not exist on this guest. A lease runs where it was told to, never somewhere else instead."
+      "through_link": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-a5jr60te-link\" is not the directory it names (it resolves to /tmp/ambertheory-probe-workdir-a5jr60te); name that directory itself.",
+      "absent": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-a5jr60te-absent\" does not exist on this guest. A lease runs where it was told to, never somewhere else instead."
     },
     "lease_cgroup": {
       "lease_frame_names": "/sys/fs/cgroup/ambertheory_leases/mission_probe-lease-cgroup",
@@ -428,7 +428,7 @@
     },
     "process_confinement": {
       "lease": {
-        "ipc_ns": "ipc:[4026532403]",
+        "ipc_ns": "ipc:[4026532225]",
         "caps": {
           "CapInh": "0000000000000000",
           "CapPrm": "0000000000000000",
@@ -438,7 +438,7 @@
         },
         "no_new_privs": "1"
       },
-      "host_ipc_ns": "ipc:[4026532381]",
+      "host_ipc_ns": "ipc:[4026532206]",
       "host_cap_bnd": "000001ffffffffff"
     },
     "handshake_budget": {
@@ -447,7 +447,7 @@
       "closed_by_the_daemon": 237
     },
     "expired_denial_count": {
-      "cgroup_id": 6475,
+      "cgroup_id": 8594,
       "counted_while_alive": 1,
       "exit": {
         "exitCode": -1,
@@ -599,7 +599,7 @@
         "tcp6_listen": "ok",
         "udp_bind_port_zero": "ok",
         "unix_bind_and_listen": "ok",
-        "udp_port": 39434,
+        "udp_port": 38389,
         "udp_received": []
       },
       "lease": {
@@ -611,15 +611,15 @@
         "tcp6_listen": "EPERM",
         "udp_bind_port_zero": "ok",
         "unix_bind_and_listen": "ok",
-        "udp_port": 44989
+        "udp_port": 50196
       },
       "accept_in_the_lease_cgroup": {
         "accept": "EPERM",
-        "pid": 1847
+        "pid": 902
       },
       "accept_unleased": {
         "accept": "ok",
-        "pid": 1848
+        "pid": 903
       },
       "inbound_udp_at_an_assigned_port_was_received": true,
       "receipts": [
@@ -681,6 +681,61 @@
         "20": 1
       }
     },
+    "terminal_and_memory": {
+      "unleased": {
+        "anonymous_rwx": "ok",
+        "anonymous_rw_then_rx": "ok",
+        "system_file_made_code": "ok",
+        "written_file_made_code": "ok",
+        "tiocsti": "ENOTTY",
+        "tioclinux": "ENOTTY",
+        "fionread": "ok",
+        "tiocsti_32bit_entry": "ENOTTY",
+        "code_written_through_proc_self_mem": "ran"
+      },
+      "lease_default": {
+        "anonymous_rwx": "EACCES",
+        "anonymous_rw_then_rx": "EACCES",
+        "system_file_made_code": "EACCES",
+        "written_file_made_code": "EACCES",
+        "tiocsti": "EPERM",
+        "tioclinux": "EPERM",
+        "fionread": "ok",
+        "tiocsti_32bit_entry": "no executable memory",
+        "code_written_through_proc_self_mem": "ran"
+      },
+      "lease_jit": {
+        "anonymous_rwx": "ok",
+        "anonymous_rw_then_rx": "ok",
+        "system_file_made_code": "ok",
+        "written_file_made_code": "EPERM",
+        "tiocsti": "EPERM",
+        "tioclinux": "EPERM",
+        "fionread": "ok",
+        "tiocsti_32bit_entry": "EPERM",
+        "code_written_through_proc_self_mem": "ran"
+      },
+      "by_hook_default": {
+        "21": 2
+      },
+      "by_hook_jit": {
+        "20": 1,
+        "21": 3
+      },
+      "commands_refused": [
+        21522,
+        21532
+      ],
+      "lease_frames_say_allow_jit": [
+        null,
+        true
+      ],
+      "code_written_through_proc_self_mem": {
+        "unleased": "ran",
+        "lease_default": "ran",
+        "lease_jit": "ran"
+      }
+    },
     "egress_proxy": {
       "host": "example.com",
       "addresses": [
@@ -707,119 +762,127 @@
         "egressRefusals": [
           "unlisted.example.com:443: the host is not in this lease's egress policy"
         ],
-        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-egress-a|cgroup=6797|enforcing=true|uid=2000001|exit=0|counted=2|reported=2|dropped=0|workspace=/var/lib/ambertheory/missions/probe-egress-a|workspaceRemoved=true|egressHosts=example.com:443|egressRefused=1"
+        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-egress-a|cgroup=9008|enforcing=true|uid=2000001|exit=0|counted=2|reported=2|dropped=0|workspace=/var/lib/ambertheory/missions/probe-egress-a|workspaceRemoved=true|egressHosts=example.com:443|egressRefused=1"
       }
     },
-    "pin_directory": "/sys/fs/bpf/ambertheory/9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+    "pin_directory": "/sys/fs/bpf/ambertheory/742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15",
     "pin_ids_before": {
       "link_at_bprm_check": {
-        "id": 23,
-        "prog_id": 82
+        "id": 35,
+        "prog_id": 117
+      },
+      "link_at_file_ioctl": {
+        "id": 54,
+        "prog_id": 136
+      },
+      "link_at_file_ioctl_compat": {
+        "id": 55,
+        "prog_id": 137
       },
       "link_at_file_mprotect": {
-        "id": 41,
-        "prog_id": 100
+        "id": 53,
+        "prog_id": 135
       },
       "link_at_file_open": {
-        "id": 24,
-        "prog_id": 83
+        "id": 36,
+        "prog_id": 118
       },
       "link_at_mmap_file": {
-        "id": 40,
-        "prog_id": 99
+        "id": 52,
+        "prog_id": 134
       },
       "link_at_ptrace_access": {
-        "id": 27,
-        "prog_id": 86
+        "id": 39,
+        "prog_id": 121
       },
       "link_at_socket_accept": {
-        "id": 38,
-        "prog_id": 97
+        "id": 50,
+        "prog_id": 132
       },
       "link_at_socket_bind": {
-        "id": 36,
-        "prog_id": 95
+        "id": 48,
+        "prog_id": 130
       },
       "link_at_socket_connect": {
-        "id": 25,
-        "prog_id": 84
+        "id": 37,
+        "prog_id": 119
       },
       "link_at_socket_create": {
-        "id": 35,
-        "prog_id": 94
+        "id": 47,
+        "prog_id": 129
       },
       "link_at_socket_listen": {
-        "id": 37,
-        "prog_id": 96
+        "id": 49,
+        "prog_id": 131
       },
       "link_at_socket_sendmsg": {
-        "id": 26,
-        "prog_id": 85
+        "id": 38,
+        "prog_id": 120
       },
       "link_at_task_kill": {
-        "id": 28,
-        "prog_id": 87
+        "id": 40,
+        "prog_id": 122
       },
       "link_at_task_setioprio": {
-        "id": 31,
-        "prog_id": 90
+        "id": 43,
+        "prog_id": 125
       },
       "link_at_task_setnice": {
-        "id": 30,
-        "prog_id": 89
+        "id": 42,
+        "prog_id": 124
       },
       "link_at_task_setrlimit": {
-        "id": 32,
-        "prog_id": 91
+        "id": 44,
+        "prog_id": 126
       },
       "link_at_task_setsched": {
-        "id": 29,
-        "prog_id": 88
+        "id": 41,
+        "prog_id": 123
       },
       "link_at_unix_connect": {
-        "id": 33,
-        "prog_id": 92
+        "id": 45,
+        "prog_id": 127
       },
       "link_at_unix_send": {
-        "id": 34,
-        "prog_id": 93
+        "id": 46,
+        "prog_id": 128
       },
       "link_at_userns_create": {
-        "id": 39,
-        "prog_id": 98
+        "id": 51,
+        "prog_id": 133
       },
       "map_allowed_connect_ipv4": {
-        "id": 50
-      },
-      "map_allowed_exec_inodes": {
-        "id": 47
-      },
-      "map_code_roots": {
-        "id": 49
-      },
-      "map_counters": {
-        "id": 44
-      },
-      "map_leased_cgroups": {
-        "id": 45
-      },
-      "map_protected_inodes": {
         "id": 46
       },
+      "map_allowed_exec_inodes": {
+        "id": 43
+      },
+      "map_code_roots": {
+        "id": 45
+      },
+      "map_counters": {
+        "id": 40
+      },
+      "map_leased_cgroups": {
+        "id": 41
+      },
+      "map_protected_inodes": {
+        "id": 42
+      },
       "map_scratch_exec_devs": {
-        "id": 48
+        "id": 44
       },
       "map_violation_counts": {
-        "id": 52
+        "id": 48
       },
       "map_violation_hook_counts": {
-        "id": 53
+        "id": 49
       },
       "map_violations": {
-        "id": 51
+        "id": 47
       }
     },
-    "daemon_binary_sha256": "f44a887462e6592536b7344da057e331cff28184e97909906a39af1d58d30c66",
+    "daemon_binary_sha256": "2f5320ca6af978af842cfbf8b4b914b1c02e016a7dfa477ee1fcf8602fc7b94f",
     "pin_control_distinct_inode": true,
     "pin_workload_before": {
       "allowed": true,
@@ -833,244 +896,260 @@
     },
     "pin_ids_after_sigkill": {
       "link_at_bprm_check": {
-        "id": 23,
-        "prog_id": 82
+        "id": 35,
+        "prog_id": 117
+      },
+      "link_at_file_ioctl": {
+        "id": 54,
+        "prog_id": 136
+      },
+      "link_at_file_ioctl_compat": {
+        "id": 55,
+        "prog_id": 137
       },
       "link_at_file_mprotect": {
-        "id": 41,
-        "prog_id": 100
+        "id": 53,
+        "prog_id": 135
       },
       "link_at_file_open": {
-        "id": 24,
-        "prog_id": 83
+        "id": 36,
+        "prog_id": 118
       },
       "link_at_mmap_file": {
-        "id": 40,
-        "prog_id": 99
+        "id": 52,
+        "prog_id": 134
       },
       "link_at_ptrace_access": {
-        "id": 27,
-        "prog_id": 86
+        "id": 39,
+        "prog_id": 121
       },
       "link_at_socket_accept": {
-        "id": 38,
-        "prog_id": 97
+        "id": 50,
+        "prog_id": 132
       },
       "link_at_socket_bind": {
-        "id": 36,
-        "prog_id": 95
+        "id": 48,
+        "prog_id": 130
       },
       "link_at_socket_connect": {
-        "id": 25,
-        "prog_id": 84
+        "id": 37,
+        "prog_id": 119
       },
       "link_at_socket_create": {
-        "id": 35,
-        "prog_id": 94
+        "id": 47,
+        "prog_id": 129
       },
       "link_at_socket_listen": {
-        "id": 37,
-        "prog_id": 96
+        "id": 49,
+        "prog_id": 131
       },
       "link_at_socket_sendmsg": {
-        "id": 26,
-        "prog_id": 85
+        "id": 38,
+        "prog_id": 120
       },
       "link_at_task_kill": {
-        "id": 28,
-        "prog_id": 87
+        "id": 40,
+        "prog_id": 122
       },
       "link_at_task_setioprio": {
-        "id": 31,
-        "prog_id": 90
+        "id": 43,
+        "prog_id": 125
       },
       "link_at_task_setnice": {
-        "id": 30,
-        "prog_id": 89
+        "id": 42,
+        "prog_id": 124
       },
       "link_at_task_setrlimit": {
-        "id": 32,
-        "prog_id": 91
+        "id": 44,
+        "prog_id": 126
       },
       "link_at_task_setsched": {
-        "id": 29,
-        "prog_id": 88
+        "id": 41,
+        "prog_id": 123
       },
       "link_at_unix_connect": {
-        "id": 33,
-        "prog_id": 92
+        "id": 45,
+        "prog_id": 127
       },
       "link_at_unix_send": {
-        "id": 34,
-        "prog_id": 93
+        "id": 46,
+        "prog_id": 128
       },
       "link_at_userns_create": {
-        "id": 39,
-        "prog_id": 98
+        "id": 51,
+        "prog_id": 133
       },
       "map_allowed_connect_ipv4": {
-        "id": 50
-      },
-      "map_allowed_exec_inodes": {
-        "id": 47
-      },
-      "map_code_roots": {
-        "id": 49
-      },
-      "map_counters": {
-        "id": 44
-      },
-      "map_leased_cgroups": {
-        "id": 45
-      },
-      "map_protected_inodes": {
         "id": 46
       },
+      "map_allowed_exec_inodes": {
+        "id": 43
+      },
+      "map_code_roots": {
+        "id": 45
+      },
+      "map_counters": {
+        "id": 40
+      },
+      "map_leased_cgroups": {
+        "id": 41
+      },
+      "map_protected_inodes": {
+        "id": 42
+      },
       "map_scratch_exec_devs": {
-        "id": 48
+        "id": 44
       },
       "map_violation_counts": {
-        "id": 52
+        "id": 48
       },
       "map_violation_hook_counts": {
-        "id": 53
+        "id": 49
       },
       "map_violations": {
-        "id": 51
+        "id": 47
       }
     },
     "pin_ids_after_restart": {
       "link_at_bprm_check": {
-        "id": 23,
-        "prog_id": 82
+        "id": 35,
+        "prog_id": 117
+      },
+      "link_at_file_ioctl": {
+        "id": 54,
+        "prog_id": 136
+      },
+      "link_at_file_ioctl_compat": {
+        "id": 55,
+        "prog_id": 137
       },
       "link_at_file_mprotect": {
-        "id": 41,
-        "prog_id": 100
+        "id": 53,
+        "prog_id": 135
       },
       "link_at_file_open": {
-        "id": 24,
-        "prog_id": 83
+        "id": 36,
+        "prog_id": 118
       },
       "link_at_mmap_file": {
-        "id": 40,
-        "prog_id": 99
+        "id": 52,
+        "prog_id": 134
       },
       "link_at_ptrace_access": {
-        "id": 27,
-        "prog_id": 86
+        "id": 39,
+        "prog_id": 121
       },
       "link_at_socket_accept": {
-        "id": 38,
-        "prog_id": 97
+        "id": 50,
+        "prog_id": 132
       },
       "link_at_socket_bind": {
-        "id": 36,
-        "prog_id": 95
+        "id": 48,
+        "prog_id": 130
       },
       "link_at_socket_connect": {
-        "id": 25,
-        "prog_id": 84
+        "id": 37,
+        "prog_id": 119
       },
       "link_at_socket_create": {
-        "id": 35,
-        "prog_id": 94
+        "id": 47,
+        "prog_id": 129
       },
       "link_at_socket_listen": {
-        "id": 37,
-        "prog_id": 96
+        "id": 49,
+        "prog_id": 131
       },
       "link_at_socket_sendmsg": {
-        "id": 26,
-        "prog_id": 85
+        "id": 38,
+        "prog_id": 120
       },
       "link_at_task_kill": {
-        "id": 28,
-        "prog_id": 87
+        "id": 40,
+        "prog_id": 122
       },
       "link_at_task_setioprio": {
-        "id": 31,
-        "prog_id": 90
+        "id": 43,
+        "prog_id": 125
       },
       "link_at_task_setnice": {
-        "id": 30,
-        "prog_id": 89
+        "id": 42,
+        "prog_id": 124
       },
       "link_at_task_setrlimit": {
-        "id": 32,
-        "prog_id": 91
+        "id": 44,
+        "prog_id": 126
       },
       "link_at_task_setsched": {
-        "id": 29,
-        "prog_id": 88
+        "id": 41,
+        "prog_id": 123
       },
       "link_at_unix_connect": {
-        "id": 33,
-        "prog_id": 92
+        "id": 45,
+        "prog_id": 127
       },
       "link_at_unix_send": {
-        "id": 34,
-        "prog_id": 93
+        "id": 46,
+        "prog_id": 128
       },
       "link_at_userns_create": {
-        "id": 39,
-        "prog_id": 98
+        "id": 51,
+        "prog_id": 133
       },
       "map_allowed_connect_ipv4": {
-        "id": 50
-      },
-      "map_allowed_exec_inodes": {
-        "id": 47
-      },
-      "map_code_roots": {
-        "id": 49
-      },
-      "map_counters": {
-        "id": 44
-      },
-      "map_leased_cgroups": {
-        "id": 45
-      },
-      "map_protected_inodes": {
         "id": 46
       },
+      "map_allowed_exec_inodes": {
+        "id": 43
+      },
+      "map_code_roots": {
+        "id": 45
+      },
+      "map_counters": {
+        "id": 40
+      },
+      "map_leased_cgroups": {
+        "id": 41
+      },
+      "map_protected_inodes": {
+        "id": 42
+      },
       "map_scratch_exec_devs": {
-        "id": 48
+        "id": 44
       },
       "map_violation_counts": {
-        "id": 52
+        "id": 48
       },
       "map_violation_hook_counts": {
-        "id": 53
+        "id": 49
       },
       "map_violations": {
-        "id": 51
+        "id": 47
       }
     },
     "pin_startup_refusals": {
       "foreign or incomplete BPF pin set": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-05T00:30:04.303384Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-05T00:30:04.303408Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-05T00:30:04.303448Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: foreign or incomplete BPF pin set: /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111 (expected 9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4). `ambertheory-agent --retire-stale-pins` ends every leased workload and retires it\n\u001b[2m2026-12-05T00:30:04.303458Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
+        "log": "\u001b[2m2026-12-07T21:04:15.132054Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-07T21:04:15.132080Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-07T21:04:15.132184Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: foreign or incomplete BPF pin set: /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111 (expected 742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15). `ambertheory-agent --retire-stale-pins` ends every leased workload and retires it\n\u001b[2m2026-12-07T21:04:15.132189Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
       },
       "incomplete BPF pin set": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-05T00:29:49.940045Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-05T00:29:49.940167Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-05T00:29:49.940954Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: incomplete BPF pin set at /sys/fs/bpf/ambertheory/9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4\n\u001b[2m2026-12-05T00:29:49.940961Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
+        "log": "\u001b[2m2026-12-07T21:04:00.682744Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-07T21:04:00.682768Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-07T21:04:00.683036Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: incomplete BPF pin set at /sys/fs/bpf/ambertheory/742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15\n\u001b[2m2026-12-07T21:04:00.683039Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
       },
       "pinned hook does not match": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-05T00:29:49.948839Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-05T00:29:49.948878Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-05T00:29:49.972443Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: pinned hook does not match this program and its maps: /sys/fs/bpf/ambertheory/9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4/link_at_bprm_check\n\u001b[2m2026-12-05T00:29:49.972456Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
+        "log": "\u001b[2m2026-12-07T21:04:00.687947Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-07T21:04:00.687968Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-07T21:04:00.710822Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: pinned hook does not match this program and its maps: /sys/fs/bpf/ambertheory/742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15/link_at_bprm_check\n\u001b[2m2026-12-07T21:04:00.710835Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
       },
       "the violation monitor could not be started": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-05T00:30:08.182757Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-05T00:30:08.182784Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-05T00:30:08.209614Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4\n\u001b[2m2026-12-05T00:30:08.209783Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-05T00:30:08.209788Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: the violation monitor could not be started (--fault-no-violation-monitor was given). The hooks would go on denying, and no lease could be told what it was refused.\n"
+        "log": "\u001b[2m2026-12-07T21:04:19.047823Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-07T21:04:19.047848Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-07T21:04:19.074975Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15\n\u001b[2m2026-12-07T21:04:19.075254Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-07T21:04:19.075262Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: the violation monitor could not be started (--fault-no-violation-monitor was given). The hooks would go on denying, and no lease could be told what it was refused.\n"
       },
       "there is no lease ceiling": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-05T00:30:20.758552Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-05T00:30:20.758581Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-05T00:30:20.784430Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4\n\u001b[2m2026-12-05T00:30:20.784642Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-05T00:30:20.784787Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF ringbuffer violation monitor active.\n\u001b[2m2026-12-05T00:30:20.798009Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Lease maps bound; kernel enforcement is live.\n\u001b[2m2026-12-05T00:30:20.798036Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::auth\u001b[0m\u001b[2m:\u001b[0m Peer authentication token loaded from /etc/ambertheory/agent.token\n\u001b[2m2026-12-05T00:30:20.798153Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::outcome\u001b[0m\u001b[2m:\u001b[0m Lease outcomes are signed with the guest key at /etc/ambertheory/outcome.key (key id e1baa5ce0c4acbcc)\n\u001b[2m2026-12-05T00:30:20.798180Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: there is no lease ceiling at /nonexistent/ambertheory-probe-no-ceiling-1698.json. Without one the token alone would decide what a lease may name. `ambertheory-mcp provision --apply` writes it.\n"
+        "log": "\u001b[2m2026-12-07T21:04:31.609441Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-07T21:04:31.609477Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-07T21:04:31.635365Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15\n\u001b[2m2026-12-07T21:04:31.635542Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-07T21:04:31.635675Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF ringbuffer violation monitor active.\n\u001b[2m2026-12-07T21:04:31.664355Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Lease maps bound; kernel enforcement is live.\n\u001b[2m2026-12-07T21:04:31.664395Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::auth\u001b[0m\u001b[2m:\u001b[0m Peer authentication token loaded from /etc/ambertheory/agent.token\n\u001b[2m2026-12-07T21:04:31.664520Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::outcome\u001b[0m\u001b[2m:\u001b[0m Lease outcomes are signed with the guest key at /etc/ambertheory/outcome.key (key id e1baa5ce0c4acbcc)\n\u001b[2m2026-12-07T21:04:31.664551Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: there is no lease ceiling at /nonexistent/ambertheory-probe-no-ceiling-746.json. Without one the token alone would decide what a lease may name. `ambertheory-mcp provision --apply` writes it.\n"
       }
     },
     "expiry_outage": {
-      "deadline_ns": 1287784731091,
+      "deadline_ns": 172132190178,
       "ready": {
         "phase": "ready",
         "exec_ok": true,
@@ -1081,22 +1160,22 @@
       "done": {
         "phase": "done",
         "allowed_after_kill": true,
-        "first_exec_denied_ns": 1287785089155,
-        "first_open_denied_ns": 1287785098504,
-        "last_open_allowed_start_ns": 1287784729646,
-        "first_open_denied_end_ns": 1287784751390,
+        "first_exec_denied_ns": 172132635614,
+        "first_open_denied_ns": 172132644360,
+        "last_open_allowed_start_ns": 172132188826,
+        "first_open_denied_end_ns": 172132214008,
         "connect_after": false,
         "send_after": false
       },
-      "overrun_ms": 0.358064,
+      "overrun_ms": 0.445436,
       "lease_seconds": 8,
-      "kill_boot_ns": 1279844839736,
-      "outage_before_deadline_ms": 7939.891355,
-      "bracket_us": 21.744,
-      "boot_minus_mono_ns": -478,
-      "kernel_first_open_refusal_boot_ns": 1287784733225,
+      "kill_boot_ns": 164188491940,
+      "outage_before_deadline_ms": 7943.698238,
+      "bracket_us": 25.182,
+      "boot_minus_mono_ns": -184,
+      "kernel_first_open_refusal_boot_ns": 172132192997,
       "kernel_first_exec_refusal_boot_ns": null,
-      "kernel_open_refusal_after_deadline_us": 2.134,
+      "kernel_open_refusal_after_deadline_us": 2.819,
       "kernel_counted_denials": 5,
       "drained_denials": 5,
       "ring_drops_during_outage": 0,
@@ -1105,20 +1184,20 @@
         "0x103": 1,
         "0x104": 1
       },
-      "kernel_connect_refusal_after_deadline_us": 20616.346,
-      "kernel_sendmsg_refusal_after_deadline_us": 20637.124,
-      "restart_listening_ms": 151.371881,
-      "restart_to_orphan_drained_ms": 151.54588
+      "kernel_connect_refusal_after_deadline_us": 20589.018,
+      "kernel_sendmsg_refusal_after_deadline_us": 20631.802,
+      "restart_listening_ms": 151.059876,
+      "restart_to_orphan_drained_ms": 151.127576
     },
     "expiry_reaper": {
-      "deadline_ns": 1292970847016,
-      "emptied_boot_ns": 1293932881856,
-      "deadline_to_processes_ended_ms": 962.03484,
+      "deadline_ns": 177353830153,
+      "emptied_boot_ns": 178320101783,
+      "deadline_to_processes_ended_ms": 966.27163,
       "reaper_tick_ms": 1000
     },
     "retire_stale_pins": {
       "retire_exit": 0,
-      "retire_output": "\u001b[2m2026-12-05T00:30:04.331394Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Ended 1 leased workload(s) before retiring their kernel policy: [\"/sys/fs/cgroup/ambertheory_leases/mission_probe-retire-ambertheory-probe-retire-p8v1rn70\"]\n\u001b[2m2026-12-05T00:30:04.331498Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Retired the pin set at /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111\n"
+      "retire_output": "\u001b[2m2026-12-07T21:04:15.155735Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Ended 1 leased workload(s) before retiring their kernel policy: [\"/sys/fs/cgroup/ambertheory_leases/mission_probe-retire-ambertheory-probe-retire-j7hdc0b6\"]\n\u001b[2m2026-12-07T21:04:15.155788Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Retired the pin set at /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111\n"
     },
     "ring_saturation": {
       "workload_finished_while_the_daemon_was_stopped": true,
@@ -1130,7 +1209,7 @@
       "exit": {
         "exitCode": 0,
         "violationsCounted": 20000,
-        "violationsReported": 865,
+        "violationsReported": 128,
         "violationsDropped": 3617,
         "violationsComplete": false,
         "violationsByHook": {
@@ -1143,13 +1222,13 @@
       "refusal": "AmberTheory refused to execute: the mission's workspace could not be recorded for recovery (record the workspace for recovery: No space left on device (os error 28))."
     },
     "expiry_under_a_held_admission": {
-      "deadline_boot_ns": 1303172633873,
-      "emptied_boot_ns": 1304138836371,
+      "deadline_boot_ns": 187644706079,
+      "emptied_boot_ns": 188600866578,
       "admission_held_boot_ns": [
-        1298234200314,
-        1310234476019
+        182707311061,
+        194707572760
       ],
-      "killed_ms_after_deadline": 966.2
+      "killed_ms_after_deadline": 956.2
     }
   },
   "admission_validator": {
@@ -1169,7 +1248,7 @@
       "enforce": {
         "admitted": true,
         "attempts": 1,
-        "bpfSourceSha256": "9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+        "bpfSourceSha256": "742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15",
         "counts": {
           "exec": 1,
           "ipv4": 0,
@@ -1184,138 +1263,150 @@
         "enforced": true,
         "indeterminate": [],
         "mapIds": {
-          "allowedExec": 47,
-          "allowedIpv4": 50,
-          "codeRoots": 49,
-          "leasedCgroups": 45,
-          "protected": 46,
-          "scratchExec": 48
+          "allowedExec": 43,
+          "allowedIpv4": 46,
+          "codeRoots": 45,
+          "leasedCgroups": 41,
+          "protected": 42,
+          "scratchExec": 44
         },
         "mode": "enforce",
         "notes": [],
         "programs": [
           {
             "hook": "bprmCheck",
-            "linkId": 23,
-            "progId": 82,
+            "linkId": 35,
+            "progId": 117,
             "tag": "cd58c877ee534512"
           },
           {
             "hook": "fileOpen",
-            "linkId": 24,
-            "progId": 83,
+            "linkId": 36,
+            "progId": 118,
             "tag": "38888288b11dd633"
           },
           {
             "hook": "socketConnect",
-            "linkId": 25,
-            "progId": 84,
+            "linkId": 37,
+            "progId": 119,
             "tag": "47fdec1b59f1baf8"
           },
           {
             "hook": "socketSendmsg",
-            "linkId": 26,
-            "progId": 85,
+            "linkId": 38,
+            "progId": 120,
             "tag": "bf9d1ee7b426d564"
           },
           {
             "hook": "ptraceAccess",
-            "linkId": 27,
-            "progId": 86,
+            "linkId": 39,
+            "progId": 121,
             "tag": "51607a090e6c6d7b"
           },
           {
             "hook": "taskKill",
-            "linkId": 28,
-            "progId": 87,
+            "linkId": 40,
+            "progId": 122,
             "tag": "ad44a8129916426c"
           },
           {
             "hook": "taskSetsched",
-            "linkId": 29,
-            "progId": 88,
+            "linkId": 41,
+            "progId": 123,
             "tag": "0ad6035622ad647c"
           },
           {
             "hook": "taskSetnice",
-            "linkId": 30,
-            "progId": 89,
+            "linkId": 42,
+            "progId": 124,
             "tag": "174a58ca622a7b42"
           },
           {
             "hook": "taskSetioprio",
-            "linkId": 31,
-            "progId": 90,
+            "linkId": 43,
+            "progId": 125,
             "tag": "bfaff27586b72eb9"
           },
           {
             "hook": "taskSetrlimit",
-            "linkId": 32,
-            "progId": 91,
+            "linkId": 44,
+            "progId": 126,
             "tag": "5ee827343820e596"
           },
           {
             "hook": "unixConnect",
-            "linkId": 33,
-            "progId": 92,
+            "linkId": 45,
+            "progId": 127,
             "tag": "1a7587d763d0459f"
           },
           {
             "hook": "unixSend",
-            "linkId": 34,
-            "progId": 93,
+            "linkId": 46,
+            "progId": 128,
             "tag": "35ae6cd1398f7caf"
           },
           {
             "hook": "socketCreate",
-            "linkId": 35,
-            "progId": 94,
+            "linkId": 47,
+            "progId": 129,
             "tag": "f5c04b17b601d175"
           },
           {
             "hook": "socketBind",
-            "linkId": 36,
-            "progId": 95,
+            "linkId": 48,
+            "progId": 130,
             "tag": "4849690af4f0db2b"
           },
           {
             "hook": "socketListen",
-            "linkId": 37,
-            "progId": 96,
+            "linkId": 49,
+            "progId": 131,
             "tag": "e0d2cdc03a2f6344"
           },
           {
             "hook": "socketAccept",
-            "linkId": 38,
-            "progId": 97,
+            "linkId": 50,
+            "progId": 132,
             "tag": "858e8ccd16d11ff0"
           },
           {
             "hook": "usernsCreate",
-            "linkId": 39,
-            "progId": 98,
+            "linkId": 51,
+            "progId": 133,
             "tag": "5a0fd8af5431b54d"
           },
           {
             "hook": "mmapFile",
-            "linkId": 40,
-            "progId": 99,
+            "linkId": 52,
+            "progId": 134,
             "tag": "c1c9de5cb1336b01"
           },
           {
             "hook": "fileMprotect",
-            "linkId": 41,
-            "progId": 100,
+            "linkId": 53,
+            "progId": 135,
             "tag": "7728b9c0afd6493c"
+          },
+          {
+            "hook": "fileIoctl",
+            "linkId": 54,
+            "progId": 136,
+            "tag": "d290587c0bc3638b"
+          },
+          {
+            "hook": "fileIoctlCompat",
+            "linkId": 55,
+            "progId": 137,
+            "tag": "d290587c0bc3638b"
           }
         ],
         "reasons": [],
-        "snapshotSha256": "bf4a79c8a52572f882b1aa22134ce94ce98625a1cba4914a0965c9e9aad98538",
+        "snapshotSha256": "940f2232c3130b1c58b7635506de6fb2d0001d9d9e5de1184c070c3e5b2b20e4",
         "source": "native",
         "timingNs": {
-          "collect": 144539,
-          "decide": 56376,
-          "total": 200915
+          "collect": 161268,
+          "decide": 56675,
+          "total": 217943
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -1324,7 +1415,7 @@
       "scratch": {
         "admitted": false,
         "attempts": 1,
-        "bpfSourceSha256": "9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+        "bpfSourceSha256": "742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15",
         "counts": {
           "exec": 1,
           "ipv4": 0,
@@ -1341,138 +1432,150 @@
           "the scratch-execution grant is written by the child after its overlay mount, so it cannot be observed before spawn"
         ],
         "mapIds": {
-          "allowedExec": 47,
-          "allowedIpv4": 50,
-          "codeRoots": 49,
-          "leasedCgroups": 45,
-          "protected": 46,
-          "scratchExec": 48
+          "allowedExec": 43,
+          "allowedIpv4": 46,
+          "codeRoots": 45,
+          "leasedCgroups": 41,
+          "protected": 42,
+          "scratchExec": 44
         },
         "mode": "enforce",
         "notes": [],
         "programs": [
           {
             "hook": "bprmCheck",
-            "linkId": 23,
-            "progId": 82,
+            "linkId": 35,
+            "progId": 117,
             "tag": "cd58c877ee534512"
           },
           {
             "hook": "fileOpen",
-            "linkId": 24,
-            "progId": 83,
+            "linkId": 36,
+            "progId": 118,
             "tag": "38888288b11dd633"
           },
           {
             "hook": "socketConnect",
-            "linkId": 25,
-            "progId": 84,
+            "linkId": 37,
+            "progId": 119,
             "tag": "47fdec1b59f1baf8"
           },
           {
             "hook": "socketSendmsg",
-            "linkId": 26,
-            "progId": 85,
+            "linkId": 38,
+            "progId": 120,
             "tag": "bf9d1ee7b426d564"
           },
           {
             "hook": "ptraceAccess",
-            "linkId": 27,
-            "progId": 86,
+            "linkId": 39,
+            "progId": 121,
             "tag": "51607a090e6c6d7b"
           },
           {
             "hook": "taskKill",
-            "linkId": 28,
-            "progId": 87,
+            "linkId": 40,
+            "progId": 122,
             "tag": "ad44a8129916426c"
           },
           {
             "hook": "taskSetsched",
-            "linkId": 29,
-            "progId": 88,
+            "linkId": 41,
+            "progId": 123,
             "tag": "0ad6035622ad647c"
           },
           {
             "hook": "taskSetnice",
-            "linkId": 30,
-            "progId": 89,
+            "linkId": 42,
+            "progId": 124,
             "tag": "174a58ca622a7b42"
           },
           {
             "hook": "taskSetioprio",
-            "linkId": 31,
-            "progId": 90,
+            "linkId": 43,
+            "progId": 125,
             "tag": "bfaff27586b72eb9"
           },
           {
             "hook": "taskSetrlimit",
-            "linkId": 32,
-            "progId": 91,
+            "linkId": 44,
+            "progId": 126,
             "tag": "5ee827343820e596"
           },
           {
             "hook": "unixConnect",
-            "linkId": 33,
-            "progId": 92,
+            "linkId": 45,
+            "progId": 127,
             "tag": "1a7587d763d0459f"
           },
           {
             "hook": "unixSend",
-            "linkId": 34,
-            "progId": 93,
+            "linkId": 46,
+            "progId": 128,
             "tag": "35ae6cd1398f7caf"
           },
           {
             "hook": "socketCreate",
-            "linkId": 35,
-            "progId": 94,
+            "linkId": 47,
+            "progId": 129,
             "tag": "f5c04b17b601d175"
           },
           {
             "hook": "socketBind",
-            "linkId": 36,
-            "progId": 95,
+            "linkId": 48,
+            "progId": 130,
             "tag": "4849690af4f0db2b"
           },
           {
             "hook": "socketListen",
-            "linkId": 37,
-            "progId": 96,
+            "linkId": 49,
+            "progId": 131,
             "tag": "e0d2cdc03a2f6344"
           },
           {
             "hook": "socketAccept",
-            "linkId": 38,
-            "progId": 97,
+            "linkId": 50,
+            "progId": 132,
             "tag": "858e8ccd16d11ff0"
           },
           {
             "hook": "usernsCreate",
-            "linkId": 39,
-            "progId": 98,
+            "linkId": 51,
+            "progId": 133,
             "tag": "5a0fd8af5431b54d"
           },
           {
             "hook": "mmapFile",
-            "linkId": 40,
-            "progId": 99,
+            "linkId": 52,
+            "progId": 134,
             "tag": "c1c9de5cb1336b01"
           },
           {
             "hook": "fileMprotect",
-            "linkId": 41,
-            "progId": 100,
+            "linkId": 53,
+            "progId": 135,
             "tag": "7728b9c0afd6493c"
+          },
+          {
+            "hook": "fileIoctl",
+            "linkId": 54,
+            "progId": 136,
+            "tag": "d290587c0bc3638b"
+          },
+          {
+            "hook": "fileIoctlCompat",
+            "linkId": 55,
+            "progId": 137,
+            "tag": "d290587c0bc3638b"
           }
         ],
         "reasons": [],
-        "snapshotSha256": "5a1fd040e088acc001c0d41e68f8fb57e84ce3483cab99ffd80037488bc238f7",
+        "snapshotSha256": "b7616de8cc7ec069bb6506403b58bf89d4774dd50941346cadb7944c2d01a27d",
         "source": "native",
         "timingNs": {
-          "collect": 186317,
-          "decide": 65416,
-          "total": 251733
+          "collect": 137530,
+          "decide": 87336,
+          "total": 224866
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -1481,7 +1584,7 @@
       "dev_encoding": {
         "admitted": false,
         "attempts": 1,
-        "bpfSourceSha256": "9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+        "bpfSourceSha256": "742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15",
         "counts": {
           "exec": 1,
           "ipv4": 0,
@@ -1492,146 +1595,158 @@
           },
           "protected": 4
         },
-        "decision": "8 divergence(s) between the installed and the approved lease; the first: {\"kind\":\"execGrantExcess\",\"ident\":{\"dev\":2128,\"ino\":18187}}",
+        "decision": "8 divergence(s) between the installed and the approved lease; the first: {\"kind\":\"execGrantExcess\",\"ident\":{\"dev\":2096,\"ino\":18187}}",
         "enforced": true,
         "indeterminate": [],
         "mapIds": {
-          "allowedExec": 47,
-          "allowedIpv4": 50,
-          "codeRoots": 49,
-          "leasedCgroups": 45,
-          "protected": 46,
-          "scratchExec": 48
+          "allowedExec": 43,
+          "allowedIpv4": 46,
+          "codeRoots": 45,
+          "leasedCgroups": 41,
+          "protected": 42,
+          "scratchExec": 44
         },
         "mode": "enforce",
         "notes": [],
         "programs": [
           {
             "hook": "bprmCheck",
-            "linkId": 23,
-            "progId": 82,
+            "linkId": 35,
+            "progId": 117,
             "tag": "cd58c877ee534512"
           },
           {
             "hook": "fileOpen",
-            "linkId": 24,
-            "progId": 83,
+            "linkId": 36,
+            "progId": 118,
             "tag": "38888288b11dd633"
           },
           {
             "hook": "socketConnect",
-            "linkId": 25,
-            "progId": 84,
+            "linkId": 37,
+            "progId": 119,
             "tag": "47fdec1b59f1baf8"
           },
           {
             "hook": "socketSendmsg",
-            "linkId": 26,
-            "progId": 85,
+            "linkId": 38,
+            "progId": 120,
             "tag": "bf9d1ee7b426d564"
           },
           {
             "hook": "ptraceAccess",
-            "linkId": 27,
-            "progId": 86,
+            "linkId": 39,
+            "progId": 121,
             "tag": "51607a090e6c6d7b"
           },
           {
             "hook": "taskKill",
-            "linkId": 28,
-            "progId": 87,
+            "linkId": 40,
+            "progId": 122,
             "tag": "ad44a8129916426c"
           },
           {
             "hook": "taskSetsched",
-            "linkId": 29,
-            "progId": 88,
+            "linkId": 41,
+            "progId": 123,
             "tag": "0ad6035622ad647c"
           },
           {
             "hook": "taskSetnice",
-            "linkId": 30,
-            "progId": 89,
+            "linkId": 42,
+            "progId": 124,
             "tag": "174a58ca622a7b42"
           },
           {
             "hook": "taskSetioprio",
-            "linkId": 31,
-            "progId": 90,
+            "linkId": 43,
+            "progId": 125,
             "tag": "bfaff27586b72eb9"
           },
           {
             "hook": "taskSetrlimit",
-            "linkId": 32,
-            "progId": 91,
+            "linkId": 44,
+            "progId": 126,
             "tag": "5ee827343820e596"
           },
           {
             "hook": "unixConnect",
-            "linkId": 33,
-            "progId": 92,
+            "linkId": 45,
+            "progId": 127,
             "tag": "1a7587d763d0459f"
           },
           {
             "hook": "unixSend",
-            "linkId": 34,
-            "progId": 93,
+            "linkId": 46,
+            "progId": 128,
             "tag": "35ae6cd1398f7caf"
           },
           {
             "hook": "socketCreate",
-            "linkId": 35,
-            "progId": 94,
+            "linkId": 47,
+            "progId": 129,
             "tag": "f5c04b17b601d175"
           },
           {
             "hook": "socketBind",
-            "linkId": 36,
-            "progId": 95,
+            "linkId": 48,
+            "progId": 130,
             "tag": "4849690af4f0db2b"
           },
           {
             "hook": "socketListen",
-            "linkId": 37,
-            "progId": 96,
+            "linkId": 49,
+            "progId": 131,
             "tag": "e0d2cdc03a2f6344"
           },
           {
             "hook": "socketAccept",
-            "linkId": 38,
-            "progId": 97,
+            "linkId": 50,
+            "progId": 132,
             "tag": "858e8ccd16d11ff0"
           },
           {
             "hook": "usernsCreate",
-            "linkId": 39,
-            "progId": 98,
+            "linkId": 51,
+            "progId": 133,
             "tag": "5a0fd8af5431b54d"
           },
           {
             "hook": "mmapFile",
-            "linkId": 40,
-            "progId": 99,
+            "linkId": 52,
+            "progId": 134,
             "tag": "c1c9de5cb1336b01"
           },
           {
             "hook": "fileMprotect",
-            "linkId": 41,
-            "progId": 100,
+            "linkId": 53,
+            "progId": 135,
             "tag": "7728b9c0afd6493c"
+          },
+          {
+            "hook": "fileIoctl",
+            "linkId": 54,
+            "progId": 136,
+            "tag": "d290587c0bc3638b"
+          },
+          {
+            "hook": "fileIoctlCompat",
+            "linkId": 55,
+            "progId": 137,
+            "tag": "d290587c0bc3638b"
           }
         ],
         "reasons": [
           {
             "ident": {
-              "dev": 2128,
+              "dev": 2096,
               "ino": 18187
             },
             "kind": "execGrantExcess"
           },
           {
             "ident": {
-              "dev": 8388688,
+              "dev": 8388656,
               "ino": 18187
             },
             "kind": "execGrantMissing",
@@ -1639,7 +1754,7 @@
           },
           {
             "ident": {
-              "dev": 8388688,
+              "dev": 8388656,
               "ino": 1281
             },
             "kind": "protectionMissing",
@@ -1647,7 +1762,7 @@
           },
           {
             "ident": {
-              "dev": 8388688,
+              "dev": 8388656,
               "ino": 20063
             },
             "kind": "protectionMissing",
@@ -1655,7 +1770,7 @@
           },
           {
             "ident": {
-              "dev": 8388688,
+              "dev": 8388656,
               "ino": 44904
             },
             "kind": "protectionMissing",
@@ -1663,32 +1778,32 @@
           },
           {
             "ident": {
-              "dev": 2128,
+              "dev": 2096,
               "ino": 1281
             },
             "kind": "protectionExtra"
           },
           {
             "ident": {
-              "dev": 2128,
+              "dev": 2096,
               "ino": 20063
             },
             "kind": "protectionExtra"
           },
           {
             "ident": {
-              "dev": 2128,
+              "dev": 2096,
               "ino": 44904
             },
             "kind": "protectionExtra"
           }
         ],
-        "snapshotSha256": "e627fc63275b8e1c66084d7a165dd35a6dfe38cb3217aa997dd4dca8c815db42",
+        "snapshotSha256": "629a1c4701630711a6df3f22175e51a99b18ed580430eb5c132b2fd22d41b66e",
         "source": "native",
         "timingNs": {
-          "collect": 374750,
-          "decide": 50453,
-          "total": 425203
+          "collect": 130816,
+          "decide": 48610,
+          "total": 179426
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -1697,7 +1812,7 @@
       "decoy": {
         "admitted": false,
         "attempts": 1,
-        "bpfSourceSha256": "9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+        "bpfSourceSha256": "742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15",
         "counts": {
           "exec": 0,
           "ipv4": 0,
@@ -1708,172 +1823,184 @@
           },
           "protected": 4
         },
-        "decision": "4 divergence(s) between the installed and the approved lease; the first: {\"kind\":\"mapBinding\",\"role\":\"allowedExec\",\"hook\":\"bprmCheck\",\"mapId\":47,\"writerId\":56}",
+        "decision": "4 divergence(s) between the installed and the approved lease; the first: {\"kind\":\"mapBinding\",\"role\":\"allowedExec\",\"hook\":\"bprmCheck\",\"mapId\":43,\"writerId\":52}",
         "enforced": true,
         "indeterminate": [],
         "mapIds": {
-          "allowedExec": 47,
-          "allowedIpv4": 50,
-          "codeRoots": 49,
-          "leasedCgroups": 45,
-          "protected": 46,
-          "scratchExec": 48
+          "allowedExec": 43,
+          "allowedIpv4": 46,
+          "codeRoots": 45,
+          "leasedCgroups": 41,
+          "protected": 42,
+          "scratchExec": 44
         },
         "mode": "enforce",
         "notes": [],
         "programs": [
           {
             "hook": "bprmCheck",
-            "linkId": 23,
-            "progId": 82,
+            "linkId": 35,
+            "progId": 117,
             "tag": "cd58c877ee534512"
           },
           {
             "hook": "fileOpen",
-            "linkId": 24,
-            "progId": 83,
+            "linkId": 36,
+            "progId": 118,
             "tag": "38888288b11dd633"
           },
           {
             "hook": "socketConnect",
-            "linkId": 25,
-            "progId": 84,
+            "linkId": 37,
+            "progId": 119,
             "tag": "47fdec1b59f1baf8"
           },
           {
             "hook": "socketSendmsg",
-            "linkId": 26,
-            "progId": 85,
+            "linkId": 38,
+            "progId": 120,
             "tag": "bf9d1ee7b426d564"
           },
           {
             "hook": "ptraceAccess",
-            "linkId": 27,
-            "progId": 86,
+            "linkId": 39,
+            "progId": 121,
             "tag": "51607a090e6c6d7b"
           },
           {
             "hook": "taskKill",
-            "linkId": 28,
-            "progId": 87,
+            "linkId": 40,
+            "progId": 122,
             "tag": "ad44a8129916426c"
           },
           {
             "hook": "taskSetsched",
-            "linkId": 29,
-            "progId": 88,
+            "linkId": 41,
+            "progId": 123,
             "tag": "0ad6035622ad647c"
           },
           {
             "hook": "taskSetnice",
-            "linkId": 30,
-            "progId": 89,
+            "linkId": 42,
+            "progId": 124,
             "tag": "174a58ca622a7b42"
           },
           {
             "hook": "taskSetioprio",
-            "linkId": 31,
-            "progId": 90,
+            "linkId": 43,
+            "progId": 125,
             "tag": "bfaff27586b72eb9"
           },
           {
             "hook": "taskSetrlimit",
-            "linkId": 32,
-            "progId": 91,
+            "linkId": 44,
+            "progId": 126,
             "tag": "5ee827343820e596"
           },
           {
             "hook": "unixConnect",
-            "linkId": 33,
-            "progId": 92,
+            "linkId": 45,
+            "progId": 127,
             "tag": "1a7587d763d0459f"
           },
           {
             "hook": "unixSend",
-            "linkId": 34,
-            "progId": 93,
+            "linkId": 46,
+            "progId": 128,
             "tag": "35ae6cd1398f7caf"
           },
           {
             "hook": "socketCreate",
-            "linkId": 35,
-            "progId": 94,
+            "linkId": 47,
+            "progId": 129,
             "tag": "f5c04b17b601d175"
           },
           {
             "hook": "socketBind",
-            "linkId": 36,
-            "progId": 95,
+            "linkId": 48,
+            "progId": 130,
             "tag": "4849690af4f0db2b"
           },
           {
             "hook": "socketListen",
-            "linkId": 37,
-            "progId": 96,
+            "linkId": 49,
+            "progId": 131,
             "tag": "e0d2cdc03a2f6344"
           },
           {
             "hook": "socketAccept",
-            "linkId": 38,
-            "progId": 97,
+            "linkId": 50,
+            "progId": 132,
             "tag": "858e8ccd16d11ff0"
           },
           {
             "hook": "usernsCreate",
-            "linkId": 39,
-            "progId": 98,
+            "linkId": 51,
+            "progId": 133,
             "tag": "5a0fd8af5431b54d"
           },
           {
             "hook": "mmapFile",
-            "linkId": 40,
-            "progId": 99,
+            "linkId": 52,
+            "progId": 134,
             "tag": "c1c9de5cb1336b01"
           },
           {
             "hook": "fileMprotect",
-            "linkId": 41,
-            "progId": 100,
+            "linkId": 53,
+            "progId": 135,
             "tag": "7728b9c0afd6493c"
+          },
+          {
+            "hook": "fileIoctl",
+            "linkId": 54,
+            "progId": 136,
+            "tag": "d290587c0bc3638b"
+          },
+          {
+            "hook": "fileIoctlCompat",
+            "linkId": 55,
+            "progId": 137,
+            "tag": "d290587c0bc3638b"
           }
         ],
         "reasons": [
           {
             "hook": "bprmCheck",
             "kind": "mapBinding",
-            "mapId": 47,
+            "mapId": 43,
             "role": "allowedExec",
-            "writerId": 56
+            "writerId": 52
           },
           {
             "hook": "mmapFile",
             "kind": "mapBinding",
-            "mapId": 47,
+            "mapId": 43,
             "role": "allowedExec",
-            "writerId": 56
+            "writerId": 52
           },
           {
             "hook": "fileMprotect",
             "kind": "mapBinding",
-            "mapId": 47,
+            "mapId": 43,
             "role": "allowedExec",
-            "writerId": 56
+            "writerId": 52
           },
           {
             "ident": {
-              "dev": 8388688,
+              "dev": 8388656,
               "ino": 18187
             },
             "kind": "execGrantMissing",
             "path": "/usr/bin/id"
           }
         ],
-        "snapshotSha256": "01b35fdaf5397e1f4795c3ce1250ef9131da88cd552812099e5a5e0a1076951a",
+        "snapshotSha256": "ff05e1174b63f1bd4e86be12fb8966722f6fe9e08cee3af645146304a9e14019",
         "source": "native",
         "timingNs": {
-          "collect": 231760,
-          "decide": 93585,
-          "total": 325345
+          "collect": 145234,
+          "decide": 58021,
+          "total": 203255
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -1882,7 +2009,7 @@
       "audit": {
         "admitted": true,
         "attempts": 1,
-        "bpfSourceSha256": "9f710a53351dd089885a52668d4015bd05400cc68d969ad50287895f8157a9a4",
+        "bpfSourceSha256": "742cb9de7a34868d636b12dc26801e3feb184b51b3575e62ad314b46b1176d15",
         "counts": {
           "exec": 1,
           "ipv4": 0,
@@ -1897,138 +2024,150 @@
         "enforced": false,
         "indeterminate": [],
         "mapIds": {
-          "allowedExec": 47,
-          "allowedIpv4": 50,
-          "codeRoots": 49,
-          "leasedCgroups": 45,
-          "protected": 46,
-          "scratchExec": 48
+          "allowedExec": 43,
+          "allowedIpv4": 46,
+          "codeRoots": 45,
+          "leasedCgroups": 41,
+          "protected": 42,
+          "scratchExec": 44
         },
         "mode": "audit",
         "notes": [],
         "programs": [
           {
             "hook": "bprmCheck",
-            "linkId": 23,
-            "progId": 82,
+            "linkId": 35,
+            "progId": 117,
             "tag": "cd58c877ee534512"
           },
           {
             "hook": "fileOpen",
-            "linkId": 24,
-            "progId": 83,
+            "linkId": 36,
+            "progId": 118,
             "tag": "38888288b11dd633"
           },
           {
             "hook": "socketConnect",
-            "linkId": 25,
-            "progId": 84,
+            "linkId": 37,
+            "progId": 119,
             "tag": "47fdec1b59f1baf8"
           },
           {
             "hook": "socketSendmsg",
-            "linkId": 26,
-            "progId": 85,
+            "linkId": 38,
+            "progId": 120,
             "tag": "bf9d1ee7b426d564"
           },
           {
             "hook": "ptraceAccess",
-            "linkId": 27,
-            "progId": 86,
+            "linkId": 39,
+            "progId": 121,
             "tag": "51607a090e6c6d7b"
           },
           {
             "hook": "taskKill",
-            "linkId": 28,
-            "progId": 87,
+            "linkId": 40,
+            "progId": 122,
             "tag": "ad44a8129916426c"
           },
           {
             "hook": "taskSetsched",
-            "linkId": 29,
-            "progId": 88,
+            "linkId": 41,
+            "progId": 123,
             "tag": "0ad6035622ad647c"
           },
           {
             "hook": "taskSetnice",
-            "linkId": 30,
-            "progId": 89,
+            "linkId": 42,
+            "progId": 124,
             "tag": "174a58ca622a7b42"
           },
           {
             "hook": "taskSetioprio",
-            "linkId": 31,
-            "progId": 90,
+            "linkId": 43,
+            "progId": 125,
             "tag": "bfaff27586b72eb9"
           },
           {
             "hook": "taskSetrlimit",
-            "linkId": 32,
-            "progId": 91,
+            "linkId": 44,
+            "progId": 126,
             "tag": "5ee827343820e596"
           },
           {
             "hook": "unixConnect",
-            "linkId": 33,
-            "progId": 92,
+            "linkId": 45,
+            "progId": 127,
             "tag": "1a7587d763d0459f"
           },
           {
             "hook": "unixSend",
-            "linkId": 34,
-            "progId": 93,
+            "linkId": 46,
+            "progId": 128,
             "tag": "35ae6cd1398f7caf"
           },
           {
             "hook": "socketCreate",
-            "linkId": 35,
-            "progId": 94,
+            "linkId": 47,
+            "progId": 129,
             "tag": "f5c04b17b601d175"
           },
           {
             "hook": "socketBind",
-            "linkId": 36,
-            "progId": 95,
+            "linkId": 48,
+            "progId": 130,
             "tag": "4849690af4f0db2b"
           },
           {
             "hook": "socketListen",
-            "linkId": 37,
-            "progId": 96,
+            "linkId": 49,
+            "progId": 131,
             "tag": "e0d2cdc03a2f6344"
           },
           {
             "hook": "socketAccept",
-            "linkId": 38,
-            "progId": 97,
+            "linkId": 50,
+            "progId": 132,
             "tag": "858e8ccd16d11ff0"
           },
           {
             "hook": "usernsCreate",
-            "linkId": 39,
-            "progId": 98,
+            "linkId": 51,
+            "progId": 133,
             "tag": "5a0fd8af5431b54d"
           },
           {
             "hook": "mmapFile",
-            "linkId": 40,
-            "progId": 99,
+            "linkId": 52,
+            "progId": 134,
             "tag": "c1c9de5cb1336b01"
           },
           {
             "hook": "fileMprotect",
-            "linkId": 41,
-            "progId": 100,
+            "linkId": 53,
+            "progId": 135,
             "tag": "7728b9c0afd6493c"
+          },
+          {
+            "hook": "fileIoctl",
+            "linkId": 54,
+            "progId": 136,
+            "tag": "d290587c0bc3638b"
+          },
+          {
+            "hook": "fileIoctlCompat",
+            "linkId": 55,
+            "progId": 137,
+            "tag": "d290587c0bc3638b"
           }
         ],
         "reasons": [],
-        "snapshotSha256": "5d411319f4d23a319cba0a4849c7c722bb4aaf994decb121d76cae3b4e4e8a04",
+        "snapshotSha256": "0f7591a4c6cb7b093827d807c6701fe2b0a4c6e95434aa1a49a709a5405ab4d8",
         "source": "native",
         "timingNs": {
-          "collect": 115721,
-          "decide": 40902,
-          "total": 156623
+          "collect": 144621,
+          "decide": 54499,
+          "total": 199120
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -2133,6 +2272,13 @@
     "code_written_by_the_lease_refused_at_mmap_and_mprotect": true,
     "code_planted_in_a_read_only_workdir_refused": true,
     "code_receipts_name_each_hook": true,
+    "tty_control_unleased_ioctl_gets_the_kernels_own_answer": true,
+    "tty_injection_refused_in_a_lease_at_both_entries": true,
+    "tty_receipts_name_the_hook_and_both_commands": true,
+    "mdwe_control_unleased_makes_memory_code": true,
+    "mdwe_memory_cannot_become_code_in_a_lease": true,
+    "mdwe_a_lease_that_names_a_jit_keeps_it": true,
+    "mdwe_refusals_leave_no_receipt": true,
     "no_ceiling_refuses_to_start": true,
     "ceiling_control_the_same_binary_starts_with_one": true,
     "retire_control_the_stale_set_refuses_start_and_ends_nothing": true,
@@ -2215,70 +2361,70 @@
   "violations": [
     {
       "hook": 2,
-      "pid": 1719,
+      "pid": 767,
       "detail": 742,
       "detailText": "file_open: denied access to protected sensitive file (inode 742)",
       "comm": "cat"
     },
     {
       "hook": 1,
-      "pid": 1721,
+      "pid": 769,
       "detail": 1633,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 1633)",
       "comm": "sh"
     },
     {
       "hook": 1,
-      "pid": 1721,
+      "pid": 769,
       "detail": 1633,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 1633)",
       "comm": "sh"
     },
     {
       "hook": 3,
-      "pid": 1723,
+      "pid": 771,
       "detail": 16843009,
       "detailText": "socket_connect: denied outbound network connection to unapproved IPv4 1.1.1.1",
       "comm": "curl"
     },
     {
       "hook": 3,
-      "pid": 1724,
+      "pid": 772,
       "detail": 16777343,
       "detailText": "socket_connect: denied outbound network connection to unapproved IPv4 127.0.0.1",
       "comm": "curl"
     },
     {
       "hook": 1,
-      "pid": 1738,
+      "pid": 790,
       "detail": 18187,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 18187)",
       "comm": "sh"
     },
     {
       "hook": 1,
-      "pid": 1738,
+      "pid": 790,
       "detail": 18187,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 18187)",
       "comm": "sh"
     },
     {
       "hook": 3,
-      "pid": 1739,
+      "pid": 794,
       "detail": 16777343,
       "detailText": "socket_connect: denied outbound network connection to unapproved IPv4 127.0.0.1",
       "comm": "curl"
     },
     {
       "hook": 3,
-      "pid": 1740,
+      "pid": 795,
       "detail": 0,
       "detailText": "socket_connect: denied outbound network connection (IPv6 destination, or IPv4 0.0.0.0)",
       "comm": "curl"
     },
     {
       "hook": 4,
-      "pid": 1744,
+      "pid": 799,
       "detail": 16843009,
       "detailText": "socket_sendmsg: denied outbound datagram to unapproved IPv4 1.1.1.1",
       "comm": "python3"
