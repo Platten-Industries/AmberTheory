@@ -77,6 +77,8 @@ Thumbs.db
 # competitor reading the segment order learns the plan. The engineering rationale that cited them
 # stays in docs/; see the removal row in docs/README.md for what replaced each link.
 private/
+corporate/
+/COMMERCIAL-CONTEXT.md
 
 # The operator's own documents stay off git (2026-10-14). demo/ is screen-recording and dubbing
 # material, now including enterprise and A2A sales cuts. The three files below are feature write-ups
