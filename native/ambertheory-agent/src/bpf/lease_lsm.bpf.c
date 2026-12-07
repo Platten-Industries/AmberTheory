@@ -47,6 +47,9 @@
 //   mmap_file           - a lease maps as code only a file from a system
 //                         directory, or one it may exec
 //   file_mprotect       - nor makes a mapping of any other file executable
+//   file_ioctl          - a lease pushes no input into a terminal: TIOCSTI
+//   file_ioctl_compat     and TIOCLINUX, by either of the kernel's two ioctl
+//                         entry points
 //
 // A process is "leased" iff its current cgroup id is present in leased_cgroups.
 // Anything outside the lease is untouched, so the host and every other workload
@@ -69,6 +72,9 @@ char LICENSE[] SEC("license") =
 #define SOCK_TYPE_MASK 0xf
 #define PROT_EXEC 0x4
 #define S_PRIVATE 512 // inode->i_flags: an inode the kernel keeps to itself
+// asm-generic/ioctls.h, which x86 and arm64 both take their numbers from.
+#define TIOCSTI 0x5412
+#define TIOCLINUX 0x541C
 #define EPERM 1
 
 struct lease_state {
@@ -135,6 +141,9 @@ enum ambertheory_hook {
   // asked of a mapping that already exists, at mprotect().
   HOOK_MMAP_EXEC = 19,
   HOOK_MPROTECT_EXEC = 20,
+  // Input pushed into a terminal, by either ioctl entry point. One number for
+  // both commands: the detail word says which.
+  HOOK_TIOCSTI = 21,
 };
 
 // One denial, as the daemon reads it: 56 bytes, 8-byte alignment, mirrored by
@@ -156,7 +165,8 @@ struct violation_event {
                 // other refused socket: protocol << 16 | family; bind: the
                 // port asked for (network byte order); listen and accept: the
                 // socket's family; user namespace: 0; a mapping refused as
-                // code: the file's inode number (low 32 bits)
+                // code: the file's inode number (low 32 bits); a terminal
+                // ioctl: the command
   char comm[16];
 };
 
@@ -1150,4 +1160,63 @@ int BPF_PROG(at_file_mprotect, struct vm_area_struct *vma,
   if (bpf_core_read(&file, sizeof(file), &vma->vm_file) == 0 && !file)
     return 0;
   return guard_code_mapping(file, HOOK_MPROTECT_EXEC);
+}
+
+// A lease pushes no input into a terminal.
+//
+// TIOCSTI queues a byte on a terminal as though it had been typed there, so
+// whoever reads that terminal next runs it: the shell a tool was started from,
+// once the tool has exited. TIOCLINUX does the same on a virtual console by
+// pasting its selection. Neither is an open, a signal, or a write its reader
+// asked for, so no hook above sees it.
+//
+// Nothing the daemon hands a workload is a terminal: stdin is /dev/null or a
+// secret step's input, stdout and stderr are pipes, no other descriptor
+// crosses the exec, and after setsid() the jail's /dev/tty names a controlling
+// terminal the workload does not have. A kernel built without
+// CONFIG_LEGACY_TIOCSTI, or run with dev.tty.legacy_tiocsti at 0, refuses
+// TIOCSTI to a caller without CAP_SYS_ADMIN besides, and no lease holds that.
+// This is the rule for a terminal a lease reaches some other way, and it does
+// not rest on that sysctl or on what the daemon happens to pass down.
+//
+// The command is the whole test and it is made first. ioctl() is on the path
+// of every terminal, socket and device on the host, leased or not, and two
+// compares are all an unrelated call pays. Returning 0 there overrides no
+// one: a program on a hook runs only while each before it returned 0, which is
+// why `ret` can wait until the command is known. The file is never read: these two
+// numbers are terminal commands and nothing else's, so a lease is refused them
+// on any descriptor, and the refusal does not say whether it held a terminal.
+//
+// Two hooks, because the kernel has two ioctl() entry points and each calls
+// its own. The 32-bit one, which a 64-bit process reaches with int $0x80, goes
+// through file_ioctl_compat and never through file_ioctl.
+//
+// Like the task hooks these read presence and not the deadline, so their
+// denials never carry the expired flag.
+static __always_inline int refuse_terminal_injection(unsigned int cmd) {
+  __u64 cgid = bpf_get_current_cgroup_id();
+  if (!bpf_map_lookup_elem(&leased_cgroups, &cgid))
+    return 0;
+  report(cgid, HOOK_TIOCSTI, cmd);
+  return -EPERM;
+}
+
+SEC("lsm/file_ioctl")
+int BPF_PROG(at_file_ioctl, struct file *file, unsigned int cmd,
+             unsigned long arg, int ret) {
+  if (cmd != TIOCSTI && cmd != TIOCLINUX)
+    return 0;
+  if (ret != 0)
+    return ret;
+  return refuse_terminal_injection(cmd);
+}
+
+SEC("lsm/file_ioctl_compat")
+int BPF_PROG(at_file_ioctl_compat, struct file *file, unsigned int cmd,
+             unsigned long arg, int ret) {
+  if (cmd != TIOCSTI && cmd != TIOCLINUX)
+    return 0;
+  if (ret != 0)
+    return ret;
+  return refuse_terminal_injection(cmd);
 }

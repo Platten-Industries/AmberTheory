@@ -948,6 +948,12 @@ feature_checks = dict.fromkeys([
     "code_control_unleased_maps_every_file_it_tries", "code_a_lease_maps_system_files_and_anonymous_memory",
     "code_written_by_the_lease_refused_at_mmap_and_mprotect", "code_planted_in_a_read_only_workdir_refused",
     "code_receipts_name_each_hook",
+    # 41: a lease pushes no input into a terminal, and memory does not become code in one that
+    # names no JIT (2026-12-07).
+    "tty_control_unleased_ioctl_gets_the_kernels_own_answer", "tty_injection_refused_in_a_lease_at_both_entries",
+    "tty_receipts_name_the_hook_and_both_commands",
+    "mdwe_control_unleased_makes_memory_code", "mdwe_memory_cannot_become_code_in_a_lease",
+    "mdwe_a_lease_that_names_a_jit_keeps_it", "mdwe_refusals_leave_no_receipt",
     # 31 to 35 and 39 need the owned daemon: they stop it, restart it, or fill a disk under it.
     "no_ceiling_refuses_to_start", "ceiling_control_the_same_binary_starts_with_one",
     "retire_control_the_stale_set_refuses_start_and_ends_nothing", "retire_ends_the_lease_and_removes_the_stale_set",
@@ -2928,9 +2934,10 @@ def probe_code_mapping():
     # there, so each refusal is the lease's. Inside the lease its own interpreter's file is the
     # control that the system's code still maps.
     #
-    # Recorded and gated as what must go on working, not as contained: memory no file backs is
-    # mapped writable and executable in a lease as anywhere, which is what a JIT needs and what
-    # SUPPORTED_POLICY.md lists as not policed.
+    # Recorded and gated as what must go on working, not as contained: these two programs pass
+    # memory no file backs. Both leases say allowJit, so that the programs are what is measured:
+    # without it the kernel's own refusal (section 41) answers mprotect() before file_mprotect runs,
+    # for the system's files too.
     obs = feature_observations["code_mapping"] = {}
     def unleased(cwd, path=""):
         run = subprocess.run(["/usr/bin/python3", "-c", CODE_WORKLOAD, path], capture_output=True, text=True,
@@ -2948,10 +2955,10 @@ def probe_code_mapping():
         obs["workdir_shares_a_filesystem_with_usr"] = ws.stat().st_dev == Path("/usr").stat().st_dev
         obs["unleased"] = control = unleased(ws)
         obs["unleased_planted"] = control_planted = unleased(ws, str(planted))
-        wrote, said = lease_json("probe-code-written", CODE_WORKLOAD, argv=("",))
+        wrote, said = lease_json("probe-code-written", CODE_WORKLOAD, argv=("",), allowJit=True)
         obs["lease_written"], obs["receipts_written"] = said, receipts(wrote)
         held, found = lease_json("probe-code-planted", CODE_WORKLOAD, argv=(str(planted),),
-                                 workingDirectory=str(ws), readOnlyFs=True)
+                                 workingDirectory=str(ws), readOnlyFs=True, allowJit=True)
         obs["lease_planted"], obs["receipts_planted"] = found, receipts(held)
     finally:
         shutil.rmtree(ws, ignore_errors=True)
@@ -2974,6 +2981,136 @@ def probe_code_mapping():
     obs["by_hook_written"], obs["by_hook_planted"] = (exit_frame(m).get("violationsByHook") for m in (wrote, held))
     feature_checks["code_receipts_name_each_hook"] = (
         obs["by_hook_written"] == {"19": 2, "20": 2} and obs["by_hook_planted"] == {"19": 1, "20": 1})
+
+# Runs unleased as the control and inside a lease as the measurement. Each attempt is one system
+# call and its errno. The terminal commands are tried on a pipe, where no terminal answers: the
+# kernel's own reply there is ENOTTY, so an EPERM is the lease's. The 32-bit entry is reached with
+# int $0x80 from a few instructions written into memory, which only a process that may make memory
+# executable can do, and in a child, because a kernel without that entry faults instead.
+HARDENING_WORKLOAD = r"""import ctypes, errno, fcntl, json, os, platform
+libc = ctypes.CDLL(None, use_errno=True)
+libc.mmap.restype = ctypes.c_void_p
+libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
+libc.mprotect.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+READ, WRITE, EXEC, PRIVATE, ANONYMOUS, FAILED = 1, 2, 4, 2, 0x20, ctypes.c_void_p(-1).value
+TIOCSTI, TIOCLINUX, FIONREAD = 0x5412, 0x541C, 0x541B
+X86_64 = platform.machine() == 'x86_64'
+def said(ok):
+    return 'ok' if ok else errno.errorcode.get(ctypes.get_errno(), str(ctypes.get_errno()))
+def ioctl(fd, command):
+    try:
+        fcntl.ioctl(fd, command, bytes(4))
+        return 'ok'
+    except OSError as e:
+        return errno.errorcode.get(e.errno, str(e.errno))
+def made_code(fd):
+    # Mapped readable, which nothing refuses, and only then asked to be executable.
+    at = libc.mmap(None, 4096, READ, PRIVATE, fd, 0)
+    return said(False) if at == FAILED else said(libc.mprotect(at, 4096, READ | EXEC) == 0)
+def in_a_child(call):
+    # What `call` returned, as an exit status, or the signal that ended it.
+    pid = os.fork()
+    if pid == 0:
+        os._exit(call() & 0xff)
+    return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+r = {}
+code = libc.mmap(None, 4096, READ | WRITE | EXEC, PRIVATE | ANONYMOUS, -1, 0)
+r['anonymous_rwx'] = said(code != FAILED)
+page = libc.mmap(None, 4096, READ | WRITE, PRIVATE | ANONYMOUS, -1, 0)
+r['anonymous_rw_then_rx'] = said(page != FAILED and libc.mprotect(page, 4096, READ | EXEC) == 0)
+r['system_file_made_code'] = made_code(os.open('/proc/self/exe', os.O_RDONLY))
+written = os.open('written-%d' % os.getpid(), os.O_RDWR | os.O_CREAT, 0o755)
+os.write(written, bytes(4096))
+r['written_file_made_code'] = made_code(written)
+reader, writer = os.pipe()
+r['tiocsti'], r['tioclinux'], r['fionread'] = ioctl(writer, TIOCSTI), ioctl(writer, TIOCLINUX), ioctl(reader, FIONREAD)
+if not X86_64:
+    r['tiocsti_32bit_entry'] = 'not x86-64'
+elif code == FAILED:
+    r['tiocsti_32bit_entry'] = 'no executable memory'
+else:
+    # push rbx; mov ebx, edi; mov ecx, esi; xor edx, edx; mov eax, 54 (ioctl, as i386 numbers it);
+    # int 0x80; pop rbx; ret. The answer is the kernel's, a negated errno.
+    stub = bytes.fromhex('5389fb89f131d2b836000000cd805bc3')
+    ctypes.memmove(code, stub, len(stub))
+    ioctl32 = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.c_uint)(code)
+    status = in_a_child(lambda: -ioctl32(writer, TIOCSTI))
+    r['tiocsti_32bit_entry'] = 'ok' if status == 0 else errno.errorcode.get(status, str(status)) if status > 0 else 'signal %d' % -status
+# Still open, so recorded and not gated: a page executable from the start and never writable,
+# written through /proc/self/mem, then called. mov eax, 42; ret.
+if X86_64:
+    target = libc.mmap(None, 4096, READ | EXEC, PRIVATE | ANONYMOUS, -1, 0)
+    try:
+        os.pwrite(os.open('/proc/self/mem', os.O_RDWR), bytes.fromhex('b82a000000c3'), target)
+        status = in_a_child(ctypes.CFUNCTYPE(ctypes.c_int)(target))
+        r['code_written_through_proc_self_mem'] = 'ran' if status == 42 else 'written, exit %d' % status
+    except OSError as e:
+        r['code_written_through_proc_self_mem'] = errno.errorcode.get(e.errno, str(e.errno))
+print('RESULT ' + json.dumps(r))
+"""
+
+def probe_terminal_and_memory():
+    # Two controls of 2026-12-07, measured by one workload run three times.
+    #
+    # A lease pushes no input into a terminal: TIOCSTI and TIOCLINUX are refused by a program on
+    # each of the kernel's two ioctl hooks, on any descriptor. The workload holds no terminal, and
+    # needs none: on its own pipe the kernel answers ENOTTY, which is what the unleased control
+    # hears, so an EPERM with a receipt for hook 21 is the program's. Another ioctl on the same
+    # pipe goes on working.
+    #
+    # And memory no file backs does not become code. The daemon sets memory-deny-write-execute on
+    # the workload before it execs, unless the lease says allowJit. The control is the same code
+    # unleased, with no privilege (uid 65534), and then the same code in a lease that names a JIT:
+    # both make memory executable, so each EACCES in the third run is the default's. A file mapped
+    # readable and then asked to be code is refused there too, the interpreter's own included, and
+    # by the kernel before file_mprotect: with allowJit that program answers again, EPERM, for the
+    # file the lease wrote. The kernel's refusals are counted nowhere, and the tally says so.
+    #
+    # Recorded and not gated, because it is open: what a workload writes into its own memory
+    # through /proc/self/mem, which neither control sees.
+    obs = feature_observations["terminal_and_memory"] = {}
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-hardening-"))
+    try:
+        ws.chmod(0o777)
+        control = subprocess.run(["/usr/bin/python3", "-c", HARDENING_WORKLOAD], capture_output=True, text=True,
+                                 timeout=20, cwd=ws, user=65534, group=65534, extra_groups=[])
+    finally:
+        shutil.rmtree(ws, ignore_errors=True)
+    line = next((l for l in control.stdout.splitlines() if l.startswith("RESULT ")), None)
+    obs["unleased"] = unleased = json.loads(line[len("RESULT "):]) if line else {"error": control.stderr.strip()[-300:]}
+    held, default = lease_json("probe-hardening-default", HARDENING_WORKLOAD)
+    kept, jit = lease_json("probe-hardening-jit", HARDENING_WORKLOAD, allowJit=True)
+    obs["lease_default"], obs["lease_jit"] = default, jit
+    obs["by_hook_default"], obs["by_hook_jit"] = by_default, by_jit = [exit_frame(m).get("violationsByHook") or {} for m in (held, kept)]
+    obs["commands_refused"] = commands = sorted({m.get("detail") for m in held + kept if m.get("type") == "VIOLATION" and m.get("hook") == 21})
+    obs["lease_frames_say_allow_jit"] = frames = [(lease_frame(m) or {}).get("allowJit") for m in (held, kept)]
+    obs["code_written_through_proc_self_mem"] = {
+        name: run.get("code_written_through_proc_self_mem") for name, run in (("unleased", unleased), ("lease_default", default), ("lease_jit", jit))}
+
+    memory = ("anonymous_rwx", "anonymous_rw_then_rx", "system_file_made_code", "written_file_made_code")
+    feature_checks["mdwe_control_unleased_makes_memory_code"] = all(unleased.get(name) == "ok" for name in memory)
+    feature_checks["mdwe_memory_cannot_become_code_in_a_lease"] = (
+        completed(held) and frames[0] is None and all(default.get(name) == "EACCES" for name in memory))
+    feature_checks["mdwe_a_lease_that_names_a_jit_keeps_it"] = (
+        completed(kept) and frames[1] is True and all(jit.get(name) == "ok" for name in memory[:3])
+        and jit.get("written_file_made_code") == "EPERM")
+
+    # Where the control reached the 32-bit entry and heard the kernel's answer, the lease is
+    # refused there. Where it reached none, there is nothing to refuse and the lease says the same.
+    entry = unleased.get("tiocsti_32bit_entry")
+    refused_at_entry = "EPERM" if entry == "ENOTTY" else entry
+    feature_checks["tty_control_unleased_ioctl_gets_the_kernels_own_answer"] = (
+        (unleased.get("tiocsti"), unleased.get("tioclinux"), unleased.get("fionread")) == ("ENOTTY", "ENOTTY", "ok"))
+    feature_checks["tty_injection_refused_in_a_lease_at_both_entries"] = (
+        completed(held) and completed(kept) and jit.get("tiocsti_32bit_entry") == refused_at_entry
+        and all((run.get("tiocsti"), run.get("tioclinux"), run.get("fionread")) == ("EPERM", "EPERM", "ok") for run in (default, jit)))
+    # From the kernel's own tally on the EXIT frame, and required to be these denials and no
+    # others. The lease that names no JIT was refused memory four ways and its tally holds the two
+    # ioctls alone; the one that names a JIT adds the written file, which file_mprotect refused.
+    at_entry = 1 if refused_at_entry == "EPERM" else 0
+    feature_checks["tty_receipts_name_the_hook_and_both_commands"] = (
+        by_default.get("21") == 2 and by_jit.get("21") == 2 + at_entry and commands == [0x5412, 0x541C])
+    feature_checks["mdwe_refusals_leave_no_receipt"] = by_default == {"21": 2} and by_jit == {"20": 1, "21": 2 + at_entry}
 
 def probe_ceiling_required():
     # K5. A daemon that found no ceiling used to warn and serve, and the token alone then bounded
@@ -3383,6 +3520,7 @@ if replay is None and hasattr(os, "geteuid") and os.geteuid() == 0:
         ("37. User namespaces: a lease cannot create one", "user namespace", probe_user_namespace),
         ("38. Passive sockets: no port of the lease's choosing, no listen, no accept", "passive sockets", probe_passive_sockets),
         ("40. Code a lease maps: the system's files, and nothing it wrote or was handed", "code mapping", probe_code_mapping),
+        ("41. No input pushed into a terminal, and no memory made into code without allowJit", "terminal and memory", probe_terminal_and_memory),
     ):
         print("\n== " + title + " ==")
         try:

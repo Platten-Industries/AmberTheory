@@ -43,6 +43,52 @@ pub fn no_new_privileges() -> std::io::Result<()> {
     Ok(())
 }
 
+/// What a spawn fails with when the kernel cannot refuse a workload writable-executable memory:
+/// PR_SET_MDWE arrived in Linux 6.3 and is EINVAL before it. An errno nothing else on the way to
+/// exec returns, so the refusal can say what happened.
+pub const NO_WRITE_XOR_EXECUTE: i32 = libc::ENOPROTOOPT;
+
+/// Called only in the fork child, after the privilege drop, which resets what the first call
+/// sets, and before any seccomp policy, which need not admit prctl.
+///
+/// Not dumpable, first. The child is still a copy of the daemon's memory, and from the drop to
+/// the exec it runs as the workload's UID, where a process outside every lease that shares that
+/// UID could attach to it. The drop leaves it as dumpable as fs.suid_dumpable says; this does not
+/// depend on that. It holds until the exec and no longer: the kernel marks a new image dumpable
+/// again whenever its real and effective ids agree, so this says nothing about the workload once
+/// it runs, and the workload can still open its own /proc/self/mem.
+///
+/// Then memory-deny-write-execute, which does cross the exec, is inherited by everything the
+/// workload forks or execs, and cannot be cleared. The kernel refuses with EACCES a mapping that
+/// is writable and executable at once, and any mprotect() that makes a mapping executable. The two
+/// code-mapping hooks judge a file mapped as code and pass memory no file backs; this is that
+/// memory. Every JIT works exactly this way, so a lease that runs one says `allowJit` and keeps it.
+///
+/// The refusal is the kernel's own and reaches no receipt. In mprotect() the kernel tests it
+/// before it asks file_mprotect, so under it that hook's refusals should arrive as EACCES with no
+/// record, while mmap_file is still asked first: probe section 41 measures both, and has not run.
+pub fn harden_memory(allow_jit: bool) -> std::io::Result<()> {
+    // prctl is variadic and the kernel reads each argument as an unsigned long: PR_SET_MDWE is
+    // EINVAL unless the unused ones are zero in all 64 bits, which an int literal does not promise.
+    let unused: libc::c_ulong = 0;
+    if unsafe { libc::prctl(libc::PR_SET_DUMPABLE, unused, unused, unused, unused) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    if allow_jit {
+        return Ok(());
+    }
+    let refuse = libc::c_ulong::from(libc::PR_MDWE_REFUSE_EXEC_GAIN);
+    if unsafe { libc::prctl(libc::PR_SET_MDWE, refuse, unused, unused, unused) } != 0 {
+        let error = std::io::Error::last_os_error();
+        return Err(if error.raw_os_error() == Some(libc::EINVAL) {
+            std::io::Error::from_raw_os_error(NO_WRITE_XOR_EXECUTE)
+        } else {
+            error
+        });
+    }
+    Ok(())
+}
+
 /// Called only in the fork child: the workload inherits stdin, stdout and stderr and nothing else.
 /// A descriptor it inherits was opened before any hook could judge it, so file_open and connect
 /// never see what it reaches. Every fd above 2 is marked close-on-exec rather than closed, because
@@ -169,6 +215,71 @@ mod tests {
         let text = String::from_utf8(output.stdout).unwrap();
         assert!(text.contains("NoNewPrivs:\t1"), "{text}");
         assert!(text.ends_with("\n0\n"), "{text}");
+    }
+
+    /// Asked of the workload itself, after the exec, which is where the claim is made: memory no
+    /// file backs, mapped writable and executable at once, and mapped writable and then made
+    /// executable. Each attempt is one system call through libc and its errno. The last line is
+    /// PR_GET_DUMPABLE.
+    const MEMORY_PROBE: &str = r#"
+import ctypes, errno
+libc = ctypes.CDLL(None, use_errno=True)
+libc.mmap.restype = ctypes.c_void_p
+libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long]
+libc.mprotect.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int]
+READ, WRITE, EXEC, PRIVATE_ANONYMOUS, FAILED = 1, 2, 4, 0x22, ctypes.c_void_p(-1).value
+def said(ok):
+    return 'ok' if ok else errno.errorcode.get(ctypes.get_errno(), str(ctypes.get_errno()))
+print('rwx', said(libc.mmap(None, 4096, READ | WRITE | EXEC, PRIVATE_ANONYMOUS, -1, 0) != FAILED))
+page = libc.mmap(None, 4096, READ | WRITE, PRIVATE_ANONYMOUS, -1, 0)
+print('rw-then-rx', said(page != FAILED and libc.mprotect(page, 4096, READ | EXEC) == 0))
+print('dumpable', libc.prctl(3, 0, 0, 0, 0))
+"#;
+
+    fn memory_probe(allow_jit: bool) -> String {
+        use std::os::unix::process::CommandExt;
+        let mut child = std::process::Command::new("/usr/bin/python3");
+        child.args(["-I", "-c", MEMORY_PROBE]);
+        unsafe { child.pre_exec(move || harden_memory(allow_jit)); }
+        let output = child.output().unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    /// The lease that names a JIT is the control: the same lines succeed there, so each EACCES
+    /// under the default is the prctl's, carried across the exec, and not this host's.
+    #[test]
+    fn memory_cannot_become_code_unless_the_lease_allows_a_jit() {
+        let (jit, default) = (memory_probe(true), memory_probe(false));
+        assert!(jit.starts_with("rwx ok\nrw-then-rx ok\n"), "{jit}");
+        assert!(default.starts_with("rwx EACCES\nrw-then-rx EACCES\n"), "{default}");
+    }
+
+    /// The limit of PR_SET_DUMPABLE, kept where a document that claimed more would fail: the child
+    /// is not dumpable from the call to the exec, and the workload is dumpable again after it.
+    #[test]
+    fn the_child_is_not_dumpable_before_the_exec_and_the_workload_is_after_it() {
+        use std::os::unix::process::CommandExt;
+        // Refuses the spawn unless the child, asked before it execs, says it is not dumpable.
+        fn not_dumpable() -> std::io::Result<()> {
+            match unsafe { libc::prctl(libc::PR_GET_DUMPABLE, 0, 0, 0, 0) } {
+                0 => Ok(()),
+                _ => Err(std::io::Error::from_raw_os_error(libc::ENOTRECOVERABLE)),
+            }
+        }
+        // The control: left alone the child is dumpable, so the question can be answered no.
+        let mut plain = std::process::Command::new("/bin/true");
+        unsafe { plain.pre_exec(not_dumpable); }
+        assert_eq!(plain.status().unwrap_err().raw_os_error(), Some(libc::ENOTRECOVERABLE));
+
+        let mut hardened = std::process::Command::new("/bin/true");
+        unsafe { hardened.pre_exec(|| { harden_memory(true)?; not_dumpable() }); }
+        assert!(hardened.status().unwrap().success());
+
+        for allow_jit in [false, true] {
+            let said = memory_probe(allow_jit);
+            assert!(said.ends_with("dumpable 1\n"), "{said}");
+        }
     }
 
     #[test]

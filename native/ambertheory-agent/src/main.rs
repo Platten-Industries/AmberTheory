@@ -1682,6 +1682,16 @@ async fn handle_client(
                     unsupported.push("overlayFs.enableCow: workingDirectory must exist; no fallback lowerdir is permitted");
                 }
 
+                // Absent is false, the narrower lease: the kernel refuses the workload memory that
+                // is writable and executable unless the lease says it runs a JIT. A value that is
+                // not a boolean is refused rather than read as false, so a caller that wrote
+                // "true" hears why instead of watching its runtime fail to start.
+                let jit_value = parsed.get("allowJit");
+                let allow_jit = jit_value.and_then(|v| v.as_bool()).unwrap_or(false);
+                if jit_value.is_some_and(|v| !v.is_boolean()) {
+                    unsupported.push("allowJit: must be a boolean");
+                }
+
                 if !unsupported.is_empty() {
                     error!("Refusing to execute for mission {mission_id}: unsupported policy requested");
                     let err_chunk = serde_json::json!({
@@ -2051,6 +2061,8 @@ async fn handle_client(
                     allowed_egress_hosts: egress_host_rules.iter().map(ToString::to_string).collect(),
                     // Honoured by the jail: the working directory is bound read-only.
                     read_only_fs,
+                    // Honoured in the child, by execution::harden_memory.
+                    allow_jit,
                     // Union, never replacement: a caller may add protected paths but must not be
                     // able to unprotect the ones this daemon always guards.
                     protected_paths: {
@@ -2231,6 +2243,11 @@ async fn handle_client(
                     lease_frame["egressHosts"] = serde_json::json!(lease_cfg.allowed_egress_hosts);
                     lease_frame["egressProxyPort"] = serde_json::json!(proxy.port());
                 }
+                // Present only for a lease that kept writable-executable memory, for the same
+                // reason: the record of a run says so in words, not only in its policy digest.
+                if allow_jit {
+                    lease_frame["allowJit"] = serde_json::json!(true);
+                }
                 if let Some(secret) = &mut step_secret {
                     secret.arm_cleanup(&cg, lease_mgr.clone(), jail_plan.clone());
                 }
@@ -2304,7 +2321,10 @@ async fn handle_client(
                                 // session closes that exception while descendants keep job control.
                                 if libc::setsid() < 0 { return Err(std::io::Error::last_os_error()); }
                                 drop_privileges(wl_uid, wl_gid)?;
-                                // Before the seccomp policy, which need not admit close_range.
+                                // After the drop, which resets dumpability. This and the next
+                                // call come before the seccomp policy, which need not admit
+                                // prctl or close_range.
+                                execution::harden_memory(allow_jit)?;
                                 execution::stdio_only_across_exec()?;
                                 if let Some(policy) = &policy_for_child { policy.apply()?; }
                                 Ok(())
@@ -2336,7 +2356,10 @@ async fn handle_client(
                 // drops privilege. There is no configuration in which a leased tool runs as root.
                 if !cgroup_is_real {
                     unsafe {
-                        cmd.pre_exec(move || drop_privileges(wl_uid, wl_gid));
+                        cmd.pre_exec(move || {
+                            drop_privileges(wl_uid, wl_gid)?;
+                            execution::harden_memory(allow_jit)
+                        });
                     }
                 }
 
@@ -2479,6 +2502,9 @@ async fn handle_client(
                         } else if jail_plan.is_some() && e.raw_os_error() == Some(jail::WORKDIR_CHANGED) {
                             error!("Mission {mission_id}: {work_dir} no longer names the directory this lease was approved for; nothing was started");
                             format!("AmberTheory refused to execute: {work_dir} no longer names the directory this lease was approved for, so nothing was started.\n")
+                        } else if e.raw_os_error() == Some(execution::NO_WRITE_XOR_EXECUTE) {
+                            error!("Mission {mission_id}: this kernel cannot refuse writable-executable memory (PR_SET_MDWE needs Linux 6.3); nothing was started");
+                            "AmberTheory refused to execute: this kernel cannot refuse the workload writable-executable memory (it needs Linux 6.3 or later), and the lease does not set allowJit, so nothing was started.\n".to_string()
                         } else {
                             format!("Failed to spawn process '{command}': {e}\n")
                         };

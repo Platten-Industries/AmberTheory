@@ -80,15 +80,18 @@ pub enum Hook {
     UsernsCreate,
     MmapFile,
     FileMprotect,
+    FileIoctl,
+    FileIoctlCompat,
 }
 
 impl Hook {
     /// Every hook the daemon attaches, in the order its programs appear in lease_lsm.bpf.c.
-    pub const ALL: [Hook; 19] = [
+    pub const ALL: [Hook; 21] = [
         Hook::BprmCheck, Hook::FileOpen, Hook::SocketConnect, Hook::SocketSendmsg, Hook::PtraceAccess,
         Hook::TaskKill, Hook::TaskSetsched, Hook::TaskSetnice, Hook::TaskSetioprio, Hook::TaskSetrlimit,
         Hook::UnixConnect, Hook::UnixSend, Hook::SocketCreate, Hook::SocketBind, Hook::SocketListen,
         Hook::SocketAccept, Hook::UsernsCreate, Hook::MmapFile, Hook::FileMprotect,
+        Hook::FileIoctl, Hook::FileIoctlCompat,
     ];
 
     /// The vmlinux function an LSM program on this hook attaches to.
@@ -113,6 +116,8 @@ impl Hook {
             Hook::UsernsCreate => "bpf_lsm_userns_create",
             Hook::MmapFile => "bpf_lsm_mmap_file",
             Hook::FileMprotect => "bpf_lsm_file_mprotect",
+            Hook::FileIoctl => "bpf_lsm_file_ioctl",
+            Hook::FileIoctlCompat => "bpf_lsm_file_ioctl_compat",
         }
     }
 
@@ -127,7 +132,7 @@ impl Hook {
     /// The three local-IPC hooks are the same case: the peer's cgroup id is read from the peer
     /// socket, the socket-shape rule from the hook's own arguments. So are the three passive-socket
     /// hooks and the user-namespace hook, whose rules are the socket's own family, the address the
-    /// caller passed, and nothing at all.
+    /// caller passed, and nothing at all; and the two ioctl hooks, whose rule is the command.
     ///
     /// The two code-mapping hooks decide with the exec hook's three maps and with `code_roots`,
     /// which holds the host's system directories and no lease's state. Its binding is checked like
@@ -143,7 +148,7 @@ impl Hook {
             Hook::PtraceAccess | Hook::TaskKill | Hook::TaskSetsched | Hook::TaskSetnice
             | Hook::TaskSetioprio | Hook::TaskSetrlimit | Hook::UnixConnect | Hook::UnixSend
             | Hook::SocketCreate | Hook::SocketBind | Hook::SocketListen | Hook::SocketAccept
-            | Hook::UsernsCreate => &[Role::LeasedCgroups],
+            | Hook::UsernsCreate | Hook::FileIoctl | Hook::FileIoctlCompat => &[Role::LeasedCgroups],
         }
     }
 }
@@ -1060,7 +1065,7 @@ mod tests {
     const SERVER: [u8; 4] = [93, 184, 216, 34];
     const ROLES: [Role; 6] =
         [Role::LeasedCgroups, Role::AllowedExec, Role::ScratchExec, Role::Protected, Role::AllowedIpv4, Role::CodeRoots];
-    const HOOKS: [Hook; 19] = Hook::ALL;
+    const HOOKS: [Hook; 21] = Hook::ALL;
 
     fn id_of(role: Role) -> u32 {
         match role {
@@ -1411,12 +1416,14 @@ mod tests {
     fn every_hook_has_its_own_function_and_the_task_and_ipc_hooks_decide_on_the_lease_map_alone() {
         let functions: BTreeSet<&str> = Hook::ALL.iter().map(|h| h.btf_func()).collect();
         assert_eq!(functions.len(), Hook::ALL.len());
-        for hook in &Hook::ALL[4..17] {
+        // The task, IPC, socket-shape and namespace hooks, and after the code-mapping pair the two
+        // ioctl hooks.
+        for hook in Hook::ALL[4..17].iter().chain(&Hook::ALL[19..]) {
             assert_eq!(hook.decision_roles(), &[Role::LeasedCgroups], "{hook:?}");
         }
         // The code-mapping hooks decide with everything the exec hook does, and the host's
         // system directories besides.
-        for hook in &Hook::ALL[17..] {
+        for hook in &Hook::ALL[17..19] {
             assert!(Hook::BprmCheck.decision_roles().iter().all(|role| hook.decision_roles().contains(role)), "{hook:?}");
             assert!(hook.decision_roles().contains(&Role::CodeRoots), "{hook:?}");
         }

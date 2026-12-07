@@ -71,6 +71,8 @@ impl Collector {
             (Hook::UsernsCreate, skel.links.at_userns_create.as_ref(), skel.progs.at_userns_create.as_fd()),
             (Hook::MmapFile, skel.links.at_mmap_file.as_ref(), skel.progs.at_mmap_file.as_fd()),
             (Hook::FileMprotect, skel.links.at_file_mprotect.as_ref(), skel.progs.at_file_mprotect.as_fd()),
+            (Hook::FileIoctl, skel.links.at_file_ioctl.as_ref(), skel.progs.at_file_ioctl.as_fd()),
+            (Hook::FileIoctlCompat, skel.links.at_file_ioctl_compat.as_ref(), skel.progs.at_file_ioctl_compat.as_fd()),
         ];
         // A program added to lease_lsm.bpf.c but not to this list would be attached and never
         // checked, so a foreign program on its hook would pass every admission unseen.

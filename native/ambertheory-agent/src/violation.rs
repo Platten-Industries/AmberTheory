@@ -22,9 +22,9 @@ pub struct RawViolationEvent {
 /// Mirrors HOOK_EXPIRED_FLAG in the program: the denial came from an expired lease, not its rules.
 pub const HOOK_EXPIRED_FLAG: u32 = 0x100;
 
-/// The highest hook number the program reports, HOOK_MPROTECT_EXEC. Bound to the program's own enum
+/// The highest hook number the program reports, HOOK_TIOCSTI. Bound to the program's own enum
 /// by a test, because a hook missing from here is one whose per-hook count is never read or deleted.
-pub const HIGHEST_HOOK: u32 = 20;
+pub const HIGHEST_HOOK: u32 = 21;
 
 /// The hooks whose refusal a passed deadline can cause, and which then carry HOOK_EXPIRED_FLAG:
 /// exec, open, connect and sendmsg. Every other hook decides the same before and after expiry.
@@ -108,6 +108,9 @@ impl ViolationEvent {
             // file the kernel program could not read, which it refuses rather than trusts.
             19 => format!("mmap_file: denied mapping as code a file the lease may not run (inode {})", raw.detail),
             20 => format!("file_mprotect: denied making executable a mapping of a file the lease may not run (inode {})", raw.detail),
+            // Both ioctl entry points report this number. The program refuses the command on any
+            // descriptor without reading the file, so the text cannot say a terminal was held.
+            21 => format!("file_ioctl: denied a command that pushes input into a terminal ({})", terminal_ioctl(raw.detail)),
             _ => format!("unspecified kernel hook violation (hook {}, detail {})", raw.hook, raw.detail),
         };
 
@@ -127,6 +130,15 @@ impl ViolationEvent {
             ktime_ns: raw.ktime_ns,
             seq: raw.seq,
         }
+    }
+}
+
+/// The command the ioctl hooks report: one of the two they refuse, as asm-generic numbers them.
+fn terminal_ioctl(command: u32) -> String {
+    match command {
+        0x5412 => "TIOCSTI".to_string(),
+        0x541c => "TIOCLINUX".to_string(),
+        other => format!("command {other:#x}"),
     }
 }
 
@@ -333,6 +345,21 @@ mod tests {
         assert!(made.starts_with("file_mprotect") && made.contains("inode 4242"), "{made}");
         for said in [&mapped, &made] {
             assert!(!said.contains("unspecified") && !said.contains("expired") && !said.contains("target pid"), "{said}");
+        }
+    }
+
+    /// The ioctl hooks read as themselves and name the command, which is all the program knows.
+    #[test]
+    fn a_terminal_injection_denial_names_its_hook_and_the_command() {
+        let text = |detail| ViolationEvent::from_raw(&RawViolationEvent {
+            cgroup_id: 7, ktime_ns: 1, seq: 2, pid: 3, hook: 21, detail,
+            comm: *b"python3\0\0\0\0\0\0\0\0\0",
+        }).detail_text;
+        let (typed, pasted) = (text(0x5412), text(0x541c));
+        assert!(typed.starts_with("file_ioctl") && typed.contains("TIOCSTI"), "{typed}");
+        assert!(pasted.starts_with("file_ioctl") && pasted.contains("TIOCLINUX"), "{pasted}");
+        for said in [&typed, &pasted] {
+            assert!(!said.contains("unspecified") && !said.contains("expired") && !said.contains("inode"), "{said}");
         }
     }
 

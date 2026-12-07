@@ -191,6 +191,8 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             at_userns_create: Some(reopen(&path, &skel.progs.at_userns_create)?),
             at_mmap_file: Some(reopen(&path, &skel.progs.at_mmap_file)?),
             at_file_mprotect: Some(reopen(&path, &skel.progs.at_file_mprotect)?),
+            at_file_ioctl: Some(reopen(&path, &skel.progs.at_file_ioctl)?),
+            at_file_ioctl_compat: Some(reopen(&path, &skel.progs.at_file_ioctl_compat)?),
         };
     } else {
         let staging = base.join(format!("pending_{hash}"));
@@ -219,6 +221,8 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             ("at_userns_create", &mut skel.links.at_userns_create),
             ("at_mmap_file", &mut skel.links.at_mmap_file),
             ("at_file_mprotect", &mut skel.links.at_file_mprotect),
+            ("at_file_ioctl", &mut skel.links.at_file_ioctl),
+            ("at_file_ioctl_compat", &mut skel.links.at_file_ioctl_compat),
         ] {
             link.as_mut().context("missing attached LSM link")?.pin(staging.join(format!("link_{name}")))?;
         }

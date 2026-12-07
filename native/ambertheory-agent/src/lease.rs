@@ -151,6 +151,12 @@ pub struct LeaseConfig {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub allowed_egress_hosts: Vec<String>,
     pub read_only_fs: bool,
+    /// The lease runs a JIT: its workload keeps the right to write code into memory and run it,
+    /// which `execution::harden_memory` otherwise has the kernel refuse. Skipped when false, so a
+    /// lease that leaves the refusal on hashes to the effective-policy digest it always had, and
+    /// one that turns it off does not.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub allow_jit: bool,
     pub protected_paths: Vec<String>,
     pub allowed_exec_paths: Vec<String>,
     pub lease_duration_seconds: u32,
@@ -605,6 +611,7 @@ mod tests {
             allowed_egress_ports: vec![],
             allowed_egress_hosts: vec![],
             read_only_fs: false,
+            allow_jit: false,
             protected_paths: protected.into_iter().map(str::to_string).collect(),
             allowed_exec_paths: vec!["/bin/sh".to_string()],
             lease_duration_seconds: seconds,
