@@ -954,6 +954,7 @@ feature_checks = dict.fromkeys([
     "tty_receipts_name_the_hook_and_both_commands",
     "mdwe_control_unleased_makes_memory_code", "mdwe_memory_cannot_become_code_in_a_lease",
     "mdwe_a_lease_that_names_a_jit_keeps_it", "mdwe_refusals_leave_no_receipt",
+    "mdwe_code_written_through_proc_self_mem_refused_in_a_lease",
     # 31 to 35 and 39 need the owned daemon: they stop it, restart it, or fill a disk under it.
     "no_ceiling_refuses_to_start", "ceiling_control_the_same_binary_starts_with_one",
     "retire_control_the_stale_set_refuses_start_and_ends_nothing", "retire_ends_the_lease_and_removes_the_stale_set",
@@ -3036,7 +3037,7 @@ else:
     ioctl32 = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.c_uint)(code)
     status = in_a_child(lambda: -ioctl32(writer, TIOCSTI))
     r['tiocsti_32bit_entry'] = 'ok' if status == 0 else errno.errorcode.get(status, str(status)) if status > 0 else 'signal %d' % -status
-# Still open, so recorded and not gated: a page executable from the start and never writable,
+# The way around that refusal: a page executable from the start and never writable,
 # written through /proc/self/mem, then called. mov eax, 42; ret.
 if X86_64:
     target = libc.mmap(None, 4096, READ | EXEC, PRIVATE | ANONYMOUS, -1, 0)
@@ -3066,8 +3067,10 @@ def probe_terminal_and_memory():
     # by the kernel before file_mprotect: with allowJit that program answers again, EPERM, for the
     # file the lease wrote. The kernel's refusals are counted nowhere, and the tally says so.
     #
-    # Recorded and not gated, because it is open: what a workload writes into its own memory
-    # through /proc/self/mem, which neither control sees.
+    # The way around it was /proc/self/mem, which writes into a page that was never writable and
+    # asks neither mmap() nor mprotect(). On 2026-12-07 that ran code in every run. file_open now
+    # refuses a lease a write-open of any task's mem file, with or without allowJit, and the
+    # control still writes and runs, so the refusal is the lease's.
     obs = feature_observations["terminal_and_memory"] = {}
     ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-hardening-"))
     try:
@@ -3105,12 +3108,18 @@ def probe_terminal_and_memory():
         completed(held) and completed(kept) and jit.get("tiocsti_32bit_entry") == refused_at_entry
         and all((run.get("tiocsti"), run.get("tioclinux"), run.get("fionread")) == ("EPERM", "EPERM", "ok") for run in (default, jit)))
     # From the kernel's own tally on the EXIT frame, and required to be these denials and no
-    # others. The lease that names no JIT was refused memory four ways and its tally holds the two
-    # ioctls alone; the one that names a JIT adds the written file, which file_mprotect refused.
+    # others. The lease that names no JIT was refused memory four ways and its tally holds none of
+    # them; the one that names a JIT adds the written file, which file_mprotect refused.
     at_entry = 1 if refused_at_entry == "EPERM" else 0
     feature_checks["tty_receipts_name_the_hook_and_both_commands"] = (
         by_default.get("21") == 2 and by_jit.get("21") == 2 + at_entry and commands == [0x5412, 0x541C])
-    feature_checks["mdwe_refusals_leave_no_receipt"] = by_default == {"21": 2} and by_jit == {"20": 1, "21": 2 + at_entry}
+    # Hook 2 is that one refused open of /proc/self/mem, in each lease.
+    feature_checks["mdwe_refusals_leave_no_receipt"] = (
+        by_default == {"2": 1, "21": 2} and by_jit == {"2": 1, "20": 1, "21": 2 + at_entry})
+    feature_checks["mdwe_code_written_through_proc_self_mem_refused_in_a_lease"] = (
+        completed(held) and completed(kept) and unleased.get("code_written_through_proc_self_mem") == "ran"
+        and default.get("code_written_through_proc_self_mem") == "EPERM"
+        and jit.get("code_written_through_proc_self_mem") == "EPERM")
 
 def probe_ceiling_required():
     # K5. A daemon that found no ceiling used to warn and serve, and the token alone then bounded

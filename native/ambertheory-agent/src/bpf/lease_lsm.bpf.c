@@ -72,6 +72,8 @@ char LICENSE[] SEC("license") =
 #define SOCK_TYPE_MASK 0xf
 #define PROT_EXEC 0x4
 #define S_PRIVATE 512 // inode->i_flags: an inode the kernel keeps to itself
+#define FMODE_WRITE 0x2
+#define PROC_SUPER_MAGIC 0x9fa0
 // asm-generic/ioctls.h, which x86 and arm64 both take their numbers from.
 #define TIOCSTI 0x5412
 #define TIOCLINUX 0x541C
@@ -505,6 +507,38 @@ int BPF_PROG(at_file_open, struct file *file, int ret) {
   if (bpf_map_lookup_elem(&protected_inodes, &k) != NULL) {
     report(cgid, HOOK_OPEN, (__u32)k.ino);
     return -EPERM;
+  }
+
+  // A lease does not open any task's memory for writing, its own included.
+  //
+  // /proc/<pid>/mem writes with FOLL_FORCE: into a page that was never
+  // writable, text included. That walks around memory-deny-write-execute
+  // without one mmap() or mprotect() for it to refuse, and on 2026-12-07 a
+  // workload under it mapped a page executable, wrote six bytes there this way
+  // and ran them, in a lease and out of one. Another task's file is already
+  // out of reach across a lease boundary (ptrace_access_check); this is the
+  // workload's own, and a sibling's in its cgroup, which that hook allows.
+  //
+  // Tested in the order that costs an ordinary open least: the mode is on the
+  // file, the filesystem is one load further, and the name is read only for a
+  // write-open in procfs. The file is told by its name, "mem", which is what
+  // procfs calls it under /proc/<pid> and under each thread. Reading stays
+  // allowed. A name that cannot be read is not "mem", so it is allowed:
+  // the read that fails here is of a dentry the kernel just resolved.
+  //
+  // Reported as an open the lease may not make, under the hook that refused
+  // it. Not closed by this, and not measured: ptrace(PTRACE_POKETEXT) between
+  // two tasks of one lease, which the kernel also carries out with FOLL_FORCE.
+  if ((BPF_CORE_READ(file, f_mode) & FMODE_WRITE) &&
+      BPF_CORE_READ(inode, i_sb, s_magic) == PROC_SUPER_MAGIC) {
+    struct dentry *dentry = BPF_CORE_READ(file, f_path.dentry);
+    char name[4] = {};
+    if (BPF_CORE_READ(dentry, d_name.len) == 3 &&
+        bpf_probe_read_kernel(name, 3, BPF_CORE_READ(dentry, d_name.name)) == 0 &&
+        name[0] == 'm' && name[1] == 'e' && name[2] == 'm') {
+      report(cgid, HOOK_OPEN, (__u32)k.ino);
+      return -EPERM;
+    }
   }
   return 0;
 }
