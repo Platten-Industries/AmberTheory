@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
@@ -23,6 +22,7 @@ internal sealed record PilotRequest(int Version, int A2aPort, string A2aCertific
         if (Version != 1 || A2aPort is < 1024 or > 65535 || SidecarPort is < 1024 or > 65535 || A2aPort == SidecarPort
             || SidecarCertificateFile is not { Length: > 0 } || !Path.IsPathFullyQualified(SidecarCertificateFile)
             || !CancellationReceiptProof.IsHash(A2aCertificateSha256) || !CancellationReceiptProof.IsHash(SidecarCertificateSha256)
+            || A2aCertificateSha256 == SidecarCertificateSha256
             || !CancellationReceiptProof.IsHash(GuestWitnessSha256) || !CancellationReceiptProof.IsHash(DaemonKeySha256)
             || !Binding.ValidIdentifier(Distribution) || Distribution.StartsWith('-')
             || GuestWitnessPath is not { Length: > 1 and <= 1024 } || GuestWitnessPath[0] != '/' || GuestWitnessPath.Any(char.IsControl)
@@ -76,16 +76,11 @@ internal static class PilotOrchestrator
         if (Directory.Exists(run)) throw new IOException("Use a new run directory; a pilot run is never repeated in place.");
         Directory.CreateDirectory(run);
         string At(string name) => Path.Combine(run, name);
-        using var handler = new HttpClientHandler { AllowAutoRedirect = false };
-        // The runner's own rule: the chain must validate AND be the pinned certificate.
-        handler.ServerCertificateCustomValidationCallback = (message, certificate, _, errors) => errors == SslPolicyErrors.None
-            && certificate != null && message.RequestUri is { Host: "127.0.0.1", Scheme: "https" } uri && uri.Port == request.A2aPort
-            && CancellationReceiptProof.Hash(certificate.RawData) == request.A2aCertificateSha256;
-        using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
+        using var client = PilotLoopback.Client(request.A2aPort, request.A2aCertificateSha256, synthetic: true);
         var a2a = new A2a(client, request.A2aPort, ownerToken);
         string stage = "admission";
         string? targetId = null, controlId = null;
-        NativeRoot? targetRoot = null, controlRoot = null;
+        NativeRoot? targetRoot = null, controlRoot = null, targetDescendant = null;
         Process? sidecar = null;
         int result = 2;
         string[] cancelledAtCleanup = [];
@@ -100,8 +95,8 @@ internal static class PilotOrchestrator
 
             stage = "native-identity";
             var boot = Guid.Parse(await GuestAsync(request.Distribution, ct, "/usr/bin/cat", "/proc/sys/kernel/random/boot_id"));
-            targetRoot = await NativeRootAsync(request.Distribution, target, ct);
-            controlRoot = await NativeRootAsync(request.Distribution, control, ct);
+            (targetRoot, targetDescendant) = await NativeFamilyAsync(request.Distribution, target, true, ct);
+            (controlRoot, _) = await NativeFamilyAsync(request.Distribution, control, false, ct);
 
             stage = "sensor-registration";
             string sensorToken = await a2a.RegisterSensorAsync(targetId, ct);
@@ -116,7 +111,7 @@ internal static class PilotOrchestrator
             stage = "sidecar-start";
             string intakeToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
             sidecar = StartSidecar(At("binding.json"), At("mailbox.sqlite"), request.SidecarCertificateFile,
-                At("profile.json"), sensorToken, intakeToken);
+                At("profile.json"), sensorToken, intakeToken, request.A2aCertificateSha256);
             await WaitListeningAsync(sidecar, request.SidecarPort, ct);
 
             // Written last: the event must still be fresh when the runner delivers it.
@@ -124,10 +119,9 @@ internal static class PilotOrchestrator
             File.WriteAllBytes(At("event.json"), SyntheticEvent(binding, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
             Environment.SetEnvironmentVariable("AMBERTHEORY_ALERT_TOKEN", intakeToken);
             string[] inputs = [At("plan.json"), At("binding.json"), At("profile.json"), At("event.json")];
-            if (await FalconPilot.TryRunAsync(["--check-falcon-pilot", .. inputs]) != 0)
-                throw new InvalidDataException("The assembled pilot inputs did not validate.");
+            var checkedInputs = FalconPilot.LoadInputs(inputs[0], inputs[1], inputs[2], inputs[3]);
             stage = "run";
-            result = await FalconPilot.TryRunAsync(["--run-falcon-pilot", .. inputs, At("evidence")]) ?? 2;
+            result = await FalconPilot.RunAsync(checkedInputs, At("evidence"), new PilotConsole(targetDescendant!));
             stage = result == 0 ? "complete" : "run-refused";
             return result;
         }
@@ -154,7 +148,7 @@ internal static class PilotOrchestrator
             }
             if (result != 0) Console.Error.WriteLine($"Cancellation pilot stopped at stage '{stage}'.");
             File.WriteAllBytes(At("orchestration.json"), JsonSerializer.SerializeToUtf8Bytes(new { version = 1, stage, result,
-                targetTask = targetId, controlTask = controlId, targetRoot, controlRoot, cancelledAtCleanup,
+                targetTask = targetId, controlTask = controlId, targetRoot, targetDescendant, controlRoot, cancelledAtCleanup,
                 request.Distribution, request.A2aPort, request.SidecarPort, request.DaemonKeySha256, request.GuestWitnessSha256 }, Binding.Json));
         }
     }
@@ -238,19 +232,49 @@ internal static class PilotOrchestrator
             ["id"] = "ambertheory-synthetic-" + Guid.NewGuid().ToString("N"), ["timestamp"] = observedUnixMs
         });
 
-    private static async Task<NativeRoot> NativeRootAsync(string distribution, AdmittedTask task, CancellationToken ct)
+    internal static NativeRoot Descendant(NativeRoot parent, IReadOnlyCollection<(int Pid, int Ppid, ulong StartTicks)> members)
+    {
+        var children = members.Where(m => m.Ppid == parent.Pid && m.Pid != parent.Pid && m.StartTicks >= parent.StartTicks).ToArray();
+        if (members.Count != 2 || children.Length != 1)
+            throw new InvalidDataException("Expected the fixture parent and its one live descendant.");
+        return new NativeRoot(children[0].Pid, children[0].StartTicks);
+    }
+
+    private static async Task<(NativeRoot Root, NativeRoot? Child)> NativeFamilyAsync(
+        string distribution, AdmittedTask task, bool expectChild, CancellationToken ct)
     {
         // The guest's own view of the cgroup AmberTheory named: its inode must be the id the daemon reported,
         // or this read is looking at another guest's tree and the plan would pin the wrong processes.
         if (ulong.Parse(await GuestAsync(distribution, ct, "/usr/bin/stat", "-c", "%i", task.CgroupPath),
                 NumberStyles.None, CultureInfo.InvariantCulture) != task.Cgroup)
             throw new InvalidDataException($"The guest's cgroup for task {task.TaskId} is not the one AmberTheory reported; check -Distro.");
-        var members = new List<(int Pid, int Ppid, ulong StartTicks)>();
-        foreach (string line in (await GuestAsync(distribution, ct, "/usr/bin/cat", task.CgroupPath + "/cgroup.procs"))
-                     .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            members.Add(ParseStat(await GuestAsync(distribution, ct, "/usr/bin/cat",
-                $"/proc/{int.Parse(line, NumberStyles.None, CultureInfo.InvariantCulture)}/stat")));
-        return Root(members);
+        // [WHY / INVARIANT]: Admission can precede Python's fork. Never label a guessed PID as a child.
+        using var ready = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        ready.CancelAfter(TimeSpan.FromSeconds(8));
+        while (true)
+        {
+            string[] pids = (await GuestAsync(distribution, ready.Token, "/usr/bin/cat", task.CgroupPath + "/cgroup.procs"))
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (pids.Length < (expectChild ? 2 : 1)) { await Task.Delay(100, ready.Token); continue; }
+            var members = new List<(int Pid, int Ppid, ulong StartTicks)>();
+            foreach (string line in pids)
+            {
+                int pid = int.Parse(line, NumberStyles.None, CultureInfo.InvariantCulture);
+                var member = ParseStat(await GuestAsync(distribution, ready.Token, "/usr/bin/cat", $"/proc/{pid}/stat"));
+                if (member.Pid != pid) throw new InvalidDataException("Cgroup and procfs PID differ.");
+                members.Add(member);
+            }
+            var root = Root(members);
+            if (!expectChild) return (root, null);
+            var child = Descendant(root, members);
+            string cmdline = await GuestAsync(distribution, ready.Token, "/usr/bin/cat", $"/proc/{child.Pid}/cmdline");
+            if (!cmdline.Contains("\0-I\0/usr/local/lib/ambertheory/pilot/workload_fixture.py\0descendant\0", StringComparison.Ordinal))
+            {
+                await Task.Delay(100, ready.Token);
+                continue;
+            }
+            return (root, child);
+        }
     }
 
     // Reads only, as the guest's default user, with no shell between the argument and the program.
@@ -268,14 +292,15 @@ internal static class PilotOrchestrator
     }
 
     private static Process StartSidecar(string binding, string mailbox, string certificate, string profile,
-        string sensorToken, string intakeToken)
+        string sensorToken, string intakeToken, string a2aPin)
     {
         // This same build, started the way an operator starts it: through dotnet, or as its own apphost.
         string self = Environment.ProcessPath ?? throw new IOException("Cannot locate this sidecar build.");
         var start = new ProcessStartInfo(self) { UseShellExecute = false };
         if (Path.GetFileNameWithoutExtension(self).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
             start.ArgumentList.Add(typeof(PilotOrchestrator).Assembly.Location);
-        foreach (string arg in new[] { binding, mailbox, certificate, profile }) start.ArgumentList.Add(arg);
+        foreach (string arg in new[] { "--synthetic-pilot-sidecar", a2aPin, binding, mailbox, certificate, profile })
+            start.ArgumentList.Add(arg);
         // The sensor credential reads and cancels the target alone; the owner's never reaches the sidecar.
         start.Environment["AMBERTHEORY_A2A_CALLER_TOKEN"] = sensorToken;
         start.Environment["AMBERTHEORY_ALERT_TOKEN"] = intakeToken;

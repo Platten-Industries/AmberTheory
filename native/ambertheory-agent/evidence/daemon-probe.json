@@ -5,16 +5,16 @@
   "guest_os": "Ubuntu 26.04.1 LTS",
   "daemon_binary_sha256": "4f365c3d7a2b09697194c9d01e3a34c3a28dc1280f1298808658da9aa0596ea7",
   "protocol_version": 3,
-  "recorded_utc": "2026-12-08T02:43:31Z",
+  "recorded_utc": "2026-12-08T04:16:44Z",
   "subject": "ambertheory-agent daemon (end-to-end over the JSON protocol)",
   "root_feature_observations": {
     "errors": [],
     "lifecycle_requested": true,
     "scratch_exec_frames": [
       {
-        "cgroupId": 7848,
-        "cgroupPath": "/sys/fs/cgroup/ambertheory_leases/mission_probe-exec-ambertheory-probe-exec-_zfrocw8",
-        "effectivePolicySha256": "10c2d5104c88eb9a256beddf02a17b27ad7d445e9b2e2cf2cb3233a09065063e",
+        "cgroupId": 7894,
+        "cgroupPath": "/sys/fs/cgroup/ambertheory_leases/mission_probe-exec-ambertheory-probe-exec-mwaf70m9",
+        "effectivePolicySha256": "9347f9095723a3f226216192eb1b3c9ca116a5651a51876c94ff8333cbda83be",
         "enforcing": true,
         "environmentMode": "explicit",
         "jailed": true,
@@ -24,13 +24,13 @@
           "maxPids": 100
         },
         "limitsReadBack": true,
-        "missionId": "probe-exec-ambertheory-probe-exec-_zfrocw8",
+        "missionId": "probe-exec-ambertheory-probe-exec-mwaf70m9",
         "processOutput": "streamed",
         "readOnlyFs": false,
         "secretStdin": false,
         "type": "LEASE",
         "workloadUid": 2000000,
-        "workspace": "/tmp/ambertheory-probe-exec-_zfrocw8",
+        "workspace": "/tmp/ambertheory-probe-exec-mwaf70m9",
         "workspaceCreated": false
       },
       {
@@ -38,27 +38,27 @@
         "type": "STDOUT"
       },
       {
-        "cgroupId": 7848,
+        "cgroupId": 7894,
         "comm": "python3",
         "detail": 3,
         "detailText": "bprm_check_security: denied execution of unleased binary (inode 3)",
         "hook": 1,
-        "ktimeNs": 113828632431,
-        "pid": 1474,
+        "ktimeNs": 116508522154,
+        "pid": 869,
         "seq": 11,
-        "timestampMs": 1796697729920,
+        "timestampMs": 1796703324726,
         "type": "VIOLATION"
       },
       {
-        "cgroupId": 7848,
+        "cgroupId": 7894,
         "comm": "python3",
         "detail": 3,
         "detailText": "bprm_check_security: denied execution of unleased binary (inode 3)",
         "hook": 1,
-        "ktimeNs": 113829516642,
-        "pid": 1475,
+        "ktimeNs": 116508768684,
+        "pid": 870,
         "seq": 12,
-        "timestampMs": 1796697729921,
+        "timestampMs": 1796703324726,
         "type": "VIOLATION"
       },
       {
@@ -66,15 +66,15 @@
         "type": "STDOUT"
       },
       {
-        "cgroupId": 7848,
+        "cgroupId": 7894,
         "comm": "python3",
         "detail": 3,
         "detailText": "bprm_check_security: denied execution of unleased binary (inode 3)",
         "hook": 1,
-        "ktimeNs": 113831012665,
-        "pid": 1477,
+        "ktimeNs": 116509203874,
+        "pid": 872,
         "seq": 13,
-        "timestampMs": 1796697729922,
+        "timestampMs": 1796703324727,
         "type": "VIOLATION"
       },
       {
@@ -83,10 +83,10 @@
       },
       {
         "exitCode": 0,
-        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-exec-ambertheory-probe-exec-_zfrocw8|cgroup=7848|enforcing=true|uid=2000000|exit=0|counted=3|reported=3|dropped=0|workspace=|workspaceRemoved=n/a",
+        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-exec-ambertheory-probe-exec-mwaf70m9|cgroup=7894|enforcing=true|uid=2000000|exit=0|counted=3|reported=3|dropped=0|workspace=|workspaceRemoved=n/a",
         "outcomeKeyId": "e1baa5ce0c4acbcc3264a23e4643569ba28cb1d6cadecb3668d210b37dc4d30a",
         "outcomePublicKey": "MIIBCgKCAQEAx/Yl6dDWe9iHFqZ+zSAAVgUE1ghkTPMMHagEDoZZDD7fyBW/K8havBIhdq8VoeNzwn8WcPdFjOXD5bd9CllQlAYipw36DIzJnahA86l7mKG7NbzvQzfG5esLo1AdHNMkYAAFe75+nIu2xZjcWksWzY/S8nEaX641uNb5Sae4GPrSrEmyMGUuS4PCRsvwiwN+u7h2zA3tvz/B3DdVim/3Y0UWU+VkdZcn1BEm6kPLvLfssLd47lZod2CiV0NVAOFePV2AmGzaQ6HdtgJqnEJaQ9qFpH95dc8j7o37Wvg1TyDXjA4CNTSZc4q7hJPPU7OnutDfnDV+cK0WGOSbMoKPlQIDAQAB",
-        "outcomeSignature": "ovOl4VJ5ZHbTDxsneudzRoI4Of9jtHhmTYu+fpfU0iGdA0ySGVUnqUF3cgPVCdMj6FpZO/yZ/FL8ReTRkG6/yL5/yxx/BjQOFz9zXruvLQbtAcumuokfneaV0CQ402gtJwBC4YIR8AT5goeh5i6nm5wItoGQ92rMgMhJ4c7UzGzyEV76afOInPcanMvrcMnMtmJD1SQLzaSGl54V/tW9yIq1n6FQqgwpYWd8DpeJaAzrNvXqdDuJEfibPSUf0UVpOWFhp1lHQASMR666I9TGunpsWxktFlLn6QxnZ3CqJFqtwXlEbBtSsoRGh5j81OQFtupbcyuX9shWL2OUhbxKJQ==",
+        "outcomeSignature": "JxdsvSUE4PWl8LwN1FUOUQU8or1VGDkuAhDRaMCXoxezJxOArt4EPQTvArpoSGTZuDjBGkcXHtNlf49ONYTAa3PkfeJPctVQtw2fqEbkwCIACJQweLvrk+cVOKFaTxGCBYJcwkuBWI5ggPAHN8TapNJFuxWer0Scys9y7rUMf5TpIFP6lVz3v74S/nMtSTnTQyKAJx6dV7qC79kdcJdmtdF7hwoO48RAy29+YG9tGMeVvQQPdjPQQAp+AQGqcDqajN62jrFFLxh2ldsLyV3wKo5O8id9eMjAEs6Vq6pEm8m5YzYlcR8Q0OYWvb7urYjO5pGHwNWxcYOiIGcUm4X5Xg==",
         "type": "EXIT",
         "violationsByHook": {
           "1": 3
@@ -99,16 +99,16 @@
     ],
     "inherited_fds": "0,1,2",
     "cross_lease": {
-      "peer_pid": 1519,
+      "peer_pid": 914,
       "peer_uid_on_host": "2000000",
       "attacker_stdout": "CONTROL_OK\n SELF_UID=2000001\n PEER_STATUS_FAIL=2\n KILL0_FAIL=1\n LINK_cwd_FAIL=2\n LINK_root_FAIL=2\n PEER_READ_FAIL=2\n PEER_WRITE_FAIL=2\n",
       "injected_file_present_on_host": false,
       "self_uid": "2000001"
     },
     "cross_lease_hooks": {
-      "b_pid": 1524,
+      "b_pid": 918,
       "yama_ptrace_scope": "1",
-      "lease_a_cgroup_id": 8078,
+      "lease_a_cgroup_id": 8170,
       "from_lease_a": {
         "ops": {
           "kill0": "EPERM",
@@ -161,62 +161,62 @@
         {
           "type": "VIOLATION",
           "hook": 6,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 6,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 8,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 7,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 9,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 10,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "VIOLATION",
           "hook": 5,
-          "detail": 1524,
-          "cgroupId": 8078
+          "detail": 918,
+          "cgroupId": 8170
         },
         {
           "type": "EXIT",
@@ -235,22 +235,22 @@
         10
       ],
       "daemon_log_cross_lease": [
-        "\u001b[2m2026-12-08T02:42:28.542610Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x6, ktime 132450757388 ns, seq 15): task_kill: denied signalling a task outside the lease (target pid 1524)",
-        "\u001b[2m2026-12-08T02:42:28.542647Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x6, ktime 132450814924 ns, seq 16): task_kill: denied signalling a task outside the lease (target pid 1524)",
-        "6-12-08T02:42:28.542651Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x5, ktime 132450833558 ns, seq 17): ptrace_access_check: denied inspecting a task outside the lease (target pid 1524)",
-        "6-12-08T02:42:28.542663Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x5, ktime 132450847019 ns, seq 18): ptrace_access_check: denied inspecting a task outside the lease (target pid 1524)",
-        "6-12-08T02:42:28.542666Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x5, ktime 132450900932 ns, seq 19): ptrace_access_check: denied inspecting a task outside the lease (target pid 1524)",
-        "\u001b[2m2026-12-08T02:42:28.542667Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x8, ktime 132450913214 ns, seq 20): task_setnice: denied renicing a task outside the lease (target pid 1524)",
-        "6-12-08T02:42:28.542669Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x7, ktime 132450924046 ns, seq 21): task_setscheduler: denied rescheduling a task outside the lease (target pid 1524)",
-        ":28.542714Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x9, ktime 132450959469 ns, seq 22): task_setioprio: denied changing the I/O priority of a task outside the lease (target pid 1524)",
-        "T02:42:28.542719Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0xa, ktime 132450987294 ns, seq 23): task_setrlimit: denied changing the limits of a task outside the lease (target pid 1524)",
-        "6-12-08T02:42:28.542744Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8078, hook 0x5, ktime 132450993812 ns, seq 24): ptrace_access_check: denied inspecting a task outside the lease (target pid 1524)"
+        "\u001b[2m2026-12-08T04:15:43.347195Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x6, ktime 135129287126 ns, seq 15): task_kill: denied signalling a task outside the lease (target pid 918)",
+        "\u001b[2m2026-12-08T04:15:43.347240Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x6, ktime 135129332226 ns, seq 16): task_kill: denied signalling a task outside the lease (target pid 918)",
+        "26-12-08T04:15:43.347244Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x5, ktime 135129358380 ns, seq 17): ptrace_access_check: denied inspecting a task outside the lease (target pid 918)",
+        "26-12-08T04:15:43.347255Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x5, ktime 135129376702 ns, seq 18): ptrace_access_check: denied inspecting a task outside the lease (target pid 918)",
+        "26-12-08T04:15:43.347257Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x5, ktime 135129443560 ns, seq 19): ptrace_access_check: denied inspecting a task outside the lease (target pid 918)",
+        "\u001b[2m2026-12-08T04:15:43.347260Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x8, ktime 135129459382 ns, seq 20): task_setnice: denied renicing a task outside the lease (target pid 918)",
+        "26-12-08T04:15:43.347262Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x7, ktime 135129472083 ns, seq 21): task_setscheduler: denied rescheduling a task outside the lease (target pid 918)",
+        "5:43.347329Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x9, ktime 135129481117 ns, seq 22): task_setioprio: denied changing the I/O priority of a task outside the lease (target pid 918)",
+        "8T04:15:43.347370Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0xa, ktime 135129519234 ns, seq 23): task_setrlimit: denied changing the limits of a task outside the lease (target pid 918)",
+        "26-12-08T04:15:43.347375Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Kernel -EPERM violation (cgroup 8170, hook 0x5, ktime 135129527206 ns, seq 24): ptrace_access_check: denied inspecting a task outside the lease (target pid 918)"
       ]
     },
     "local_ipc": {
       "seconds_to_publish": {
         "a": 0.05,
-        "b": 0.05
+        "b": 0.15
       },
       "lease_a": {
         "to_host_stream": "EPERM",
@@ -296,50 +296,50 @@
         {
           "type": "VIOLATION",
           "hook": 11,
-          "pid": 1532,
-          "detail": 19696,
+          "pid": 926,
+          "detail": 27796,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 12,
-          "pid": 1532,
-          "detail": 19697,
+          "pid": 926,
+          "detail": 27797,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 13,
-          "pid": 1532,
+          "pid": 926,
           "detail": 0,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 13,
-          "pid": 1532,
+          "pid": 926,
           "detail": 4,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 13,
-          "pid": 1532,
+          "pid": 926,
           "detail": 0,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 11,
-          "pid": 1410,
-          "detail": 29804,
+          "pid": 805,
+          "detail": 16298,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 12,
-          "pid": 1410,
-          "detail": 29805,
+          "pid": 805,
+          "detail": 16299,
           "comm": "python3"
         },
         {
@@ -354,15 +354,15 @@
         {
           "type": "VIOLATION",
           "hook": 11,
-          "pid": 1533,
-          "detail": 29804,
+          "pid": 925,
+          "detail": 16298,
           "comm": "python3"
         },
         {
           "type": "VIOLATION",
           "hook": 12,
-          "pid": 1533,
-          "detail": 29805,
+          "pid": 925,
+          "detail": 16299,
           "comm": "python3"
         },
         {
@@ -373,7 +373,7 @@
           "violationsComplete": true
         }
       ],
-      "probe_pid": 1410
+      "probe_pid": 805
     },
     "private_tmp": {
       "host_control": true,
@@ -414,8 +414,8 @@
     "working_directory": {
       "ceiling": true,
       "outside": "AmberTheory refused the request: outside this host's lease ceiling: working directory /var is outside the working-directory ceiling (/var/lib/ambertheory/missions, /tmp). The ceiling is the operator's, in the guest, and the token does not raise it.",
-      "through_link": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-1eb7l0ev-link\" is not the directory it names (it resolves to /tmp/ambertheory-probe-workdir-1eb7l0ev); name that directory itself.",
-      "absent": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-1eb7l0ev-absent\" does not exist on this guest. A lease runs where it was told to, never somewhere else instead."
+      "through_link": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-57jyu1lp-link\" is not the directory it names (it resolves to /tmp/ambertheory-probe-workdir-57jyu1lp); name that directory itself.",
+      "absent": "AmberTheory refused the request: workingDirectory \"/tmp/ambertheory-probe-workdir-57jyu1lp-absent\" does not exist on this guest. A lease runs where it was told to, never somewhere else instead."
     },
     "lease_cgroup": {
       "lease_frame_names": "/sys/fs/cgroup/ambertheory_leases/mission_probe-lease-cgroup",
@@ -428,7 +428,7 @@
     },
     "process_confinement": {
       "lease": {
-        "ipc_ns": "ipc:[4026532219]",
+        "ipc_ns": "ipc:[4026532228]",
         "caps": {
           "CapInh": "0000000000000000",
           "CapPrm": "0000000000000000",
@@ -442,12 +442,12 @@
       "host_cap_bnd": "000001ffffffffff"
     },
     "handshake_budget": {
-      "health_seconds": 2.004,
+      "health_seconds": 2.003,
       "opened": 300,
       "closed_by_the_daemon": 237
     },
     "expired_denial_count": {
-      "cgroup_id": 8584,
+      "cgroup_id": 8630,
       "counted_while_alive": 1,
       "exit": {
         "exitCode": -1,
@@ -599,7 +599,7 @@
         "tcp6_listen": "ok",
         "udp_bind_port_zero": "ok",
         "unix_bind_and_listen": "ok",
-        "udp_port": 42223,
+        "udp_port": 39013,
         "udp_received": []
       },
       "lease": {
@@ -611,15 +611,15 @@
         "tcp6_listen": "EPERM",
         "udp_bind_port_zero": "ok",
         "unix_bind_and_listen": "ok",
-        "udp_port": 40951
+        "udp_port": 44663
       },
       "accept_in_the_lease_cgroup": {
         "accept": "EPERM",
-        "pid": 1561
+        "pid": 954
       },
       "accept_unleased": {
         "accept": "ok",
-        "pid": 1562
+        "pid": 955
       },
       "inbound_udp_at_an_assigned_port_was_received": true,
       "receipts": [
@@ -764,7 +764,7 @@
         "egressRefusals": [
           "unlisted.example.com:443: the host is not in this lease's egress policy"
         ],
-        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-egress-a|cgroup=8998|enforcing=true|uid=2000001|exit=0|counted=2|reported=2|dropped=0|workspace=/var/lib/ambertheory/missions/probe-egress-a|workspaceRemoved=true|egressHosts=example.com:443|egressRefused=1"
+        "outcomeCanonical": "ambertheory-lease-outcome/1|mission=probe-egress-a|cgroup=9044|enforcing=true|uid=2000001|exit=0|counted=2|reported=2|dropped=0|workspace=/var/lib/ambertheory/missions/probe-egress-a|workspaceRemoved=true|egressHosts=example.com:443|egressRefused=1"
       }
     },
     "pin_directory": "/sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911",
@@ -1131,27 +1131,27 @@
     "pin_startup_refusals": {
       "foreign or incomplete BPF pin set": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-08T02:43:14.095198Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T02:43:14.095287Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T02:43:14.095370Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: foreign or incomplete BPF pin set: /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111 (expected 7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911). `ambertheory-agent --retire-stale-pins` ends every leased workload and retires it\n\u001b[2m2026-12-08T02:43:14.095377Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
+        "log": "\u001b[2m2026-12-08T04:16:26.660516Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T04:16:26.660543Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T04:16:26.660594Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: foreign or incomplete BPF pin set: /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111 (expected 7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911). `ambertheory-agent --retire-stale-pins` ends every leased workload and retires it\n\u001b[2m2026-12-08T04:16:26.660599Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
       },
       "incomplete BPF pin set": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-08T02:42:59.451971Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T02:42:59.452035Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T02:42:59.452781Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: incomplete BPF pin set at /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911\n\u001b[2m2026-12-08T02:42:59.452797Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
+        "log": "\u001b[2m2026-12-08T04:16:12.215599Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T04:16:12.215626Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T04:16:12.215937Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: incomplete BPF pin set at /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911\n\u001b[2m2026-12-08T04:16:12.215943Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
       },
       "pinned hook does not match": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-08T02:42:59.465966Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T02:42:59.466302Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T02:42:59.525138Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: pinned hook does not match this program and its maps: /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911/link_at_bprm_check\n\u001b[2m2026-12-08T02:42:59.525163Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
+        "log": "\u001b[2m2026-12-08T04:16:12.220452Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T04:16:12.220472Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T04:16:12.243521Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Failed to establish pinned BPF-LSM enforcement: pinned hook does not match this program and its maps: /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911/link_at_bprm_check\n\u001b[2m2026-12-08T04:16:12.243540Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: BPF-LSM enforcement could not be verified. Check the kernel and pin-set error above; --mock-bpf explicitly runs without containment.\n"
       },
       "the violation monitor could not be started": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-08T02:43:18.079844Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T02:43:18.079873Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T02:43:18.104383Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911\n\u001b[2m2026-12-08T02:43:18.104522Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-08T02:43:18.104528Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: the violation monitor could not be started (--fault-no-violation-monitor was given). The hooks would go on denying, and no lease could be told what it was refused.\n"
+        "log": "\u001b[2m2026-12-08T04:16:30.545352Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T04:16:30.545377Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T04:16:30.573228Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911\n\u001b[2m2026-12-08T04:16:30.573391Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-08T04:16:30.573398Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: the violation monitor could not be started (--fault-no-violation-monitor was given). The hooks would go on denying, and no lease could be told what it was refused.\n"
       },
       "there is no lease ceiling": {
         "exit_code": 1,
-        "log": "\u001b[2m2026-12-08T02:43:30.641944Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T02:43:30.642003Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T02:43:30.683452Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911\n\u001b[2m2026-12-08T02:43:30.683935Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-08T02:43:30.684117Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF ringbuffer violation monitor active.\n\u001b[2m2026-12-08T02:43:30.715956Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Lease maps bound; kernel enforcement is live.\n\u001b[2m2026-12-08T02:43:30.716013Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::auth\u001b[0m\u001b[2m:\u001b[0m Peer authentication token loaded from /etc/ambertheory/agent.token\n\u001b[2m2026-12-08T02:43:30.716209Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::outcome\u001b[0m\u001b[2m:\u001b[0m Lease outcomes are signed with the guest key at /etc/ambertheory/outcome.key (key id e1baa5ce0c4acbcc)\n\u001b[2m2026-12-08T02:43:30.716255Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: there is no lease ceiling at /nonexistent/ambertheory-probe-no-ceiling-1410.json. Without one the token alone would decide what a lease may name. `ambertheory-mcp provision --apply` writes it.\n"
+        "log": "\u001b[2m2026-12-08T04:16:43.156254Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Starting AmberTheory Resident eBPF Containment Daemon on 127.0.0.1:50051\n\u001b[2m2026-12-08T04:16:43.156277Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Initializing in-kernel BPF-LSM capability lease skeleton...\n\u001b[2m2026-12-08T04:16:43.180497Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m BPF pins reused at /sys/fs/bpf/ambertheory/7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911\n\u001b[2m2026-12-08T04:16:43.180647Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF-LSM programs attached successfully.\n\u001b[2m2026-12-08T04:16:43.180773Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m BPF ringbuffer violation monitor active.\n\u001b[2m2026-12-08T04:16:43.194031Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Lease maps bound; kernel enforcement is live.\n\u001b[2m2026-12-08T04:16:43.194068Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::auth\u001b[0m\u001b[2m:\u001b[0m Peer authentication token loaded from /etc/ambertheory/agent.token\n\u001b[2m2026-12-08T04:16:43.194185Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::outcome\u001b[0m\u001b[2m:\u001b[0m Lease outcomes are signed with the guest key at /etc/ambertheory/outcome.key (key id e1baa5ce0c4acbcc)\n\u001b[2m2026-12-08T04:16:43.194215Z\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mambertheory_agent\u001b[0m\u001b[2m:\u001b[0m Refusing to start: there is no lease ceiling at /nonexistent/ambertheory-probe-no-ceiling-805.json. Without one the token alone would decide what a lease may name. `ambertheory-mcp provision --apply` writes it.\n"
       }
     },
     "expiry_outage": {
-      "deadline_ns": 171739112243,
+      "deadline_ns": 172186640230,
       "ready": {
         "phase": "ready",
         "exec_ok": true,
@@ -1162,22 +1162,22 @@
       "done": {
         "phase": "done",
         "allowed_after_kill": true,
-        "first_exec_denied_ns": 171739606051,
-        "first_open_denied_ns": 171739614918,
-        "last_open_allowed_start_ns": 171739111233,
-        "first_open_denied_end_ns": 171739165082,
+        "first_exec_denied_ns": 172187185702,
+        "first_open_denied_ns": 172187195809,
+        "last_open_allowed_start_ns": 172186639518,
+        "first_open_denied_end_ns": 172186668207,
         "connect_after": false,
         "send_after": false
       },
-      "overrun_ms": 0.493808,
+      "overrun_ms": 0.545472,
       "lease_seconds": 8,
-      "kill_boot_ns": 163864176260,
-      "outage_before_deadline_ms": 7874.935983,
-      "bracket_us": 53.849,
-      "boot_minus_mono_ns": -473,
-      "kernel_first_open_refusal_boot_ns": 171739114951,
+      "kill_boot_ns": 164244156614,
+      "outage_before_deadline_ms": 7942.483616,
+      "bracket_us": 28.689,
+      "boot_minus_mono_ns": -320,
+      "kernel_first_open_refusal_boot_ns": 172186644028,
       "kernel_first_exec_refusal_boot_ns": null,
-      "kernel_open_refusal_after_deadline_us": 2.708,
+      "kernel_open_refusal_after_deadline_us": 3.798,
       "kernel_counted_denials": 5,
       "drained_denials": 5,
       "ring_drops_during_outage": 0,
@@ -1186,20 +1186,20 @@
         "0x103": 1,
         "0x104": 1
       },
-      "kernel_connect_refusal_after_deadline_us": 20676.655,
-      "kernel_sendmsg_refusal_after_deadline_us": 20735.534,
-      "restart_listening_ms": 151.267385,
-      "restart_to_orphan_drained_ms": 151.364691
+      "kernel_connect_refusal_after_deadline_us": 20735.035,
+      "kernel_sendmsg_refusal_after_deadline_us": 20771.951,
+      "restart_listening_ms": 150.998226,
+      "restart_to_orphan_drained_ms": 151.108476
     },
     "expiry_reaper": {
-      "deadline_ns": 176931697596,
-      "emptied_boot_ns": 177911863778,
-      "deadline_to_processes_ended_ms": 980.166182,
+      "deadline_ns": 177405925888,
+      "emptied_boot_ns": 178366719412,
+      "deadline_to_processes_ended_ms": 960.793524,
       "reaper_tick_ms": 1000
     },
     "retire_stale_pins": {
       "retire_exit": 0,
-      "retire_output": "\u001b[2m2026-12-08T02:43:14.123450Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Ended 1 leased workload(s) before retiring their kernel policy: [\"/sys/fs/cgroup/ambertheory_leases/mission_probe-retire-ambertheory-probe-retire-2ntuoszq\"]\n\u001b[2m2026-12-08T02:43:14.123534Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Retired the pin set at /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111\n"
+      "retire_output": "\u001b[2m2026-12-08T04:16:26.684552Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Ended 1 leased workload(s) before retiring their kernel policy: [\"/sys/fs/cgroup/ambertheory_leases/mission_probe-retire-ambertheory-probe-retire-v4fasbsi\"]\n\u001b[2m2026-12-08T04:16:26.684627Z\u001b[0m \u001b[32m INFO\u001b[0m \u001b[2mambertheory_agent::pinning\u001b[0m\u001b[2m:\u001b[0m Retired the pin set at /sys/fs/bpf/ambertheory/1111111111111111111111111111111111111111111111111111111111111111\n"
     },
     "ring_saturation": {
       "workload_finished_while_the_daemon_was_stopped": true,
@@ -1211,7 +1211,7 @@
       "exit": {
         "exitCode": 0,
         "violationsCounted": 20000,
-        "violationsReported": 977,
+        "violationsReported": 1809,
         "violationsDropped": 3617,
         "violationsComplete": false,
         "violationsByHook": {
@@ -1224,13 +1224,13 @@
       "refusal": "AmberTheory refused to execute: the mission's workspace could not be recorded for recovery (record the workspace for recovery: No space left on device (os error 28))."
     },
     "expiry_under_a_held_admission": {
-      "deadline_boot_ns": 187321878178,
-      "emptied_boot_ns": 188284118148,
+      "deadline_boot_ns": 187664730783,
+      "emptied_boot_ns": 188618628098,
       "admission_held_boot_ns": [
-        182383831158,
-        194384155792
+        182726021892,
+        194726212885
       ],
-      "killed_ms_after_deadline": 962.2
+      "killed_ms_after_deadline": 953.9
     }
   },
   "admission_validator": {
@@ -1403,12 +1403,12 @@
           }
         ],
         "reasons": [],
-        "snapshotSha256": "cdc8892bf984bb444bd58a53b18f0bf020e16e295ef60481d3ee8e6ae87b4e15",
+        "snapshotSha256": "64e8c5686668b324762f314506179da69fdc81fa29e3f93404572630b03e6eee",
         "source": "native",
         "timingNs": {
-          "collect": 272389,
-          "decide": 114941,
-          "total": 387330
+          "collect": 132241,
+          "decide": 46316,
+          "total": 178557
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -1572,12 +1572,12 @@
           }
         ],
         "reasons": [],
-        "snapshotSha256": "561c61bd06e86a2dfb706427d24932bf837821532f11f8db566bd519faddd15b",
+        "snapshotSha256": "a9c8698999c8b2908faab33d105c8459334fe7db66d04d44138218d66d2ebf68",
         "source": "native",
         "timingNs": {
-          "collect": 154047,
-          "decide": 49134,
-          "total": 203181
+          "collect": 111087,
+          "decide": 39133,
+          "total": 150220
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -1800,12 +1800,12 @@
             "kind": "protectionExtra"
           }
         ],
-        "snapshotSha256": "f7964cf671ba3f10de1c09caa95bc85486f6d6d89c3fa540f87ca06c7a667725",
+        "snapshotSha256": "d53f192f6aad88bb30ae7fead1b3dc86e6a61beb845dd61178f503b2cc20e5b3",
         "source": "native",
         "timingNs": {
-          "collect": 128017,
-          "decide": 52907,
-          "total": 180924
+          "collect": 135453,
+          "decide": 49631,
+          "total": 185084
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -1997,12 +1997,12 @@
             "path": "/usr/bin/id"
           }
         ],
-        "snapshotSha256": "deae277bf4ad58743dc6fbed9dbbf79fc6d3c732e2699146f12df9bd5c40c57c",
+        "snapshotSha256": "08e8006e026ba27bd019275c77c6c0063ea0f67a82f94d4f1f466422831ce812",
         "source": "native",
         "timingNs": {
-          "collect": 206992,
-          "decide": 82519,
-          "total": 289511
+          "collect": 211023,
+          "decide": 94402,
+          "total": 305425
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -2164,12 +2164,12 @@
           }
         ],
         "reasons": [],
-        "snapshotSha256": "45e967453a43ed38c5c12792ff0e06de5202d102a358ac84af3a0f4638b964ce",
+        "snapshotSha256": "a35c0ce9f5009e05f098b04f785e94a1a1d54adf0bdefa106596ceb965eee762",
         "source": "native",
         "timingNs": {
-          "collect": 248629,
-          "decide": 110553,
-          "total": 359182
+          "collect": 141659,
+          "decide": 52949,
+          "total": 194608
         },
         "type": "ADMISSION",
         "validator": "ambertheory-native/1",
@@ -2322,7 +2322,7 @@
     "unapproved_port_refused": true,
     "ipv6_refused": true,
     "expiry_killed_the_workload": true,
-    "expiry_elapsed_seconds": 5.2,
+    "expiry_elapsed_seconds": 5.3,
     "undeclared_egress_refused": true,
     "undeclared_exec_list_refused": true,
     "health_check_answers_a_token_holder": true,
@@ -2364,70 +2364,70 @@
   "violations": [
     {
       "hook": 2,
-      "pid": 1431,
+      "pid": 826,
       "detail": 742,
       "detailText": "file_open: denied access to protected sensitive file (inode 742)",
       "comm": "cat"
     },
     {
       "hook": 1,
-      "pid": 1439,
+      "pid": 828,
       "detail": 1633,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 1633)",
       "comm": "sh"
     },
     {
       "hook": 1,
-      "pid": 1439,
+      "pid": 828,
       "detail": 1633,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 1633)",
       "comm": "sh"
     },
     {
       "hook": 3,
-      "pid": 1441,
+      "pid": 830,
       "detail": 16843009,
       "detailText": "socket_connect: denied outbound network connection to unapproved IPv4 1.1.1.1",
       "comm": "curl"
     },
     {
       "hook": 3,
-      "pid": 1442,
+      "pid": 831,
       "detail": 16777343,
       "detailText": "socket_connect: denied outbound network connection to unapproved IPv4 127.0.0.1",
       "comm": "curl"
     },
     {
       "hook": 1,
-      "pid": 1450,
+      "pid": 845,
       "detail": 18187,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 18187)",
       "comm": "sh"
     },
     {
       "hook": 1,
-      "pid": 1450,
+      "pid": 845,
       "detail": 18187,
       "detailText": "bprm_check_security: denied execution of unleased binary (inode 18187)",
       "comm": "sh"
     },
     {
       "hook": 3,
-      "pid": 1451,
+      "pid": 846,
       "detail": 16777343,
       "detailText": "socket_connect: denied outbound network connection to unapproved IPv4 127.0.0.1",
       "comm": "curl"
     },
     {
       "hook": 3,
-      "pid": 1452,
+      "pid": 847,
       "detail": 0,
       "detailText": "socket_connect: denied outbound network connection (IPv6 destination, or IPv4 0.0.0.0)",
       "comm": "curl"
     },
     {
       "hook": 4,
-      "pid": 1456,
+      "pid": 851,
       "detail": 16843009,
       "detailText": "socket_sendmsg: denied outbound datagram to unapproved IPv4 1.1.1.1",
       "comm": "python3"

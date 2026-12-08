@@ -53,6 +53,10 @@
 .PARAMETER Distribution
     The WSL distribution to use; default is WSL's own default.
 
+.PARAMETER WithCancellationPilot
+    Run the prepared synthetic pilot against the fresh daemon before restoring the installed unit.
+    Requires -Distribution naming the default guest and the standard bridge address.
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File packaging\reprove-substrate.ps1
 #>
@@ -61,7 +65,8 @@ param(
     [string] $Listen = '127.0.0.1:50051',
     [string] $Egress = '127.0.0.1:80',
     [switch] $SkipBuild,
-    [string] $Distribution
+    [string] $Distribution,
+    [switch] $WithCancellationPilot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,6 +75,9 @@ $crate = Join-Path $root 'native\ambertheory-agent'
 $evidenceDir = Join-Path $crate 'evidence'
 $bpfSource = Join-Path $crate 'src\bpf\lease_lsm.bpf.c'
 $startedUtc = (Get-Date).ToUniversalTime()
+if ($WithCancellationPilot -and (-not $Distribution -or $Listen -ne '127.0.0.1:50051')) {
+    throw 'The cancellation pilot needs -Distribution and the default loopback bridge.'
+}
 
 if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { Write-Error 'wsl.exe not found: there is no guest to prove anything in.'; exit 1 }
 if (-not (Test-Path $bpfSource)) { Write-Error "no kernel program at $bpfSource"; exit 1 }
@@ -304,6 +312,18 @@ AMBERTHEORY_PROBE_DAEMON='__BIN__' AMBERTHEORY_EVIDENCE_DIR='__EVIDENCE__' bash 
     }
     catch {
         Write-Host "   probe-last-hop.ps1 did not complete: $($_.Exception.Message)"
+    }
+    if ($WithCancellationPilot) {
+        # [WHY / INVARIANT]: Restoring the installed service first could demonstrate another BPF build.
+        $proof = Get-Content -Raw -LiteralPath (Join-Path $evidenceDir 'daemon-probe.json') | ConvertFrom-Json
+        $digest = Invoke-Guest ("sha256sum '{0}'" -f $bin)
+        if ($daemon.HasExited -or $digest.ExitCode -ne 0 -or $digest.Output.Split(' ')[0] -ne $proof.daemon_binary_sha256 -or
+            $proof.bpf_source_sha256 -ne $treeHash -or $proof.verdict -ne 'PASS' -or
+            $log -notmatch [regex]::Escape("/sys/fs/bpf/ambertheory/$treeHash")) {
+            throw 'The live daemon and root proof do not match this tree.'
+        }
+        & (Join-Path $PSScriptRoot 'run-cancellation-pilot.ps1') -Distro $Distribution -NoBuild
+        if ($daemon.HasExited -or $LASTEXITCODE -ne 0) { throw 'Cancellation pilot lost its daemon or failed.' }
     }
 }
 finally {

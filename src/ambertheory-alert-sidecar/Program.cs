@@ -13,6 +13,12 @@ if (args.Length == 1 && args[0] == "--self-test") return SelfTest.Run();
 if (args.Length == 3 && args[0] == "--self-test-witness-wire") return await WitnessWireChecks.RunAsync(args[1], args[2]);
 if (await FalconPilot.TryRunAsync(args) is { } pilotResult) return pilotResult;
 if (await PilotOrchestrator.TryRunAsync(args) is { } orchestrated) return orchestrated;
+string? pilotPin = null;
+if (args is ["--synthetic-pilot-sidecar", var pin, _, _, _, _])
+{
+    pilotPin = pin;
+    args = args[2..];
+}
 if (FalconCommands.TryRun(args) is { } checkResult) return checkResult;
 if (FalcoAdapter.TryRun(args) is { } falcoResult) return falcoResult;
 if (args.Length is not (3 or 4))
@@ -31,7 +37,10 @@ try
     var binding = bindingDocument.RootElement.Deserialize<Binding>(Binding.Json)
         ?? throw new InvalidDataException("Missing binding");
     string callerToken = Credentials.Required("AMBERTHEORY_A2A_CALLER_TOKEN");
-    using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
+    if (pilotPin != null && (binding.Rule != PilotOrchestrator.Rule || binding.Falcon == null))
+        throw new InvalidDataException("Synthetic sidecar requires the pilot binding.");
+    using var client = pilotPin != null ? PilotLoopback.Client(binding.A2aPort, pilotPin, synthetic: true, timeoutSeconds: 5)
+        : new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
     if (binding.Falco is { } scope)
     {
         // Resolved once, before anything listens, so the mailbox, its fingerprint and every match
@@ -74,7 +83,9 @@ try
     using var ingress = new AlertIngress(binding,latch,authDigest,falcon,falco);
     app.MapPost(ingress.Path,ingress.HandleAsync);
     using var stop = new CancellationTokenSource();
-    var workers = new List<Task> { control.RunAsync(latch, stop.Token), Control.ExportAsync(client, binding, latch, stop.Token) };
+    var workers = new List<Task> { control.RunAsync(latch, stop.Token) };
+    // A configured LogScale export belongs only to an operator's normal sidecar.
+    if (pilotPin == null) workers.Add(Control.ExportAsync(client, binding, latch, stop.Token));
     if (falco != null) workers.Add(falco.WatchAsync(latch, stop.Token));
     // A crashed worker must stop intake. Otherwise the listener could acknowledge signals that
     // no live actuator will service. Restart replays a pending row; no secret is written to disk.

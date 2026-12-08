@@ -1,3 +1,6 @@
+using System.Net.Security;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 
 namespace AmberTheory.AlertSidecar;
@@ -30,6 +33,12 @@ internal static class PilotOrchestratorChecks
             "workload root found among its descendants");
         Refuse(() => PilotOrchestrator.Root([(10, 1, 5UL), (20, 2, 6UL)]), "two roots in one lease cgroup refused");
         Refuse(() => PilotOrchestrator.Root([]), "empty lease cgroup refused");
+        var parent = new NativeRoot(10, 5);
+        Verify(PilotOrchestrator.Descendant(parent, [(10, 1, 5UL), (11, 10, 6UL)]) == new NativeRoot(11, 6),
+            "target child matched by parent and birth time");
+        Refuse(() => PilotOrchestrator.Descendant(parent, [(10, 1, 5UL)]), "absent descendant refused");
+        Refuse(() => PilotOrchestrator.Descendant(parent, [(10, 1, 5UL), (11, 10, 4UL)]), "child older than parent refused");
+        Refuse(() => PilotOrchestrator.Descendant(parent, [(10, 1, 5UL), (11, 2, 6UL)]), "unrelated member refused");
 
         JsonElement Snapshot(Guid task, string state, ulong cgroup, Action<Dictionary<string, object>>? lease)
         {
@@ -73,6 +82,34 @@ internal static class PilotOrchestratorChecks
             "AmberTheory-Guest", "/usr/local/lib/ambertheory/pilot/witness.py", Hash('c'), Hash('d'), 60, "b-synthetic-control-check");
         request.Check();
         Refuse(() => (request with { SidecarPort = request.A2aPort }).Check(), "a request reusing one port for both endpoints is refused");
+        Refuse(() => (request with { A2aCertificateSha256 = request.SidecarCertificateSha256 }).Check(), "shared endpoint certificate refused");
+        using var key = RSA.Create(2048);
+        var csr = new CertificateRequest("CN=pilot-test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        csr.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+        var san = new SubjectAlternativeNameBuilder();
+        san.AddIpAddress(System.Net.IPAddress.Loopback);
+        csr.CertificateExtensions.Add(san.Build());
+        var issued = DateTimeOffset.UtcNow.AddMinutes(-1);
+        using var leaf = csr.CreateSelfSigned(issued, issued.AddHours(1));
+        using var expired = csr.CreateSelfSigned(issued.AddHours(-1), issued);
+        using var chain = new X509Chain();
+        chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        chain.ChainPolicy.DisableCertificateDownloads = true;
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        string pin = CancellationReceiptProof.Hash(leaf.RawData);
+        const SslPolicyErrors untrusted = SslPolicyErrors.RemoteCertificateChainErrors;
+        Verify(!chain.Build(leaf) && PilotLoopback.Accept(leaf, chain, untrusted, pin, true),
+            "exact synthetic pin accepts an otherwise untrusted self-signed leaf");
+        Verify(!PilotLoopback.Accept(leaf, chain, untrusted, pin, false), "manual pilot still requires chain trust");
+        Verify(!PilotLoopback.Accept(leaf, chain, untrusted, Hash('a'), true), "substitute TLS pin refused");
+        Verify(!PilotLoopback.Accept(leaf, chain, untrusted | SslPolicyErrors.RemoteCertificateNameMismatch, pin, true),
+            "name mismatch refused even with the correct pin");
+        Verify(!PilotLoopback.Accept(null, chain, SslPolicyErrors.RemoteCertificateNotAvailable, pin, true), "missing leaf refused");
+        Verify(!chain.Build(expired) && !PilotLoopback.Accept(expired, chain, untrusted, CancellationReceiptProof.Hash(expired.RawData), true),
+            "expired pin refused");
+        using var client = PilotLoopback.Client(request.A2aPort, pin, true);
+        foreach (string uri in new[] { "http://127.0.0.1:19444/", "https://127.0.0.1:19443/", "https://localhost:19444/" })
+            Refuse(() => client.GetAsync(uri).GetAwaiter().GetResult(), "unapproved endpoint refused before connect: " + uri);
         var control = PilotOrchestrator.Admitted(Snapshot(controlTask, "TASK_STATE_WORKING", 5151, _ => { }))!;
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var (binding, profile, plan) = PilotOrchestrator.Inputs(request, target!, control, Guid.NewGuid(),

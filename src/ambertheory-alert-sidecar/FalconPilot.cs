@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -90,7 +89,7 @@ internal static class FalconPilot
                 return 0;
             }
             if (args[0] == "--run-falcon-pilot" && args.Length == 6)
-                return await RunAsync(args[1], args[2], args[3], args[4], args[5]);
+                return await RunAsync(LoadInputs(args[1], args[2], args[3], args[4]), args[5]);
             throw new ArgumentException("Use --verify-cancellation expectation.json task.json, or --run-falcon-pilot plan.json binding.json profile.json event.json NEW-output-directory.");
         }
         // InvalidDataException is not an IOException, and it is how most refusals here are raised.
@@ -103,10 +102,11 @@ internal static class FalconPilot
         }
     }
 
-    private static async Task<int> RunAsync(string planPath, string bindingPath, string profilePath, string eventPath, string output)
+    internal static async Task<int> RunAsync(Inputs input, string output, PilotConsole? demo = null)
     {
-        var input = LoadInputs(planPath, bindingPath, profilePath, eventPath);
         var (plan, binding, profile, originalAlert, planBytes, bindingBytes, profileBytes, eventBytes) = input;
+        if (demo != null && (plan.EventOrigin != "synthetic-control" || binding.Rule != PilotOrchestrator.Rule))
+            throw new InvalidDataException("Only the synthetic orchestrator can run the stage demo.");
         string intakeToken = Credentials.Required("AMBERTHEORY_ALERT_TOKEN");
         if (Convert.FromBase64String(intakeToken).Length != 32) throw new InvalidDataException("Intake token must encode 32 bytes.");
         string controlToken = Credentials.Required("AMBERTHEORY_A2A_CALLER_TOKEN");
@@ -128,12 +128,8 @@ internal static class FalconPilot
             Save("profile.json", profileBytes); Save("event-original.json", eventBytes);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(plan.TimeoutSeconds));
             var ct = timeout.Token;
-            using var handler = new HttpClientHandler { AllowAutoRedirect = false };
-            handler.ServerCertificateCustomValidationCallback = (request, certificate, _, errors) =>
-                errors == SslPolicyErrors.None && certificate != null && request.RequestUri is { Host: "127.0.0.1", Scheme: "https" } uri
-                && CancellationReceiptProof.Hash(certificate.RawData) == (uri.Port == binding.A2aPort ? plan.A2aCertificateSha256
-                    : uri.Port == binding.ListenPort ? plan.SidecarCertificateSha256 : "invalid-port");
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
+            using var client = PilotLoopback.Client(binding.A2aPort, plan.A2aCertificateSha256, demo != null);
+            using var intake = PilotLoopback.Client(binding.ListenPort, plan.SidecarCertificateSha256, demo != null);
             async Task<JsonElement> GetTask(string id)
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"https://127.0.0.1:{binding.A2aPort}/a2a");
@@ -156,7 +152,7 @@ internal static class FalconPilot
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"https://127.0.0.1:{binding.ListenPort}/v1/falcon/alerts");
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", intakeToken);
                 request.Content = new ByteArrayContent(body); request.Content.Headers.ContentType = new("application/json");
-                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+                using var response = await intake.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
                 if (!discardBody) _ = await ReadBounded(response, ct);
                 return (int)response.StatusCode;
             }
@@ -175,13 +171,28 @@ internal static class FalconPilot
             stage = "native-witness-start";
             await using var witness = await NativeWitness.StartAsync(plan, ct);
             SaveJson("native-before.json", witness.Before);
+            if (demo != null)
+            {
+                using var ready = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                ready.CancelAfter(TimeSpan.FromSeconds(5));
+                JsonElement live;
+                do
+                {
+                    await Task.Delay(100, ready.Token);
+                    live = await witness.SampleAsync("check", ready.Token);
+                } while (PilotConsole.Ticks(live) <= PilotConsole.Ticks(witness.Before));
+                SaveJson("native-admitted.json", live);
+                demo.Admitted(witness.Before, live);
+            }
             stage = "negative-controls";
+            int wrongTenant = 0;
             foreach (var (name, pointer) in new[] { ("wrong-tenant", profile.TenantPointer), ("wrong-process", profile.ProcessInstancePointer) })
             {
                 byte[] negative = Mutate(eventBytes, pointer);
                 int result = await Deliver(negative);
                 SaveJson(name + "-result.json", new { httpStatus = result, payloadSha256 = CancellationReceiptProof.Hash(negative) });
                 if (result != 409) throw new InvalidDataException("Identity negative control did not fail closed.");
+                if (name == "wrong-tenant") wrongTenant = result;
                 var afterNegative = ReadMailbox(plan.MailboxPath, binding.Fingerprint);
                 SaveJson(name + "-mailbox.json", afterNegative);
                 if (afterNegative.State != "idle") throw new InvalidDataException("Negative control changed durable cancellation state.");
@@ -198,12 +209,15 @@ internal static class FalconPilot
             SaveJson("mailbox-after-delivery.json", persisted);
             if (persisted.State == "idle" || persisted.Alert != originalAlert.AlertId || persisted.Observed != originalAlert.ObservedUnixMs)
                 throw new InvalidDataException("Acknowledged intake lacks the expected durable mailbox record.");
+            demo?.Revoked(first, wrongTenant);
             stage = "signed-cancellation-receipt";
             int poll = 0;
+            string snapshot;
             while (true)
             {
                 var target = await GetTask(binding.TaskId);
-                SaveJson($"target-poll-{poll++:D4}.json", target);
+                snapshot = $"target-poll-{poll++:D4}.json";
+                SaveJson(snapshot, target);
                 string? state = target.GetProperty("status").GetProperty("state").GetString();
                 if (state == "TASK_STATE_CANCELED" && target.TryGetProperty("artifacts", out var artifacts)
                     && artifacts.ValueKind == JsonValueKind.Array && artifacts.GetArrayLength() > 0)
@@ -216,11 +230,21 @@ internal static class FalconPilot
                 await Task.Delay(250, ct);
             }
             stage = "native-drain-and-control-survival";
-            SaveJson("native-after.json", await witness.SampleAsync("after", ct));
+            var after = await witness.SampleAsync("after", ct);
+            SaveJson("native-after.json", after);
             var controlAfter = await GetTask(plan.ControlTaskId);
             RequireWorking(controlAfter, plan.ControlTaskId, plan.ControlExecutionContextSha256);
             SaveJson("control-after.json", controlAfter);
             await witness.DisposeAsync();
+            if (demo != null)
+            {
+                demo.Drained(after);
+                stage = "offline-receipt";
+                // [WHY / INVARIANT]: Reopen the saved artifact. Keep the pre-delivery expectation in memory.
+                using var retained = StrictJson.Parse(ConfigurationFiles.Read(Path.Combine(output, snapshot), 1_048_576));
+                if (CancellationReceiptProof.VerifyTask(retained.RootElement, plan.Target) != verified || !verified.SignatureVerified)
+                    throw new InvalidDataException("Retained RSA outcome differs from the verified cancellation.");
+            }
             status = "PASS_CANCELLATION_CHAIN"; stage = "complete";
             return 0;
         }
@@ -234,7 +258,8 @@ internal static class FalconPilot
                 signatureVerified = verified?.SignatureVerified ?? false,
                 sourceAssemblySha256 = CancellationReceiptProof.Hash(File.ReadAllBytes(typeof(FalconPilot).Assembly.Location)),
                 files = hashes.ToDictionary(k => k.Key, v => v.Value) });
-            Console.WriteLine($"{status}: {stage}. Vendor origin requires the operator's tenant evidence.");
+            if (demo != null && status == "PASS_CANCELLATION_CHAIN") demo.Verified(plan.EventOrigin);
+            else Console.WriteLine($"{status}: {stage}. Vendor origin requires the operator's tenant evidence.");
         }
     }
 

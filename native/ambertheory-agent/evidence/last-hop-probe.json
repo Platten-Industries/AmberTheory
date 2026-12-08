@@ -3,12 +3,12 @@
     "bpf_source_sha256":  "7254ff976fc10bf495aa6eaf725a8fbc59ac01652e5706e2d49b63c3ac1f1911",
     "kernel_release":  "6.18.33.2-microsoft-standard-WSL2",
     "protocol_version":  3,
-    "recorded_utc":  "2026-12-08T02:44:15Z",
+    "recorded_utc":  "2026-12-08T04:16:49Z",
     "subject":  "the last hop: a run_command from an MCP client, through ambertheory-mcp and the C# bridge, refused in the kernel",
     "transport":  "stdio JSON-RPC to ambertheory-mcp.exe; loopback TCP 127.0.0.1:50051 to ambertheory-agent",
     "operator_egress_policy":  "127.0.0.1:80",
-    "trace_id":  "last-hop-aa7f430c60524d588c6d2428929706c9",
-    "audit_anchor_sha256":  "533ceeaa440db7d2fc38f836cac297ec6f309e30c1c5d15dc3bf949fad08250a",
+    "trace_id":  "last-hop-1c076aed7bcd452db6cb5ccf20b62f61",
+    "audit_anchor_sha256":  "0a377dd61f8decdc9a508d7a5c43f46515cdb2dae6884b6a9b5701b5036878fc",
     "results":  {
                     "permitted_command_ran_unprivileged":  true,
                     "unleased_second_exec_blocked_by_kernel":  true,
@@ -18,9 +18,9 @@
                     "outside_operator_policy_refused_before_any_lease":  true
                 },
     "violations":  [
-                       "-EPERM: Hook=Exec Comm=sh Detail=bprm_check_security: denied execution of unleased binary (inode 1633) (PID=2165)",
-                       "-EPERM: Hook=Exec Comm=sh Detail=bprm_check_security: denied execution of unleased binary (inode 1633) (PID=2165)",
-                       "-EPERM: Hook=Connect Comm=curl Detail=socket_connect: denied outbound network connection to unapproved IPv4 1.1.1.1 (PID=2167)"
+                       "-EPERM: Hook=Exec Comm=sh Detail=bprm_check_security: denied execution of unleased binary (inode 1633) (PID=1880)",
+                       "-EPERM: Hook=Exec Comm=sh Detail=bprm_check_security: denied execution of unleased binary (inode 1633) (PID=1880)",
+                       "-EPERM: Hook=Connect Comm=curl Detail=socket_connect: denied outbound network connection to unapproved IPv4 1.1.1.1 (PID=1882)"
                    ],
     "verdict":  "PASS"
 }
