@@ -1,0 +1,1 @@
+{"schema": "ambertheory-community-ci-proof/1", "image": "ubuntu-22.04", "runnerKernel": "6.8.0-1073-azure", "lsm": "lockdown,capability,landlock,yama,apparmor", "actionOutcome": "failure", "receiptWritten": false, "stepRan": false, "verdict": "PASS"}

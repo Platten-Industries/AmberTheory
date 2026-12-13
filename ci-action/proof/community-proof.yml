@@ -89,7 +89,7 @@ jobs:
         uses: ./ci-action
         with:
           run: python3 ci-action/proof/steps.py fetch
-          egress-hosts: api.github.com:443
+          egress-hosts: example.org:443
           receipt-dir: receipts/fetch
           daemon-path: ${{ github.workspace }}/bin/ambertheory-agent-linux-x64
 

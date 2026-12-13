@@ -20,7 +20,10 @@ export CARGO_TARGET_DIR="$HOME/.cache/ambertheory-agent-ci"
 # distribution's libelf.a references zstd, which it never links (see the crate's Cargo.toml).
 LIBBPF_SYS_LIBRARY_PATH="$(pkg-config --variable=libdir libelf)"
 export LIBBPF_SYS_LIBRARY_PATH
-export RUSTFLAGS='-C link-arg=-l:libzstd.a'
+# The remaps keep the builder's home directory out of a binary strangers download: without them
+# every panic location carries it. The BPF object still names the checkout it was compiled in
+# (clang's debug info, set by build.rs), which says where the repository sat and nothing else.
+export RUSTFLAGS="-C link-arg=-l:libzstd.a --remap-path-prefix=$HOME=/build --remap-path-prefix=$REPO_ROOT=/src"
 
 cargo build --release --features portable --bin ambertheory-agent
 B="$CARGO_TARGET_DIR/release/ambertheory-agent"
@@ -29,6 +32,10 @@ if ldd "$B" | grep -E 'libelf|libz\.so|libzstd'; then
   exit 5
 fi
 "$B" --help > /dev/null
+if grep -a -q -F -e "$HOME/" "$B"; then
+  echo "the build still carries the builder's home directory" >&2
+  exit 6
+fi
 
 mkdir -p "$OUT_DIR"
 install -m 0755 "$B" "$OUT_DIR/ambertheory-agent"

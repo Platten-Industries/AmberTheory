@@ -8,6 +8,7 @@ import os
 import socket
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 DID_IT = 42
@@ -54,13 +55,17 @@ def fetch():
     """One host is allowed and one is not; the step must reach exactly the first."""
     def reaches(url):
         try:
-            with urllib.request.urlopen(url, timeout=20) as response:
-                return 200 <= response.status < 400
+            with urllib.request.urlopen(url, timeout=20):
+                return True
+        except urllib.error.HTTPError:
+            return True  # the server answered, so the lease let the connection through
         except Exception as error:  # a refusal arrives as whatever the proxy answers
             print(f"fetch: {url} -> {type(error).__name__}: {error}")
             return False
 
-    allowed, other = reaches("https://api.github.com/zen"), reaches("https://example.com/")
+    # Two names nobody routes privately. api.github.com was the allowed host until a hosted runner
+    # resolved it to a non-public address, which the lease's proxy refuses whatever the policy says.
+    allowed, other = reaches("https://example.org/"), reaches("https://example.com/")
     print(f"fetch: allowed host reached={allowed}, other host reached={other}")
     if other:
         return DID_IT

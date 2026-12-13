@@ -48,9 +48,9 @@ Outputs: `receipt`, `exit-code`, `refusals`.
 ## What has been run
 
 One workflow run on GitHub-hosted runners, 2026-12-13 UTC, in a private repository, with the daemon
-built from BPF source `7254ff97…` (binary `7a8c8829…`). The workflow is
+built from BPF source `7254ff97…` (binary `30f97f52…`). The workflow is
 [proof/community-proof.yml](proof/community-proof.yml); what it left is in
-[evidence/github-hosted-49058822429](evidence/github-hosted-49058822429).
+[evidence/github-hosted-49059787678](evidence/github-hosted-49059787678).
 
 | Case | `ubuntu-latest` (kernel 7.0.0-1020-azure) | `ubuntu-24.04` (kernel 7.0.0-1020-azure) |
 | :--- | :--- | :--- |
@@ -64,6 +64,7 @@ built from BPF source `7254ff97…` (binary `7a8c8829…`). The workflow is
 - Outside a lease, the same three refusal steps did the thing (exit 42) on both images. That is the control.
 - Every receipt verified on the runner and again on another machine, and an edited copy of each was refused.
 - On `ubuntu-22.04` (kernel 6.8.0-1073-azure, no `bpf` in its LSM list) the action refused to run the step and wrote no receipt.
+- A run earlier the same day ([evidence/github-hosted-49059682238](evidence/github-hosted-49059682238)) used `api.github.com` as the allowed host. On `ubuntu-latest` the runner resolved that name to a non-public address and the lease's proxy refused it, so that case failed there. `ubuntu-24.04` passed all six in that run, on kernel 7.0.0-1018-aws.
 
 That is one run per image on one day. It has not been run on a self-hosted runner, on GitLab, on
 arm64, or on a public repository's runners.
@@ -73,6 +74,7 @@ arm64, or on a public repository's runners.
 - **No fallback.** A kernel that did not boot with BPF-LSM gets a refusal, not an uncontained run.
 - **No shell.** `run` is one program and its arguments. A script the step runs can start only the programs in `allowed-exec`.
 - **No inherited environment.** The step gets a fixed environment (`PATH=/usr/bin:/bin`, `HOME=/tmp`) and nothing from the job, so a secret in the job's environment does not reach it. There is no input to pass one.
+- **A host that resolves to a non-public address is refused**, whatever `egress-hosts` says. On a GitHub-hosted runner that has included `api.github.com` (see above), so a step that must call GitHub's API from one may be refused.
 - **The step is not the runner's user.** It runs under a private uid, so it writes only under `writable-paths`. The action widens those permissions for the step and restores them after it.
 - **The signing key is made on the runner for each run.** The signature shows the receipt was not edited after the daemon wrote it. It does not show who ran the daemon; root on the runner can sign anything.
 - **Needs glibc 2.39 or newer**, which both proven images meet.
