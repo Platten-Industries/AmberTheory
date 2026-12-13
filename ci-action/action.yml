@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: AmberTheory lease (Community)
+description: >-
+  Run one CI step inside a kernel-enforced lease: only the programs, hosts and paths you name,
+  and a signed receipt of what it was refused.
+branding:
+  icon: shield
+  color: orange
+
+inputs:
+  run:
+    description: The step. One program and its arguments; no shell, so no pipes or `&&`.
+    required: true
+  allowed-exec:
+    description: Other programs the step may start, comma separated. Anything else is refused by the kernel.
+    default: ""
+  egress-hosts:
+    description: Hosts the step may reach, as name[:port], comma separated. Empty means no network at all.
+    default: ""
+  protected-paths:
+    description: Files or directories the step may not open, comma separated. Relative paths are in the workspace.
+    default: ""
+  writable-paths:
+    description: Existing paths in the workspace the step may write, comma separated. Empty means it writes nowhere there.
+    default: ""
+  duration:
+    description: Seconds before the lease ends the step.
+    default: "600"
+  fail-on-refusal:
+    description: Fail the step when it exits 0 but was refused something.
+    default: "true"
+  receipt-dir:
+    description: Where the signed receipt is written.
+    default: ambertheory-artifacts
+  workspace:
+    description: The directory the step runs in.
+    default: ${{ github.workspace }}
+  daemon-path:
+    description: A Community daemon you built yourself. Empty downloads the release below and checks its digest.
+    default: ""
+  daemon-repository:
+    description: The repository whose release carries the daemon.
+    default: Platten-Industries/AmberTheory
+  daemon-release:
+    description: The release tag that carries the daemon.
+    default: ci-daemon-7254ff97
+
+outputs:
+  receipt:
+    description: Path of the signed receipt.
+    value: ${{ steps.lease.outputs.receipt }}
+  exit-code:
+    description: The step's own exit code.
+    value: ${{ steps.lease.outputs.exit-code }}
+  refusals:
+    description: How many things the step was refused.
+    value: ${{ steps.lease.outputs.refusals }}
+
+runs:
+  using: composite
+  steps:
+    - id: daemon
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        DAEMON_PATH: ${{ inputs.daemon-path }}
+        DAEMON_REPOSITORY: ${{ inputs.daemon-repository }}
+        DAEMON_RELEASE: ${{ inputs.daemon-release }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$DAEMON_PATH" ]]; then
+          echo "path=$DAEMON_PATH" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        dir="$RUNNER_TEMP/ambertheory-daemon"
+        mkdir -p "$dir"
+        gh release download "$DAEMON_RELEASE" --repo "$DAEMON_REPOSITORY" \
+          --pattern ambertheory-agent-linux-x64 --dir "$dir" --clobber
+        # The digest travels with the action, not with the download: a release that was swapped
+        # after this action was pinned does not run.
+        ( cd "$dir" && sha256sum --check --quiet "$GITHUB_ACTION_PATH/daemon.sha256" )
+        chmod 0755 "$dir/ambertheory-agent-linux-x64"
+        echo "path=$dir/ambertheory-agent-linux-x64" >> "$GITHUB_OUTPUT"
+
+    - id: lease
+      shell: bash
+      # Inputs reach the script as environment, never spliced into this text: an input is
+      # whatever the workflow's author wrote, and may itself come from a pull request.
+      env:
+        AT_DAEMON: ${{ steps.daemon.outputs.path }}
+        AT_WORKSPACE: ${{ inputs.workspace }}
+        AT_RUN: ${{ inputs.run }}
+        AT_ALLOWED_EXEC: ${{ inputs.allowed-exec }}
+        AT_EGRESS_HOSTS: ${{ inputs.egress-hosts }}
+        AT_PROTECTED_PATHS: ${{ inputs.protected-paths }}
+        AT_WRITABLE_PATHS: ${{ inputs.writable-paths }}
+        AT_DURATION: ${{ inputs.duration }}
+        AT_FAIL_ON_REFUSAL: ${{ inputs.fail-on-refusal }}
+        AT_RECEIPT_DIR: ${{ inputs.receipt-dir }}
+      run: |
+        set -euo pipefail
+        refusal_flag="--fail-on-refusal"
+        [[ "$AT_FAIL_ON_REFUSAL" == "false" ]] && refusal_flag="--no-fail-on-refusal"
+        # Not `sudo -E`: the hosted images' sudo refuses to carry the whole environment.
+        sudo env "GITHUB_STEP_SUMMARY=$GITHUB_STEP_SUMMARY" "GITHUB_OUTPUT=$GITHUB_OUTPUT" \
+          "GITHUB_RUN_ID=$GITHUB_RUN_ID" \
+          /usr/bin/python3 "$GITHUB_ACTION_PATH/ambertheory_ci.py" run \
+            --daemon "$AT_DAEMON" --workspace "$AT_WORKSPACE" --run "$AT_RUN" \
+            --allowed-exec "$AT_ALLOWED_EXEC" --egress-hosts "$AT_EGRESS_HOSTS" \
+            --protected-paths "$AT_PROTECTED_PATHS" --writable-paths "$AT_WRITABLE_PATHS" \
+            --duration "$AT_DURATION" --out "$AT_RECEIPT_DIR" "$refusal_flag"

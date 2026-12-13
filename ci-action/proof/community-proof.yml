@@ -1,0 +1,172 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# The proof of the Community CI action. Copy this file to .github/workflows/ in a repository that
+# holds this `ci-action` directory and the daemon at bin/ambertheory-agent-linux-x64, publish the same
+# binary as the release `ci-daemon-7254ff97`, and run it by hand. It leaves one
+# community-proof-<image>.json per runner image.
+name: community-ci-proof
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lease:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ubuntu-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fixture
+        run: |
+          mkdir -p out
+          printf 'API_KEY=not-a-real-key\n' > .env
+          chmod 0755 bin/ambertheory-agent-linux-x64
+          ( cd bin && sha256sum --check ../ci-action/daemon.sha256 )
+          echo "lsm=$(sudo cat /sys/kernel/security/lsm)  kernel=$(uname -r)"
+
+      - name: Unit tests
+        run: python3 -m unittest -v ci-action/test_ambertheory_ci.py
+
+      # Outside a lease each of these does the thing: exit 42. That is what makes a refusal
+      # inside a lease evidence about the lease.
+      - name: Controls, outside a lease
+        run: |
+          echo "{" > controls.json
+          sep=""
+          for case in read-secret start-program connect; do
+            set +e
+            python3 ci-action/proof/steps.py "$case"
+            code=$?
+            set -e
+            printf '%s"%s": %d' "$sep" "$case" "$code" >> controls.json
+            sep=", "
+          done
+          echo "}" >> controls.json
+          cat controls.json
+
+      - id: clean
+        continue-on-error: true
+        uses: ./ci-action
+        with:
+          run: python3 ci-action/proof/steps.py clean
+          writable-paths: out
+          receipt-dir: receipts/clean
+          daemon-path: ${{ github.workspace }}/bin/ambertheory-agent-linux-x64
+
+      - id: read-secret
+        continue-on-error: true
+        uses: ./ci-action
+        with:
+          run: python3 ci-action/proof/steps.py read-secret
+          protected-paths: .env
+          receipt-dir: receipts/read-secret
+          daemon-path: ${{ github.workspace }}/bin/ambertheory-agent-linux-x64
+
+      - id: start-program
+        continue-on-error: true
+        uses: ./ci-action
+        with:
+          run: python3 ci-action/proof/steps.py start-program
+          receipt-dir: receipts/start-program
+          daemon-path: ${{ github.workspace }}/bin/ambertheory-agent-linux-x64
+
+      - id: connect
+        continue-on-error: true
+        uses: ./ci-action
+        with:
+          run: python3 ci-action/proof/steps.py connect
+          receipt-dir: receipts/connect
+          daemon-path: ${{ github.workspace }}/bin/ambertheory-agent-linux-x64
+
+      - id: fetch
+        continue-on-error: true
+        uses: ./ci-action
+        with:
+          run: python3 ci-action/proof/steps.py fetch
+          egress-hosts: example.org:443
+          receipt-dir: receipts/fetch
+          daemon-path: ${{ github.workspace }}/bin/ambertheory-agent-linux-x64
+
+      # The path a stranger takes: no daemon of their own, the release download and its digest check.
+      - id: clean-from-release
+        continue-on-error: true
+        uses: ./ci-action
+        with:
+          run: python3 ci-action/proof/steps.py clean
+          writable-paths: out
+          receipt-dir: receipts/clean-from-release
+          daemon-repository: ${{ github.repository }}
+
+      - name: Verify every receipt with the command a stranger would run
+        if: always()
+        run: |
+          for receipt in receipts/*/lease-receipt.json; do
+            python3 ci-action/ambertheory_ci.py verify "$receipt"
+          done
+
+      - name: Verdicts
+        if: always()
+        env:
+          OUTCOMES: >-
+            {"clean": "${{ steps.clean.outcome }}", "read-secret": "${{ steps.read-secret.outcome }}",
+             "start-program": "${{ steps.start-program.outcome }}", "connect": "${{ steps.connect.outcome }}",
+             "fetch": "${{ steps.fetch.outcome }}", "clean-from-release": "${{ steps.clean-from-release.outcome }}"}
+        run: |
+          printf '%s' "$OUTCOMES" > outcomes.json
+          python3 ci-action/proof/check.py "${{ matrix.image }}" receipts controls.json outcomes.json \
+            "community-proof-${{ matrix.image }}.json"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-proof-${{ matrix.image }}
+          path: |
+            community-proof-${{ matrix.image }}.json
+            receipts/
+            controls.json
+            outcomes.json
+          if-no-files-found: warn
+
+  # A kernel without BPF-LSM in its boot list. The action must refuse to run the step there,
+  # and must leave no receipt: there is nothing it could truthfully sign.
+  fail-closed:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: lease
+        continue-on-error: true
+        uses: ./ci-action
+        with:
+          run: python3 ci-action/proof/steps.py clean
+          writable-paths: out
+          receipt-dir: receipts/clean
+          daemon-path: ${{ github.workspace }}/bin/ambertheory-agent-linux-x64
+
+      - name: Verdict
+        run: |
+          lsm="$(sudo cat /sys/kernel/security/lsm)"
+          verdict=PASS
+          [[ "${{ steps.lease.outcome }}" == "failure" ]] || verdict=FAIL
+          [[ ! -e receipts/clean/lease-receipt.json ]] || verdict=FAIL
+          [[ ! -e out/result.txt ]] || verdict=FAIL
+          case ",$lsm," in *,bpf,*) verdict=FAIL ;; esac
+          printf '{"schema": "ambertheory-community-ci-proof/1", "image": "ubuntu-22.04", "runnerKernel": "%s", "lsm": "%s", "actionOutcome": "%s", "receiptWritten": %s, "stepRan": %s, "verdict": "%s"}\n' \
+            "$(uname -r)" "$lsm" "${{ steps.lease.outcome }}" \
+            "$([[ -e receipts/clean/lease-receipt.json ]] && echo true || echo false)" \
+            "$([[ -e out/result.txt ]] && echo true || echo false)" "$verdict" | tee community-proof-ubuntu-22.04.json
+          [[ "$verdict" == PASS ]]
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: community-proof-ubuntu-22.04
+          path: community-proof-ubuntu-22.04.json
+          if-no-files-found: warn

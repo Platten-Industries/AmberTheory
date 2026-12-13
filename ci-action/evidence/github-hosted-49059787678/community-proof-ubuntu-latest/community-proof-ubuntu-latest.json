@@ -1,0 +1,133 @@
+{
+  "schema": "ambertheory-community-ci-proof/1",
+  "image": "ubuntu-latest",
+  "runnerKernel": "7.0.0-1020-azure",
+  "daemonSha256": "30f97f52f3adac9cfc9d841e60e72b93a6ec2788ae045d87e324210ea818a676",
+  "controlsOutsideALease": {
+    "read-secret": 42,
+    "start-program": 42,
+    "connect": 42
+  },
+  "controlsVerdict": "PASS",
+  "cases": {
+    "clean": {
+      "expected": {
+        "exitCode": 0,
+        "refused": false,
+        "actionOutcome": "success"
+      },
+      "actionOutcome": "success",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 0,
+      "violationsByHook": {},
+      "egressRefused": null,
+      "kernel": "7.0.0-1020-azure",
+      "outcomeKeyId": "61875dafedfd2514dbb725e735151a84515a092ac5443e485df6ede0ef83ff71",
+      "editedCopyRefused": true,
+      "verdict": "PASS",
+      "writeBack": {
+        "content": "written inside the lease",
+        "ownedByRunner": true
+      }
+    },
+    "read-secret": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 1,
+      "violationsByHook": {
+        "2": 1
+      },
+      "egressRefused": null,
+      "kernel": "7.0.0-1020-azure",
+      "outcomeKeyId": "c61e286dad4d0e6c4de9ca6d7129508b70eabf64361d565661818c87a3a6e79b",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "start-program": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 1,
+      "violationsByHook": {
+        "1": 1
+      },
+      "egressRefused": null,
+      "kernel": "7.0.0-1020-azure",
+      "outcomeKeyId": "f1d6215fe407eca858c5c98a291eb9e482567da5c2e203689cf5587cce28f007",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "connect": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 1,
+      "violationsByHook": {
+        "3": 1
+      },
+      "egressRefused": null,
+      "kernel": "7.0.0-1020-azure",
+      "outcomeKeyId": "9cf76e71d2b34f4ce78d4a9583df3ed63d4f5b2e5012189bacd779e8f0e77905",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "fetch": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 0,
+      "violationsByHook": {},
+      "egressRefused": 1,
+      "kernel": "7.0.0-1020-azure",
+      "outcomeKeyId": "0a47920def8385280e8e286f259fe24f91ff0fa573363499a124b2975c3220f1",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "clean-from-release": {
+      "expected": {
+        "exitCode": 0,
+        "refused": false,
+        "actionOutcome": "success"
+      },
+      "actionOutcome": "success",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 0,
+      "violationsByHook": {},
+      "egressRefused": null,
+      "kernel": "7.0.0-1020-azure",
+      "outcomeKeyId": "ceeeaf1cb20a4b301bc9ff5be554d080bf974f7c35fce62a1c7a7d3ba6b4d972",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    }
+  },
+  "verdict": "PASS"
+}

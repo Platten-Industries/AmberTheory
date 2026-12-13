@@ -1,0 +1,133 @@
+{
+  "schema": "ambertheory-community-ci-proof/1",
+  "image": "ubuntu-24.04",
+  "runnerKernel": "7.0.0-1018-aws",
+  "daemonSha256": "30f97f52f3adac9cfc9d841e60e72b93a6ec2788ae045d87e324210ea818a676",
+  "controlsOutsideALease": {
+    "read-secret": 42,
+    "start-program": 42,
+    "connect": 42
+  },
+  "controlsVerdict": "PASS",
+  "cases": {
+    "clean": {
+      "expected": {
+        "exitCode": 0,
+        "refused": false,
+        "actionOutcome": "success"
+      },
+      "actionOutcome": "success",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 0,
+      "violationsByHook": {},
+      "egressRefused": null,
+      "kernel": "7.0.0-1018-aws",
+      "outcomeKeyId": "983980eedd5437de760aecd4c596fae1af87fcfc3448eff5f4dca0dc6284d932",
+      "editedCopyRefused": true,
+      "verdict": "PASS",
+      "writeBack": {
+        "content": "written inside the lease",
+        "ownedByRunner": true
+      }
+    },
+    "read-secret": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 1,
+      "violationsByHook": {
+        "2": 1
+      },
+      "egressRefused": null,
+      "kernel": "7.0.0-1018-aws",
+      "outcomeKeyId": "fa525b14b5809e7358b602e53ee94cc7ee58f97e6e4ab5da14d8bd8345b5be95",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "start-program": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 1,
+      "violationsByHook": {
+        "1": 1
+      },
+      "egressRefused": null,
+      "kernel": "7.0.0-1018-aws",
+      "outcomeKeyId": "a6b5ecd9d66fcef4d21acc67ba9eb3b9e0d320e439a6d17aad6d269e3f6ddde4",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "connect": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 1,
+      "violationsByHook": {
+        "3": 1
+      },
+      "egressRefused": null,
+      "kernel": "7.0.0-1018-aws",
+      "outcomeKeyId": "e9dc442856a54ba18c3d9631bb0152d70e655e29c073eef3225d60f15dfd485d",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "fetch": {
+      "expected": {
+        "exitCode": 0,
+        "refused": true,
+        "actionOutcome": "failure"
+      },
+      "actionOutcome": "failure",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 0,
+      "violationsByHook": {},
+      "egressRefused": 1,
+      "kernel": "7.0.0-1018-aws",
+      "outcomeKeyId": "98592b1aa2b2fd9431214999d217aea2f6f0a9fa8bdcb62fbaa6b88095033cd4",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    },
+    "clean-from-release": {
+      "expected": {
+        "exitCode": 0,
+        "refused": false,
+        "actionOutcome": "success"
+      },
+      "actionOutcome": "success",
+      "signatureVerified": true,
+      "exitCode": 0,
+      "enforcing": true,
+      "violationsCounted": 0,
+      "violationsByHook": {},
+      "egressRefused": null,
+      "kernel": "7.0.0-1018-aws",
+      "outcomeKeyId": "71026aac528539e49f66534817eace6bb030d01f108ba32cd27970361f26bf9c",
+      "editedCopyRefused": true,
+      "verdict": "PASS"
+    }
+  },
+  "verdict": "PASS"
+}
