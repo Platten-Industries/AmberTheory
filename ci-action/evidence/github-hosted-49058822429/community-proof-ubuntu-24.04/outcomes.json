@@ -1,0 +1,3 @@
+{"clean": "success", "read-secret": "failure",
+ "start-program": "failure", "connect": "failure",
+ "fetch": "failure", "clean-from-release": "success"}

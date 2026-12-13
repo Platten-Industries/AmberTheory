@@ -1,0 +1,3 @@
+# A runner checks these out on Linux and a digest file or shell script with CRLF does not work there.
+* text eol=lf
+*.json text eol=lf

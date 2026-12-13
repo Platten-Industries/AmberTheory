@@ -1,0 +1,48 @@
+{
+  "schema": "ambertheory-ci-lease-receipt/1",
+  "edition": "community",
+  "missionId": "ci-49058822429-4a87a3be",
+  "command": "/usr/bin/python3",
+  "argv": [
+    "ci-action/proof/steps.py",
+    "clean"
+  ],
+  "workingDirectory": "/home/runner/work/runner-probe/runner-probe",
+  "requested": {
+    "allowedExecPaths": [
+      "/usr/bin/python3"
+    ],
+    "allowedEgressHosts": [],
+    "protectedPaths": [],
+    "leaseDurationSeconds": 600
+  },
+  "writablePaths": [
+    "out"
+  ],
+  "daemon": {
+    "sha256": "7a8c882975a916078e933dc12121d24d54c77eeacb24799808317df279dcd4f6",
+    "kernelVersion": "7.0.0-1020-azure",
+    "bpfLsmActive": true,
+    "cgroupV2Active": true,
+    "enforcing": true
+  },
+  "lsm": "lockdown,capability,landlock,yama,apparmor,bpf,ima,evm",
+  "enforcing": true,
+  "effectivePolicySha256": "da20f13639e1162621e9823dc61bdb38ddb8dfbe70d703a5f16c0d987784b95f",
+  "exitCode": 0,
+  "violations": [],
+  "notRequested": [
+    "No path was protected, so the lease refused the step no file by name.",
+    "No host was allowed, so the step had no network at all.",
+    "The step could write under out; this script widened those permissions for the step and restored them after it.",
+    "The standing list of what a lease does not enforce is native/ambertheory-agent/SUPPORTED_POLICY.md in the AmberTheory repository."
+  ],
+  "keyProvenance": "The key that signed this receipt was created on this runner for this one run. The signature shows the outcome was not edited after the daemon wrote it; it does not show who ran the daemon.",
+  "violationsCounted": 0,
+  "violationsComplete": true,
+  "violationsByHook": {},
+  "outcomeCanonical": "ambertheory-lease-outcome/1|mission=ci-49058822429-4a87a3be|cgroup=7215|enforcing=true|uid=2000000|exit=0|counted=0|reported=0|dropped=0|workspace=|workspaceRemoved=n/a",
+  "outcomeSignature": "eHwhCt3GB04EbPTofvelFd/B/5g7aubdjDD/k+6AYkDRsVlRuyz8XfppZ1dtacqTHlBa/xpr5BtF9aHW5HhNlG7skLgViKJI7bvlHv6F6Pc97/JbH3BGupQdG8XZJJqFdtUga5o0o87ZbC1k5+4B+f0k4yklTiBkQMe8byob84MYLM3YzMx4WqLVDuoEC+SbIv80mEXJp89OhauRS+RxlkDhZS+YFD/PRoWCN1brwuVRmczguUzh969RaYGc/dKYWKtE7HwGqwHJa/o8FAiBbakZCCtuUEprcxhQ099Gy+YCN29PbrKmAxwgBp8ZvaRs5jjYZOTH77LJByokk+ixMA==",
+  "outcomeKeyId": "21b0d934bf56c80b79a5603c6dcbe01cbbd1483a86f3d81ecc13b51d89f42070",
+  "outcomePublicKey": "MIIBCgKCAQEAxVa6tWfE1I7dtP41f5fG9s0/axLyYchox8FBAevOfthn0RrCQ4xoVxqnX3YALIY6pXGKfaB5k+a72Zm0WYjn+bYzYhcHVXM0guuKDztTqoeYue4rhsDla4NZuZOvf/bYwbdB3Uhi3jzO6dsSMkVCu8pf3dppKsFrjuz4mY0n00jL48T+VML8ibqborwcSyueTxf4eNW5wiM76AZA3e3x8RimSjvmBjISEowDv95T/wLkW5M6HBvgH7RtZRlQoUaFyHZNmBKZ/Yi5tDlq0gBZX30ay4imgp2o3DX4RIbj/49O1v0p/3w22awJdh3hpT+EuW37feLWqhsNAZ96L954XQIDAQAB"
+}
