@@ -4,13 +4,12 @@ Runs one CI step inside a kernel-enforced lease. The step can start only the pro
 reach only the hosts you name, write only where you say, and cannot open the paths you protect.
 The daemon signs what happened, and the receipt can be checked offline by anyone.
 
-**Status: built and proven in a private repository; not yet published.** The default
-`daemon-release` below does not exist in `Platten-Industries/AmberTheory` until it is. Until then,
-build the daemon yourself and pass `daemon-path`.
+The daemon it runs is the release `ci-daemon-7254ff97` of this repository; the action checks its
+digest before starting it. Pin the action to a commit, as below, not to a branch.
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: Platten-Industries/AmberTheory/ci-action@main
+- uses: Platten-Industries/AmberTheory/ci-action@8e5b1579b5ecd786b6a7b2d4380f64eb44d3aa80
   with:
     run: python3 ci/agent.py review
     protected-paths: .env
@@ -65,6 +64,11 @@ built from BPF source `7254ff97…` (binary `30f97f52…`). The workflow is
 - Every receipt verified on the runner and again on another machine, and an edited copy of each was refused.
 - On `ubuntu-22.04` (kernel 6.8.0-1073-azure, no `bpf` in its LSM list) the action refused to run the step and wrote no receipt.
 - A run earlier the same day ([evidence/github-hosted-49059682238](evidence/github-hosted-49059682238)) used `api.github.com` as the allowed host. On `ubuntu-latest` the runner resolved that name to a non-public address and the lease's proxy refused it, so that case failed there. `ubuntu-24.04` passed all six in that run, on kernel 7.0.0-1018-aws.
+
+The same day, a second private repository used the action the way a stranger would: from this
+public repository at commit `8e5b157…`, with the daemon downloaded from the public release. A clean
+step and a protected-file step behaved as above on both images
+([evidence/github-hosted-49059958330-public-consumer](evidence/github-hosted-49059958330-public-consumer)).
 
 That is one run per image on one day. It has not been run on a self-hosted runner, on GitLab, on
 arm64, or on a public repository's runners.
